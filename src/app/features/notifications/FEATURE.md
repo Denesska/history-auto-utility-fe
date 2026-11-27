@@ -82,6 +82,12 @@ loaded, and (except where noted above) a push notification is sent instead.
   panel) also depends on the same DTO/service — it isn't notification-UI-specific, even though
   `features/notifications/notifications-panel/` and `shared/state/notifications/` are its main
   consumers.
+- Firebase project: web config and VAPID key come from the gitignored `environments/firebase.json`
+  (also used to generate `firebase-messaging-sw.js`); Android needs a `google-services.json` from the same project;
+  the backend's `FIREBASE_SERVICE_ACCOUNT_PATH` must belong to the same project as the clients of that
+  environment. Before `getToken()`, the web registration drops a push
+  subscription made with a different VAPID key, so browsers re-subscribe after a project change.
+  Android needs a new build.
 - `core/notifications-socket.service.ts` — the WebSocket client (`socket.io-client`, path
   `/api/socket.io`, JWT sent via `auth.token` on native since there's no cookie jar there).
   `connect()`/`disconnect()` are called by `MainComponent` for the whole session.
