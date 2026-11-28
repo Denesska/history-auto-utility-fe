@@ -88,6 +88,11 @@ loaded, and (except where noted above) a push notification is sent instead.
   environment. Before `getToken()`, the web registration drops a push
   subscription made with a different VAPID key, so browsers re-subscribe after a project change.
   Android needs a new build.
+- Firebase project migration (backend `PushService`): `FIREBASE_SERVICE_ACCOUNT_PATH` is the primary
+  project; the optional `FIREBASE_LEGACY_SERVICE_ACCOUNT_PATH` is the previous one. Tokens the primary
+  rejects as another project's (`messaging/mismatched-credential` and similar) are retried through the
+  legacy project, and a token is deleted only when the last project that tried it reports it invalid.
+  The log line shows how many were delivered by each. Remove the variable once old clients are gone.
 - `core/notifications-socket.service.ts` — the WebSocket client (`socket.io-client`, path
   `/api/socket.io`, JWT sent via `auth.token` on native since there's no cookie jar there).
   `connect()`/`disconnect()` are called by `MainComponent` for the whole session.
