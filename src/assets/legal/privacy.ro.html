@@ -1,4 +1,4 @@
-<p><em>Versiunea 2026-10-10 · Ultima actualizare: 10 octombrie 2026</em></p>
+<p><em>Versiunea 2026-11-28 · Ultima actualizare: 28 noiembrie 2026</em></p>
 
 <h2>1. Operatorul de date</h2>
 <p><strong>DENHAU SOLUTIONS SRL</strong>, cu sediul în Str. Vișinului nr. 1A, Bl. 7P, Ap. 38, 500322 Brașov, România, Nr. Reg. Com. J2021002168084, CUI 44667066 ("<strong>DENHAU</strong>", "<strong>noi</strong>"), este operatorul datelor cu caracter personal prelucrate prin aplicația "denhau" (History Auto Utility) ("<strong>Aplicația</strong>"), cu excepția cazurilor descrise la Secțiunea 8 (conturi de business), în care Organizația dvs. este operator, iar DENHAU este persoana împuternicită.</p>
@@ -81,10 +81,10 @@
       <td>Imagini ale documentelor (poliță, ITP etc.) transmise către Google (Gemini API) pentru extragere automată a câmpurilor</td>
       <td>Pre-completarea automată a formularelor de documente</td>
       <td>Executarea contractului, la cererea Utilizatorului</td>
-      <td>Nu sunt reținute de DENHAU dincolo de documentul încărcat; a se vedea Secțiunea 5 privind politica Google pentru API</td>
+      <td>Nu sunt reținute de DENHAU dincolo de documentul încărcat; Google nu folosește aceste date pentru antrenarea modelelor (a se vedea Secțiunea 6)</td>
     </tr>
     <tr>
-      <td>Scanare carte de identitate, transmisă către Anthropic (Claude API), pentru extragerea automată a datelor în generatorul de contract</td>
+      <td>Scanare carte de identitate, transmisă către Cloudflare (Workers AI), pentru extragerea automată a datelor în generatorul de contract</td>
       <td>Pre-completarea automată a datelor părților în contract</td>
       <td>Executarea contractului, la cererea Utilizatorului</td>
       <td>Imaginea nu este stocată de Aplicație; valorile extrase nu sunt înregistrate în jurnale (logs)</td>
@@ -143,8 +143,8 @@
     </tr>
     <tr>
       <td>Cloudflare, Inc.</td>
-      <td>Stocare fișiere (R2) — fotografii, documente, PDF-uri de contract; rețea/CDN</td>
-      <td>SUA</td>
+      <td>Stocare fișiere (R2) — fotografii, documente, PDF-uri de contract; rețea/CDN; extragerea datelor din scanarea cărții de identitate (Workers AI)</td>
+      <td>SUA; Workers AI poate procesa cererea în centre de date Cloudflare din mai multe țări</td>
       <td>Data Privacy Framework (DPF) și clauze contractuale standard (SCC)</td>
     </tr>
     <tr>
@@ -152,12 +152,6 @@
       <td>Autentificare (Google Sign-In); notificări push (Firebase Cloud Messaging — token de dispozitiv și conținutul notificării); extragere automată a documentelor (Gemini API)</td>
       <td>SUA / UE</td>
       <td>DPF și clauze contractuale standard (SCC)</td>
-    </tr>
-    <tr>
-      <td>Anthropic PBC</td>
-      <td>Extragerea datelor din scanarea cărții de identitate (Claude API)</td>
-      <td>SUA</td>
-      <td>Clauze contractuale standard (SCC) / DPF</td>
     </tr>
     <tr>
       <td>Zoho Corporation (ZeptoMail)</td>
@@ -178,8 +172,8 @@
 <h2>6. Prelucrarea automată prin inteligență artificială</h2>
 <p>Pentru a vă ușura introducerea datelor, Aplicația poate trimite:</p>
 <ul>
-  <li>imagini ale documentelor auto (poliță de asigurare, ITP etc.) către <strong>Google (Gemini API)</strong>, pentru extragerea automată a câmpurilor relevante (de exemplu, numărul poliței, perioada de valabilitate);</li>
-  <li>scanarea cărții de identitate, în cadrul generatorului de contract, către <strong>Anthropic (Claude API)</strong>, pentru extragerea automată a datelor de identificare ale părții. Imaginea nu este stocată de Aplicație, iar valorile extrase nu sunt înregistrate în jurnale (logs).</li>
+  <li>imagini ale documentelor auto (poliță de asigurare, ITP etc.) către <strong>Google (Gemini API)</strong>, pentru extragerea automată a câmpurilor relevante (de exemplu, numărul poliței, perioada de valabilitate). Folosim Gemini API în regim plătit, în care Google nu folosește conținutul cererilor și al răspunsurilor pentru a-și antrena modelele;</li>
+  <li>scanarea cărții de identitate, în cadrul generatorului de contract, către <strong>Cloudflare (Workers AI)</strong>, pentru extragerea automată a datelor de identificare ale părții. Imaginea nu este stocată de Aplicație, iar valorile extrase nu sunt înregistrate în jurnale (logs). Cererea poate fi procesată în centre de date Cloudflare din afara UE; transferul se face în baza garanțiilor din Secțiunea 5 (DPF și SCC).</li>
 </ul>
 <p>Rezultatul acestor extrageri automate poate fi, ocazional, incorect sau incomplet — Utilizatorul trebuie să verifice și, dacă este cazul, să corecteze datele înainte de a le folosi.</p>
 <p><strong>Aplicația nu utilizează procese decizionale automatizate cu efecte juridice asupra dvs. și nu realizează profilare</strong> în sensul art. 22 GDPR.</p>

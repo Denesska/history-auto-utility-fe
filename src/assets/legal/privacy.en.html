@@ -1,4 +1,4 @@
-<p><em>Version 2026-10-10 · Last updated 10 October 2026</em></p>
+<p><em>Version 2026-11-28 · Last updated 28 November 2026</em></p>
 
 <p><em>This is an English translation provided for convenience. The <a href="/legal/privacy">Romanian version</a> is the authoritative text, and it prevails in case of any discrepancy.</em></p>
 
@@ -83,10 +83,10 @@
       <td>Document images (insurance policy, ITP, etc.) sent to Google (Gemini API) for automatic field extraction</td>
       <td>Automatically pre-filling document forms</td>
       <td>Performance of the contract, at the User's request</td>
-      <td>Not retained by DENHAU beyond the uploaded document; see Section 5 regarding Google's API policy</td>
+      <td>Not retained by DENHAU beyond the uploaded document; Google does not use this data to train its models (see Section 6)</td>
     </tr>
     <tr>
-      <td>ID card scan, sent to Anthropic (Claude API), for automatic extraction of party data in the contract generator</td>
+      <td>ID card scan, sent to Cloudflare (Workers AI), for automatic extraction of party data in the contract generator</td>
       <td>Automatically pre-filling the parties' data in the contract</td>
       <td>Performance of the contract, at the User's request</td>
       <td>The image is not stored by the App; the extracted values are not logged</td>
@@ -145,8 +145,8 @@
     </tr>
     <tr>
       <td>Cloudflare, Inc.</td>
-      <td>File storage (R2) — photos, documents, contract PDFs; network/CDN</td>
-      <td>USA</td>
+      <td>File storage (R2) — photos, documents, contract PDFs; network/CDN; extraction of data from the ID card scan (Workers AI)</td>
+      <td>USA; Workers AI may process the request in Cloudflare data centres in several countries</td>
       <td>Data Privacy Framework (DPF) and Standard Contractual Clauses (SCC)</td>
     </tr>
     <tr>
@@ -154,12 +154,6 @@
       <td>Authentication (Google Sign-In); push notifications (Firebase Cloud Messaging — device token and notification content); automatic document extraction (Gemini API)</td>
       <td>USA / EU</td>
       <td>DPF and Standard Contractual Clauses (SCC)</td>
-    </tr>
-    <tr>
-      <td>Anthropic PBC</td>
-      <td>Extraction of data from the ID card scan (Claude API)</td>
-      <td>USA</td>
-      <td>Standard Contractual Clauses (SCC) / DPF</td>
     </tr>
     <tr>
       <td>Zoho Corporation (ZeptoMail)</td>
@@ -180,8 +174,8 @@
 <h2>6. Automated processing through artificial intelligence</h2>
 <p>To make data entry easier, the App may send:</p>
 <ul>
-  <li>images of vehicle documents (insurance policy, ITP, etc.) to <strong>Google (Gemini API)</strong>, for automatic extraction of relevant fields (e.g. policy number, validity period);</li>
-  <li>the ID card scan, within the contract generator, to <strong>Anthropic (Claude API)</strong>, for automatic extraction of the party's identification data. The image is not stored by the App, and the extracted values are not logged.</li>
+  <li>images of vehicle documents (insurance policy, ITP, etc.) to <strong>Google (Gemini API)</strong>, for automatic extraction of relevant fields (e.g. policy number, validity period). We use the Gemini API on a paid plan, under which Google does not use request and response content to train its models;</li>
+  <li>the ID card scan, within the contract generator, to <strong>Cloudflare (Workers AI)</strong>, for automatic extraction of the party's identification data. The image is not stored by the App, and the extracted values are not logged. The request may be processed in Cloudflare data centres outside the EU; the transfer relies on the safeguards in Section 5 (DPF and SCC).</li>
 </ul>
 <p>The result of this automatic extraction may occasionally be incorrect or incomplete — the User must check and, if necessary, correct the data before relying on it.</p>
 <p><strong>The App does not use automated decision-making with legal effects on you and does not perform profiling</strong> within the meaning of Art. 22 GDPR.</p>
