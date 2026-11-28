@@ -36,6 +36,7 @@ export class PushNotificationsService {
     if (permission !== 'granted') return;
 
     const swRegistration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+    await this.dropSubscriptionWithOtherKey(swRegistration, environment.firebase.vapidKey);
     const app = initializeApp(environment.firebase);
     const messaging = getMessaging(app);
 
@@ -47,5 +48,24 @@ export class PushNotificationsService {
     if (token) {
       this.notificationsApi.registerPushToken(token, 'WEB').subscribe();
     }
+  }
+
+  /**
+   * A push subscription stays bound to the VAPID key it was created with, and the Firebase SDK
+   * reuses any existing one. Drop it when the key changed (e.g. a new Firebase project), so
+   * getToken() subscribes again with the current key.
+   */
+  private async dropSubscriptionWithOtherKey(registration: ServiceWorkerRegistration, vapidKey: string): Promise<void> {
+    const subscription = await registration.pushManager.getSubscription();
+    const key = subscription?.options.applicationServerKey;
+    if (!subscription || !key) return;
+
+    // VAPID keys are configured as unpadded base64url.
+    const subscribedKey = btoa(String.fromCharCode(...new Uint8Array(key)))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+
+    if (subscribedKey !== vapidKey) await subscription.unsubscribe();
   }
 }
