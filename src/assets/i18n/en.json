@@ -2542,5 +2542,14 @@
     "error": "Couldn't update reminders. Please try again.",
     "tapToMute": "Reminders on — tap to mute",
     "tapToUnmute": "tap to turn back on"
+  },
+  "accountDeletion": {
+    "title": "Request account deletion",
+    "intro": "To request deletion of your HAU account and associated data, email our support team from the email address used to sign in to HAU.",
+    "emailLabel": "Contact",
+    "emailButton": "Email office@denhau.ro",
+    "emailHint": "The email link opens a new message with the recipient and subject filled in. Add the email address for your HAU account before sending.",
+    "privacyNote": "Please do not include your password or identity documents in the email.",
+    "backToApp": "Back to HAU"
   }
 }

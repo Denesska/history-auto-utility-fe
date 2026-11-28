@@ -2542,5 +2542,14 @@
     "error": "Nu am putut actualiza mementourile. Încearcă din nou.",
     "tapToMute": "Mementouri active — apasă pentru a le opri",
     "tapToUnmute": "apasă pentru a le reactiva"
+  },
+  "accountDeletion": {
+    "title": "Solicită ștergerea contului",
+    "intro": "Pentru a solicita ștergerea contului HAU și a datelor asociate, trimite un e-mail echipei noastre de suport de la adresa folosită pentru autentificarea în HAU.",
+    "emailLabel": "Contact",
+    "emailButton": "Trimite e-mail către office@denhau.ro",
+    "emailHint": "Linkul deschide un mesaj nou cu destinatarul și subiectul completate. Adaugă adresa contului tău HAU înainte de trimitere.",
+    "privacyNote": "Te rugăm să nu incluzi parola sau documente de identitate în e-mail.",
+    "backToApp": "Înapoi la HAU"
   }
 }
