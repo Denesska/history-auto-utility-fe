@@ -234,6 +234,10 @@ gentle heads-up.
 
 ## Implementation
 
+- **Attaching files**: the backend accepts an upload for a document, maintenance record, car or
+  journal entry only from a user who can access it (checked when the upload is requested and when it is
+  confirmed).
+
 - File picking in the form: the upload control is the shared `<app-image-source-picker variant="split" [fullWidth]="true">` (`galleryAccept` pdf/jpg/png/webp; a `<p class="upload-zone-existing">` with `documents.form.uploadHint` sits under it; `documents.form.dropTitle` is now unused). It owns the camera/gallery buttons and desktop fallback, no drag & drop; the page only handles `(filesSelected)` -> `onFilesSelected` -> `setFile` (no own zone, buttons or drag handlers). The "current file / view" note for an existing document sits under the picker.
 - Add/edit form (`documents-form/`): every input uses the shared `<app-form-field>`
   (dropdowns projected, amount + currency as one field with the currency dropdown in
