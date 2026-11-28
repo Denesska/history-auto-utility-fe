@@ -41,7 +41,7 @@ h1 {
 }
 
 .deletion-intro {
-  margin: 16px 0 24px;
+  margin: 16px 0 8px;
   color: var(--deletion-muted);
   line-height: 1.6;
 }
@@ -108,4 +108,41 @@ h1 {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.deletion-section {
+  margin-top: 28px;
+  line-height: 1.6;
+
+  h2 {
+    margin: 0 0 10px;
+    font-size: 18px;
+    line-height: 1.3;
+  }
+
+  p {
+    margin: 0 0 12px;
+  }
+
+  .deletion-hint {
+    margin: 0 0 8px;
+  }
+}
+
+.deletion-steps,
+.deletion-list {
+  margin: 0 0 12px;
+  padding-left: 22px;
+  line-height: 1.6;
+
+  li + li {
+    margin-top: 6px;
+  }
+}
+
+.deletion-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
 }
