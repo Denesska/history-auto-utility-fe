@@ -2542,5 +2542,47 @@
     "error": "Couldn't update reminders. Please try again.",
     "tapToMute": "Reminders on — tap to mute",
     "tapToUnmute": "tap to turn back on"
+  },
+  "accountDeletion": {
+    "title": "Deleting your HAU account and data",
+    "intro": "HAU (History Auto Utility) is developed by DENHAU SOLUTIONS SRL. This page explains how to delete your HAU account or only some of your data, what is deleted and what is kept.",
+    "inApp": {
+      "title": "In the app",
+      "step1": "Open HAU and sign in to the account you want to delete.",
+      "step2": "Go to Settings → Account and tap “Delete my account”.",
+      "step3": "Type the account’s email address to confirm and tap “Delete permanently”. The deletion happens immediately.",
+      "exportHint": "If you want a copy of your data, first use “Download my data” in Settings → Account.",
+      "companyManaged": "If you use an account managed by an organization, send the deletion request to the organization’s administrator."
+    },
+    "byEmail": {
+      "title": "By email",
+      "body": "If you no longer have access to the app, send us a deletion request from the email address you use to sign in to HAU. We reply within one month at the latest."
+    },
+    "emailLabel": "Contact",
+    "emailButton": "Email office@denhau.ro",
+    "emailHint": "The email link opens a new message with the recipient and subject filled in. Add the email address for your HAU account before sending.",
+    "privacyNote": "Please do not include your password or identity documents in the email.",
+    "deleted": {
+      "title": "What is deleted",
+      "profile": "your account profile: name, email address, profile photo and Google identifier;",
+      "vehicles": "your personal vehicles, with their photos and notes;",
+      "documents": "vehicle documents and uploaded files (scans, PDFs);",
+      "history": "maintenance history, expenses, journal and supplier directory;",
+      "contracts": "sale contracts and the identity data saved for them;",
+      "settings": "settings, notifications and the device identifiers used for push notifications."
+    },
+    "kept": {
+      "title": "What is kept, and for how long",
+      "anonymized": "the account record is kept only in anonymized form, with no data that identifies you;",
+      "backups": "backups that still contain the data are removed within 30 days at the latest;",
+      "logs": "server logs are kept for 30 days at the latest;",
+      "organization": "data entered by an organization in a business account stays with the organization, under its own policy."
+    },
+    "partial": {
+      "title": "Deleting only some of your data",
+      "body": "Without deleting your account, you can delete a vehicle, a document, a photo, a history record, a journal entry or a contract in the app at any time. For any other deletion request, email us at office@denhau.ro."
+    },
+    "privacyLink": "Privacy Policy",
+    "backToApp": "Back to HAU"
   }
 }
