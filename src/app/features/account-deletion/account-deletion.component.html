@@ -1,0 +1,62 @@
+<ion-content class="deletion-content">
+  <main class="deletion-page">
+    <article class="deletion-card" aria-labelledby="deletion-title">
+      <p class="deletion-eyebrow">HAU · DENHAU SOLUTIONS SRL</p>
+      <h1 id="deletion-title">{{ 'accountDeletion.title' | transloco }}</h1>
+      <p class="deletion-intro">{{ 'accountDeletion.intro' | transloco }}</p>
+
+      <section class="deletion-section" aria-labelledby="deletion-in-app">
+        <h2 id="deletion-in-app">{{ 'accountDeletion.inApp.title' | transloco }}</h2>
+        <ol class="deletion-steps">
+          @for (step of inAppSteps; track step) {
+            <li>{{ 'accountDeletion.inApp.' + step | transloco }}</li>
+          }
+        </ol>
+        <p class="deletion-hint">{{ 'accountDeletion.inApp.exportHint' | transloco }}</p>
+        <p class="deletion-hint">{{ 'accountDeletion.inApp.companyManaged' | transloco }}</p>
+      </section>
+
+      <section class="deletion-section" aria-labelledby="deletion-by-email">
+        <h2 id="deletion-by-email">{{ 'accountDeletion.byEmail.title' | transloco }}</h2>
+        <p>{{ 'accountDeletion.byEmail.body' | transloco }}</p>
+        <div class="deletion-contact">
+          <span class="deletion-contact__label">{{ 'accountDeletion.emailLabel' | transloco }}</span>
+          <a class="deletion-email" [href]="'mailto:' + requestEmail">{{ requestEmail }}</a>
+        </div>
+        <a class="deletion-action" [href]="requestMailto">
+          {{ 'accountDeletion.emailButton' | transloco }}
+        </a>
+        <p class="deletion-hint">{{ 'accountDeletion.emailHint' | transloco }}</p>
+        <p class="deletion-hint">{{ 'accountDeletion.privacyNote' | transloco }}</p>
+      </section>
+
+      <section class="deletion-section" aria-labelledby="deletion-deleted">
+        <h2 id="deletion-deleted">{{ 'accountDeletion.deleted.title' | transloco }}</h2>
+        <ul class="deletion-list">
+          @for (item of deletedItems; track item) {
+            <li>{{ 'accountDeletion.deleted.' + item | transloco }}</li>
+          }
+        </ul>
+      </section>
+
+      <section class="deletion-section" aria-labelledby="deletion-kept">
+        <h2 id="deletion-kept">{{ 'accountDeletion.kept.title' | transloco }}</h2>
+        <ul class="deletion-list">
+          @for (item of keptItems; track item) {
+            <li>{{ 'accountDeletion.kept.' + item | transloco }}</li>
+          }
+        </ul>
+      </section>
+
+      <section class="deletion-section" aria-labelledby="deletion-partial">
+        <h2 id="deletion-partial">{{ 'accountDeletion.partial.title' | transloco }}</h2>
+        <p>{{ 'accountDeletion.partial.body' | transloco }}</p>
+      </section>
+
+      <p class="deletion-links">
+        <a class="deletion-back" href="/legal/privacy">{{ 'accountDeletion.privacyLink' | transloco }}</a>
+        <a class="deletion-back" href="/auth/login">{{ 'accountDeletion.backToApp' | transloco }}</a>
+      </p>
+    </article>
+  </main>
+</ion-content>

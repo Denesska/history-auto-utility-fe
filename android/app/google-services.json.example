@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "",
         "android_client_info": {
-          "package_name": "com.denhau.hau"
+          "package_name": "ro.denhau.hau"
         }
       },
       "oauth_client": [],

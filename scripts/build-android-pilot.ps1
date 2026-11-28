@@ -14,10 +14,7 @@ Import-Module 'C:\Windows\System32\WindowsPowerShell\v1.0\Modules\Microsoft.Powe
 $frontendRoot = Split-Path -Parent $PSScriptRoot
 $androidRoot = Join-Path $frontendRoot 'android'
 $appRoot = Join-Path $androidRoot 'app'
-$productionFirebase = Join-Path $appRoot 'google-services.json'
-$pilotFirebase = Join-Path $appRoot 'google-services.pilot.json'
-$firebaseBackup = Join-Path $appRoot 'google-services.production.backup.json'
-$hadProductionFirebase = Test-Path -LiteralPath $productionFirebase
+$pilotFirebase = Join-Path $appRoot 'src\dev\google-services.json'
 $signingSecretFile = 'C:\Users\denes\Projects\hau-signing\hau-pilot-release-v3.password.dpapi'
 
 if ([string]::IsNullOrWhiteSpace($env:HAU_ANDROID_KEYSTORE_PASSWORD)) {
@@ -36,14 +33,12 @@ if ([string]::IsNullOrWhiteSpace($env:HAU_ANDROID_KEYSTORE_PASSWORD)) {
 $env:HAU_ANDROID_KEY_PASSWORD = $env:HAU_ANDROID_KEYSTORE_PASSWORD
 
 if (-not (Test-Path -LiteralPath $pilotFirebase)) {
-    throw "Missing Firebase configuration: $pilotFirebase. Register com.denhau.hau.pilot in Firebase and save its google-services.json at this path."
+    throw "Missing Firebase configuration: $pilotFirebase. Register com.denhau.hau.pilot in Firebase and save its google-services.json (old dev/test Firebase project) at this path."
 }
 
 $env:CAP_APP_ID = 'com.denhau.hau.pilot'
 $env:CAP_APP_NAME = 'HAU Pilot'
 $env:CAP_WEB_DIR = 'www'
-$env:HAU_ANDROID_APP_ID = 'com.denhau.hau.pilot'
-$env:HAU_ANDROID_APP_NAME = 'HAU Pilot'
 $env:HAU_ANDROID_KEYSTORE = 'C:\Users\denes\Projects\hau-signing\hau-pilot-release-v3.p12'
 $env:HAU_ANDROID_KEY_ALIAS = 'hau-pilot'
 $env:HAU_ANDROID_VERSION_CODE = $VersionCode.ToString()
@@ -61,15 +56,10 @@ try {
     npm run assets:android:test
     npx ng build --configuration production
 
-    if ($hadProductionFirebase) {
-        Copy-Item -LiteralPath $productionFirebase -Destination $firebaseBackup -Force
-    }
-    Copy-Item -LiteralPath $pilotFirebase -Destination $productionFirebase -Force
-
     npx cap sync android
     Push-Location $androidRoot
     try {
-        .\gradlew.bat assembleRelease
+        .\gradlew.bat assembleDevRelease
         if ($LASTEXITCODE -ne 0) {
             throw "Android release build failed with exit code $LASTEXITCODE."
         }
@@ -79,16 +69,10 @@ try {
     }
 }
 finally {
-    if (Test-Path -LiteralPath $firebaseBackup) {
-        Move-Item -LiteralPath $firebaseBackup -Destination $productionFirebase -Force
-    }
-    elseif (-not $hadProductionFirebase -and (Test-Path -LiteralPath $productionFirebase)) {
-        Remove-Item -LiteralPath $productionFirebase -Force
-    }
     Pop-Location
 }
 
-$apk = Join-Path $appRoot 'build\outputs\apk\release\app-release.apk'
+$apk = Join-Path $appRoot 'build\outputs\apk\dev\release\app-dev-release.apk'
 if (-not (Test-Path -LiteralPath $apk)) {
     throw "The Android build completed without producing the expected APK: $apk"
 }

@@ -71,6 +71,7 @@ google-services.production.backup.json
 *.jks
 *.keystore
 *.p12
+/play-signing/
 
 # Freeline
 freeline.py

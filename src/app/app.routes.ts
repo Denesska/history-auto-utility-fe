@@ -4,6 +4,11 @@ import {AUTH_ROUTES, authGuard, organizationSelectedGuard} from '@hau/features/a
 
 export const routes: Routes = [
   {
+    path: 'account-deletion',
+    loadComponent: () => import('./features/account-deletion/account-deletion.component')
+      .then(mod => mod.AccountDeletionComponent),
+  },
+  {
     path: HAU_ROUTES.auth.path,
     loadChildren: () => import('./features/auth/auth.routes').then(mod => mod.authRoutes)
   },

@@ -1,7 +1,5 @@
 apply plugin: 'com.android.application'
 
-def appIdOverride = System.getenv('HAU_ANDROID_APP_ID')
-def appNameOverride = System.getenv('HAU_ANDROID_APP_NAME')
 def versionCodeOverride = System.getenv('HAU_ANDROID_VERSION_CODE')
 def versionNameOverride = System.getenv('HAU_ANDROID_VERSION_NAME')
 def releaseKeystorePath = System.getenv('HAU_ANDROID_KEYSTORE')
@@ -13,9 +11,6 @@ android {
     namespace "com.denhau.hau"
     compileSdkVersion rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId appIdOverride ?: "com.denhau.hau"
-        resValue "string", "app_name", appNameOverride ?: "history-auto-utility"
-        resValue "string", "title_activity_main", appNameOverride ?: "history-auto-utility"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode versionCodeOverride ? versionCodeOverride.toInteger() : 1
@@ -25,6 +20,21 @@ android {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // dev  → old Firebase project (dev/test), package com.denhau.hau.pilot
+    // prod → new Firebase project (prod), package ro.denhau.hau (the Play listing)
+    // Each flavor reads its own google-services.json from src/<flavor>/ (gitignored)
+    // and its display name from src/<flavor>/res/values/strings.xml.
+    flavorDimensions = ["env"]
+    productFlavors {
+        dev {
+            dimension "env"
+            applicationId "com.denhau.hau.pilot"
+        }
+        prod {
+            dimension "env"
+            applicationId "ro.denhau.hau"
         }
     }
     signingConfigs {
@@ -43,7 +53,7 @@ android {
                 signingConfig signingConfigs.release
             }
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
@@ -63,16 +73,22 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
-    implementation project(':capacitor-cordova-android-plugins')
+    if (project.findProject(':capacitor-cordova-android-plugins') != null) {
+        implementation project(':capacitor-cordova-android-plugins')
+    }
 }
 
 apply from: 'capacitor.build.gradle'
 
-try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
-        apply plugin: 'com.google.gms.google-services'
-    }
-} catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+// The plugin resolves src/<flavor>/google-services.json per variant. A variant
+// whose own file is missing fails its build rather than silently using the
+// other Firebase project. A root-level app/google-services.json is a leftover
+// from before the flavor split: refuse it, since it would apply to every flavor.
+if (file('google-services.json').exists()) {
+    throw new GradleException("android/app/google-services.json must not exist: move it to src/dev/ or src/prod/.")
+}
+if (['dev', 'prod'].any { file("src/${it}/google-services.json").exists() }) {
+    apply plugin: 'com.google.gms.google-services'
+} else {
+    logger.warn("No src/dev or src/prod google-services.json found: google-services plugin not applied, push notifications won't work.")
 }

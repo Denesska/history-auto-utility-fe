@@ -2542,5 +2542,47 @@
     "error": "Nu am putut actualiza mementourile. Încearcă din nou.",
     "tapToMute": "Mementouri active — apasă pentru a le opri",
     "tapToUnmute": "apasă pentru a le reactiva"
+  },
+  "accountDeletion": {
+    "title": "Ștergerea contului și a datelor HAU",
+    "intro": "HAU (History Auto Utility) este dezvoltată de DENHAU SOLUTIONS SRL. Aici afli cum îți ștergi contul HAU sau doar o parte din date, ce se șterge și ce se păstrează.",
+    "inApp": {
+      "title": "Din aplicație",
+      "step1": "Deschide HAU și autentifică-te în contul pe care vrei să-l ștergi.",
+      "step2": "Mergi la Setări → Cont și apasă „Șterge contul”.",
+      "step3": "Scrie adresa de e-mail a contului pentru confirmare și apasă „Șterge definitiv”. Ștergerea se face imediat.",
+      "exportHint": "Dacă vrei o copie a datelor, folosește întâi „Descarcă datele mele” din Setări → Cont.",
+      "companyManaged": "Dacă folosești un cont administrat de o organizație, cererea de ștergere se adresează administratorului organizației."
+    },
+    "byEmail": {
+      "title": "Prin e-mail",
+      "body": "Dacă nu mai ai acces la aplicație, trimite-ne o cerere de ștergere de la adresa de e-mail folosită pentru autentificarea în HAU. Îți răspundem în cel mult o lună."
+    },
+    "emailLabel": "Contact",
+    "emailButton": "Trimite e-mail către office@denhau.ro",
+    "emailHint": "Linkul deschide un mesaj nou cu destinatarul și subiectul completate. Adaugă adresa contului tău HAU înainte de trimitere.",
+    "privacyNote": "Te rugăm să nu incluzi parola sau documente de identitate în e-mail.",
+    "deleted": {
+      "title": "Ce se șterge",
+      "profile": "profilul contului: nume, adresă de e-mail, fotografie de profil și identificatorul Google;",
+      "vehicles": "vehiculele personale, cu fotografiile și notițele lor;",
+      "documents": "documentele auto și fișierele încărcate (scanări, PDF-uri);",
+      "history": "istoricul de întreținere, cheltuielile, jurnalul și directorul de furnizori;",
+      "contracts": "contractele de vânzare-cumpărare și datele de identitate salvate pentru ele;",
+      "settings": "setările, notificările și identificatorii de dispozitiv pentru notificări push."
+    },
+    "kept": {
+      "title": "Ce se păstrează și cât timp",
+      "anonymized": "înregistrarea contului rămâne doar în formă anonimizată, fără date care să te identifice;",
+      "backups": "copiile de siguranță (backup) care mai conțin datele sunt eliminate în cel mult 30 de zile;",
+      "logs": "jurnalele (logs) serverului sunt păstrate cel mult 30 de zile;",
+      "organization": "datele introduse de o organizație în contul de business rămân la organizație, conform politicii acesteia."
+    },
+    "partial": {
+      "title": "Ștergerea doar a unor date",
+      "body": "Fără să îți ștergi contul, poți șterge oricând din aplicație un vehicul, un document, o fotografie, o înregistrare din istoric, o notă din jurnal sau un contract. Pentru alte cereri de ștergere, scrie-ne la office@denhau.ro."
+    },
+    "privacyLink": "Politica de confidențialitate",
+    "backToApp": "Înapoi la HAU"
   }
 }

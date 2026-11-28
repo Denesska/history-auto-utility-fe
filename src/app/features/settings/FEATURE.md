@@ -258,6 +258,10 @@ Every choice is saved immediately (no separate "Save" step) and applies right aw
   `AUTH_ROUTES.changePassword.fullPath` with no query params, which is what makes the destination
   screen render its voluntary framing rather than the forced one. Translation key:
   `settings.changePassword`.
+- **Uploaded files on disk**: besides the R2 objects, account deletion (and deleting or replacing car
+  photos, cars, documents or journal entries) removes the files in the backend's `uploads/` folder once
+  no record references them (backend `LocalUploadService`). Deleting a car, document, maintenance record
+  or journal entry also removes the R2 attachments uploaded for it (`AttachmentCleanupService`).
 - **GDPR rights (2026-10-10)**: new `account-api.service.ts` in this feature folder
   (`AccountApiService`, `GET /account/export` returning a `Blob`, `DELETE /account` with
   `{ confirmation }` in the body). `goToTerms()`/`goToPrivacy()` navigate to `LEGAL_ROUTES.terms`/
