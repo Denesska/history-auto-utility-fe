@@ -1,48 +1,43 @@
 <app-swipe-actions #swipe [showView]="false" [showDelete]="true" (action)="onSwipeAction($event)">
-  <ion-item lines="none" class="entry-item" [class.cards]="mode === 'cards'">
+  <ion-item lines="none" class="entry-item" [class.cards]="mode === 'cards'" [class.featured]="featured" [class.no-photo]="!thumb">
     <article class="entry">
-      <div class="summary-row">
       <button type="button" class="summary" (click)="swipe.close(); action.emit('view')">
-        <div class="cover">
+        <span class="cover" [style.background]="thumb ? null : placeholder">
           @if (thumb; as image) { <img [src]="image | imageUrl" alt="" loading="lazy" /> }
-          @else { <ion-icon name="book-outline"></ion-icon> }
-        </div>
-        <div class="info">
-          <span class="date">{{ entry.date | localDate:'d MMM y' }}</span>
-          <h3>{{ entry.title }}</h3>
-          <div class="tags">
-            @if (entry.is_pinned) { <ion-icon name="bookmark-outline"></ion-icon> }
-            @if (entry.vehicle_category) { <span class="tag">{{ categoryLabels[entry.vehicle_category] | transloco }}</span> }
-            @for (tag of entry.tags; track tag.id) { <span class="tag tag--{{ tag.color }}">{{ tag.label }}</span> }
-          </div>
-          @if (mode === 'list') {
-            <div class="meta">
-              @if (entry.km !== null) { <span>{{ entry.km | number }} km</span> }
-              @if (entry.price !== null) { <span>RON {{ entry.price | number }}</span> }
-            </div>
-          }
-        </div>
-      </button>
-      </div>
-      @if (mode === 'cards') {
-        <app-expandable-details>
-          @if (entry.car_name) { <span>{{ entry.car_name }}</span> }
-          <div class="meta">
+          @else { <ion-icon [name]="entry.category === 'VEHICLE' ? 'car-outline' : 'book-outline'" aria-hidden="true"></ion-icon> }
+        </span>
+        <span class="info">
+          <span class="kickers">
+            @if (entry.is_pinned) { <ion-icon name="bookmark" class="pinned" [attr.aria-label]="'blog.sections.pinned' | transloco"></ion-icon> }
+            @if (entry.series_title) {
+              <span class="kicker kicker--series">{{ entry.series_title }}@if (partNumber) { · {{ 'blog.series.part' | transloco: { number: partNumber } }}}</span>
+            } @else if (entry.vehicle_category) {
+              <span class="kicker">{{ categoryLabels[entry.vehicle_category] | transloco }}</span>
+            }
+            @if (entry.status !== 'PUBLISHED') { <span class="kicker kicker--draft">{{ 'blog.status.draft' | transloco }}</span> }
+          </span>
+          <span class="title" role="heading" aria-level="3">{{ entry.title }}</span>
+          @if (mode === 'cards' && entry.excerpt) { <span class="excerpt">{{ entry.excerpt }}</span> }
+          <span class="meta">
+            <span>{{ entry.date | localDate:'d MMM y' }}</span>
             @if (entry.km !== null) { <span>{{ entry.km | number }} km</span> }
-            @if (entry.price !== null) { <span>RON {{ entry.price | number }}</span> }
-          </div>
-          @if (entry.excerpt) { <p>{{ entry.excerpt }}</p> }
-          @else { <div class="content" [innerHTML]="entry.content"></div> }
-        </app-expandable-details>
-      }
+            @if (mode === 'cards') { <span>{{ 'blog.readingTime' | transloco: { minutes: minutes } }}</span> }
+          </span>
+          @if (mode === 'cards' && entry.tags.length) {
+            <span class="tags">
+              @for (tag of entry.tags.slice(0, 4); track tag.id) { <span class="tag tag--{{ tag.color }}">{{ tag.label }}</span> }
+            </span>
+          }
+        </span>
+      </button>
       <div class="actions" [class.actions--compact]="mode === 'list'">
         @if (entry.category === 'PERSONAL') {
-          <button type="button" (click)="action.emit('pin')" [attr.aria-pressed]="entry.is_pinned">
-            <ion-icon name="bookmark-outline"></ion-icon>{{ (entry.is_pinned ? 'blog.entry.unpin' : 'blog.entry.pin') | transloco }}
+          <button type="button" (click)="action.emit('pin')" [attr.aria-pressed]="entry.is_pinned" [attr.aria-label]="(entry.is_pinned ? 'blog.entry.unpin' : 'blog.entry.pin') | transloco">
+            <ion-icon [name]="entry.is_pinned ? 'bookmark' : 'bookmark-outline'"></ion-icon>
           </button>
         }
-        <button type="button" (click)="action.emit('edit')"><ion-icon name="create-outline"></ion-icon>{{ 'common.edit' | transloco }}</button>
-        <button type="button" class="danger" (click)="action.emit('delete')"><ion-icon name="trash-outline"></ion-icon>{{ 'common.delete' | transloco }}</button>
+        <button type="button" (click)="action.emit('edit')" [attr.aria-label]="'common.edit' | transloco"><ion-icon name="create-outline"></ion-icon></button>
+        <button type="button" class="danger" (click)="action.emit('delete')" [attr.aria-label]="'common.delete' | transloco"><ion-icon name="trash-outline"></ion-icon></button>
       </div>
     </article>
   </ion-item>

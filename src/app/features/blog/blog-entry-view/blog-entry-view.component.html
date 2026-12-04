@@ -21,72 +21,131 @@
     </ng-template>
 
     @if (!entry) {
-      <div class="not-found">
-        <p>{{ 'blog.notFound' | transloco }}</p>
-        <button class="back-link" (click)="navigateToBlog()">← {{ 'blog.backToBlog' | transloco }}</button>
-      </div>
+      @if (loading) {
+        <div class="view-loading"><app-loader label=""></app-loader></div>
+      } @else {
+        <div class="not-found">
+          <p>{{ 'blog.notFound' | transloco }}</p>
+          <button class="back-link" (click)="navigateToBlog()">← {{ 'blog.backToBlog' | transloco }}</button>
+        </div>
+      }
     }
 
     @if (entry) {
 
-      <!-- ── Breadcrumb ─────────────────────────────────────────────── -->
       <div class="view-topbar">
         <app-breadcrumb [items]="breadcrumbItems"></app-breadcrumb>
       </div>
 
-      <!-- ── Entry content ─────────────────────────────────────────── -->
-      <div class="view-content">
-
+      <article>
         @if (entry.cover_image_url) {
-          <div class="entry-cover" (click)="openCoverPhoto()">
-            <img [src]="entry.cover_image_url | imageUrl" alt="" class="entry-cover-img" loading="lazy" />
-          </div>
+          <figure class="cover-figure">
+            <button type="button" class="entry-cover" (click)="openCoverPhoto()">
+              <img [src]="entry.cover_image_url | imageUrl" [alt]="coverCaption ?? ''" class="entry-cover-img" />
+            </button>
+            @if (coverCaption) { <figcaption>{{ coverCaption }}</figcaption> }
+          </figure>
         }
 
-        <div class="entry-meta-row">
-          <span class="entry-date">{{ entry.date | localDate:'d MMM y' }}</span>
-          @if (entry.car_name) {
-            <span class="entry-car">· {{ entry.car_name }}</span>
+        <div class="entry-column">
+          <header class="entry-header">
+            <div class="entry-kicker">
+              @if (entry.series_title) {
+                <span class="kicker kicker--series">
+                  {{ entry.series_title }}@if (partNumber) { · {{ 'blog.series.part' | transloco: { number: partNumber } }}}
+                </span>
+              }
+              @if (entry.vehicle_category) {
+                <span class="kicker">
+                  <ion-icon [name]="vehicleCategoryIcon(entry.vehicle_category)" aria-hidden="true"></ion-icon>
+                  {{ VEHICLE_ENTRY_CATEGORY_LABELS[entry.vehicle_category] | transloco }}
+                </span>
+              }
+              @if (entry.status !== 'PUBLISHED') {
+                <span class="kicker kicker--draft">{{ 'blog.status.draft' | transloco }}</span>
+              }
+            </div>
+
+            <h1 class="entry-title">{{ entry.title }}</h1>
+
+            <p class="entry-meta">
+              <span>{{ entry.date | localDate:'d MMMM y' }}</span>
+              @if (entry.car_name) { <span>{{ entry.car_name }}</span> }
+              @if (entry.km !== null) { <span>{{ entry.km | number }} km</span> }
+              @if (entry.price !== null) { <span>{{ entry.price | number }} RON</span> }
+              <span>{{ 'blog.readingTime' | transloco: { minutes: minutes } }}</span>
+            </p>
+          </header>
+
+          <app-journal-article
+            [doc]="entry.content_json"
+            [text]="entry.content"
+            [photoTitle]="entry.title"></app-journal-article>
+
+          @if (galleryImages.length > 0) {
+            <div class="entry-gallery">
+              @for (img of galleryImages; track img.id; let i = $index) {
+                <figure>
+                  <button type="button" class="gallery-btn" (click)="openGalleryPhoto(i)">
+                    <img class="gallery-img" [src]="img.url | imageUrl" [alt]="img.caption ?? ''" loading="lazy" />
+                  </button>
+                  @if (img.caption) { <figcaption>{{ img.caption }}</figcaption> }
+                </figure>
+              }
+            </div>
           }
-          <span class="entry-status" [class.published]="entry.status === 'PUBLISHED'">
-            {{ (entry.status === 'PUBLISHED' ? 'blog.status.published' : 'blog.status.draft') | transloco }}
-          </span>
-        </div>
 
-        <h1 class="entry-title">{{ entry.title }}</h1>
+          @if (entry.tags.length) {
+            <div class="entry-tags">
+              @for (tag of entry.tags; track tag.label) {
+                <span class="tag-chip tag--{{ tag.color }}">{{ tag.label }}</span>
+              }
+            </div>
+          }
 
-        @if (entry.vehicle_category) {
-          <div class="vehicle-info-row">
-            <span class="vehicle-cat-badge">
-              <ion-icon [name]="vehicleCategoryIcon(entry.vehicle_category)"></ion-icon>
-              {{ VEHICLE_ENTRY_CATEGORY_LABELS[entry.vehicle_category] | transloco }}
-            </span>
-            @if (entry.km) {
-              <span class="vehicle-stat">{{ entry.km | number }} km</span>
-            }
-            @if (entry.price) {
-              <span class="vehicle-stat">{{ entry.price | number }} RON</span>
-            }
-          </div>
-        }
+          @if (entry.series_id && parts.length) {
+            <nav class="series-box" [attr.aria-label]="'blog.series.label' | transloco">
+              <h2>{{ entry.series_title }}</h2>
+              <p class="series-count">{{ 'blog.series.partOf' | transloco: { number: partNumber, total: parts.length } }}</p>
 
-        <div class="entry-tags">
-          @for (tag of entry.tags; track tag.label) {
-            <span class="tag-chip tag--{{ tag.color }}">{{ tag.label }}</span>
+              <ol>
+                @for (part of parts; track part.id; let i = $index) {
+                  <li>
+                    <button type="button" [class.current]="part.id === entry.id" [attr.aria-current]="part.id === entry.id ? 'page' : null" (click)="openPart(part.id)">
+                      <span class="series-num">{{ i + 1 }}</span>
+                      <span class="series-title">{{ part.title }}</span>
+                      <span class="series-date">{{ part.date | localDate:'d MMM y' }}</span>
+                    </button>
+                  </li>
+                }
+                <li>
+                  <button type="button" class="series-add" (click)="writeNextPart()">
+                    <span class="series-num"><ion-icon name="add-outline"></ion-icon></span>
+                    <span class="series-title">{{ 'blog.series.writeNext' | transloco }}</span>
+                  </button>
+                </li>
+              </ol>
+
+              @if (previousPart || nextPart) {
+                <div class="series-nav">
+                  @if (previousPart; as prev) {
+                    <button type="button" class="series-step" (click)="openPart(prev.id)">
+                      <small><ion-icon name="arrow-back-outline"></ion-icon>{{ 'blog.series.previous' | transloco }}</small>
+                      <span>{{ prev.title }}</span>
+                    </button>
+                  }
+                  @if (nextPart; as next) {
+                    <button type="button" class="series-step series-step--next" (click)="openPart(next.id)">
+                      <small>{{ 'blog.series.next' | transloco }}<ion-icon name="arrow-forward-outline"></ion-icon></small>
+                      <span>{{ next.title }}</span>
+                    </button>
+                  }
+                </div>
+              }
+            </nav>
           }
         </div>
-
-        <div class="entry-body tiptap-view" [innerHTML]="renderedHtml" (click)="onBodyClick($event)"></div>
-
-        @if (galleryImages.length > 0) {
-          <div class="entry-gallery">
-            @for (img of galleryImages; track img.id; let i = $index) {
-              <img class="gallery-img" [src]="img.url | imageUrl" alt="" loading="lazy" (click)="openGalleryPhoto(i)" />
-            }
-          </div>
-        }
-
-      </div>
+      </article>
 
     }
 

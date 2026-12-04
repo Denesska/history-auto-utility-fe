@@ -14,7 +14,7 @@ import { AdminHBarItem, HBarListComponent } from '@hau/shared/component/charts/h
 import { AiSettings, AiUsage } from '../admin.model';
 
 const DAY_RANGES = [7, 30, 90];
-const KNOWN_FEATURES = ['document_extract', 'identity_extract', 'maintenance_category', 'vehicle_silhouette', 'maintenance_invoice_extract'];
+const KNOWN_FEATURES = ['document_extract', 'identity_extract', 'maintenance_category', 'vehicle_silhouette', 'maintenance_invoice_extract', 'journal_correct', 'journal_layout', 'journal_generate'];
 const KNOWN_REASONS = ['burst', 'daily', 'monthly', 'blocked', 'global'];
 
 type TopUser = AiUsage['topUsers'][number];
@@ -27,6 +27,8 @@ interface SettingsForm {
     userMonthlyBudgetUsd: string;
     globalDailyBudgetUsd: string;
     warnPercent: string;
+    journalGenerateDaily: string;
+    journalGenerateWeekly: string;
 }
 
 /** "AI usage" section of the admin page — stats, per-user limit overrides and global limit settings. */
@@ -176,7 +178,7 @@ export class AdminAiUsageComponent implements OnInit {
     saveSettings(): void {
         const f = this.form();
         if (!f) return;
-        const raw = [f.burstPerMinute, f.userDailyBudgetUsd, f.userMonthlyBudgetUsd, f.globalDailyBudgetUsd, f.warnPercent];
+        const raw = [f.burstPerMinute, f.userDailyBudgetUsd, f.userMonthlyBudgetUsd, f.globalDailyBudgetUsd, f.warnPercent, f.journalGenerateDaily, f.journalGenerateWeekly];
         const nums = raw.map(r => Number(r));
         if (nums.some((n, i) => raw[i].trim() === '' || !Number.isFinite(n) || n < 0)) {
             void this._toast('admin.ai.settings.invalid', 'danger');
@@ -190,6 +192,8 @@ export class AdminAiUsageComponent implements OnInit {
             userMonthlyBudgetUsd: nums[2],
             globalDailyBudgetUsd: nums[3],
             warnPercent: nums[4],
+            journalGenerateDaily: nums[5],
+            journalGenerateWeekly: nums[6],
         }).subscribe({
             next: s => {
                 this.form.set(this._toForm(s));
@@ -277,6 +281,8 @@ export class AdminAiUsageComponent implements OnInit {
             userMonthlyBudgetUsd: String(s.userMonthlyBudgetUsd),
             globalDailyBudgetUsd: String(s.globalDailyBudgetUsd),
             warnPercent: String(s.warnPercent),
+            journalGenerateDaily: String(s.journalGenerateDaily),
+            journalGenerateWeekly: String(s.journalGenerateWeekly),
         };
     }
 

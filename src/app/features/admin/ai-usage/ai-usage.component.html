@@ -210,6 +210,14 @@
           <span class="ai-field-label">{{ 'admin.ai.settings.warnPercent' | transloco }}</span>
           <input type="number" min="0" max="100" step="1" inputmode="numeric" [value]="f.warnPercent" (input)="patchForm({ warnPercent: $any($event.target).value })" />
         </label>
+        <label class="ai-field">
+          <span class="ai-field-label">{{ 'admin.ai.settings.journalDaily' | transloco }}</span>
+          <input type="number" min="0" max="100" step="1" inputmode="numeric" [value]="f.journalGenerateDaily" (input)="patchForm({ journalGenerateDaily: $any($event.target).value })" />
+        </label>
+        <label class="ai-field">
+          <span class="ai-field-label">{{ 'admin.ai.settings.journalWeekly' | transloco }}</span>
+          <input type="number" min="0" max="500" step="1" inputmode="numeric" [value]="f.journalGenerateWeekly" (input)="patchForm({ journalGenerateWeekly: $any($event.target).value })" />
+        </label>
       </div>
       <div class="ai-actions">
         <button type="button" class="ai-btn ai-btn--primary" [disabled]="savingSettings()" (click)="saveSettings()">

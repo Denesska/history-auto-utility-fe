@@ -1,0 +1,10 @@
+// ViewEncapsulation.None — namespaced under .journal-article
+@use '../../content/journal-typography' as journal;
+
+app-journal-article { display: block; }
+
+.journal-article {
+  @include journal.story;
+
+  img { cursor: zoom-in; }
+}

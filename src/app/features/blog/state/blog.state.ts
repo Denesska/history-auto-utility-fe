@@ -101,7 +101,7 @@ export class BlogState {
   @Action(BlogActions.CreateEntrySuccess)
   createEntrySuccess({ getState, patchState }: StateContext<BlogStateModel>, { entry }: BlogActions.CreateEntrySuccess) {
     const items = [entry, ...getState().list.items];
-    patchState({ saving: false, list: { loading: false, items } });
+    patchState({ saving: false, list: { loading: false, items }, entry: { loading: false, item: entry } });
   }
 
   @Action(BlogActions.CreateEntryError)

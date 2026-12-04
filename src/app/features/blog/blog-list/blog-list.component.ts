@@ -17,6 +17,7 @@ import { BootstrapFacade } from '@hau/shared/state/bootstrap/bootstrap.facade';
 import { HeaderActionsService } from '@hau/core/header-actions.service';
 import { FabActionService } from '@hau/core/fab-action.service';
 import {
+  AlertController,
   IonContent,
   IonFab,
   IonFabButton,
@@ -43,6 +44,7 @@ import {
   flashOutline,
   shieldCheckmarkOutline,
   alertCircleOutline,
+  albumsOutline,
 } from 'ionicons/icons';
 import { CarDto } from '@hau/autogenapi/models';
 import { BlogEntryDto, BlogTagDto } from '@hau/autogenapi/models';
@@ -59,8 +61,11 @@ import {
   carGradient,
 } from '@hau/features/blog/models/blog.model';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { take } from 'rxjs';
+import { combineLatest } from 'rxjs';
 import { DeviceContextService } from '@hau/core/device/device-context.service';
+
+import { LoaderComponent } from '@hau/shared/component/loader/loader.component';
+import { JournalListFocus } from '../data/journal-list-focus';
 
 type SortOrder = 'newest' | 'oldest';
 
@@ -85,6 +90,7 @@ export interface CarTab {
     IonRefresher,
     IonRefresherContent,
     DropdownComponent,
+    LoaderComponent,
     TranslocoPipe,
   ],
 })
@@ -106,8 +112,26 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
       void this.navCtrl.navigateForward(`/main/blog/${entry.id}/edit`, {
         animated: false,
       });
-    if (action === 'delete') this.blogFacade.deleteEntry(entry.id);
+    if (action === 'delete') void this._confirmDelete(entry);
     if (action === 'pin') this.blogFacade.togglePin(entry.id);
+  }
+
+  private async _confirmDelete(entry: BlogEntryDto): Promise<void> {
+    const alert = await this._alertCtrl.create({
+      header: this._transloco.translate('blog.deleteAlert.header'),
+      message: this._transloco.translate('blog.deleteAlert.message'),
+      buttons: [
+        { text: this._transloco.translate('common.cancel'), role: 'cancel' },
+        {
+          text: this._transloco.translate('common.delete'),
+          role: 'destructive',
+          handler: () => {
+            this.blogFacade.deleteEntry(entry.id);
+          },
+        },
+      ],
+    });
+    await alert.present();
   }
 
   @ViewChild('headerActionsTpl')
@@ -153,10 +177,32 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
     return this.selectedTag !== '' || this.sortOrder !== 'newest';
   }
 
+  /** Anything narrowing the list, so an empty result isn't read as an empty journal. */
+  get hasAnyFilter(): boolean {
+    return (
+      this.selectedTag !== '' ||
+      this.searchQuery.trim() !== '' ||
+      this.selectedSeriesId !== null ||
+      (!this.isPersonalTab && this.selectedVehicleCat !== 'all')
+    );
+  }
+
+  /** The newest entry leads the page — only on the plain, unfiltered blog. */
+  isFeatured(first: boolean, entry: BlogEntryDto): boolean {
+    // Without a photo a large card would be mostly empty colour.
+    const hasPhoto = !!(entry.cover_image_url ?? entry.images[0]);
+    return first && hasPhoto && this.viewMode() === 'cards' && this.sortOrder === 'newest' && !this.hasAnyFilter;
+  }
+
   // ── Menu state ───────────────────────────────────────────────────
 
   // ── Data ─────────────────────────────────────────────────────────
   private allEntries: BlogEntryDto[] = [];
+  loading = false;
+  selectedSeriesId: number | null = null;
+  seriesChips: { id: number; title: string; count: number }[] = [];
+  /** Entry id → its position in its series, oldest first. */
+  partNumbers = new Map<number, number>();
   pinnedEntries: BlogEntryDto[] = [];
   filteredEntries: BlogEntryDto[] = [];
   availableTags: BlogTagDto[] = [];
@@ -177,6 +223,8 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
     private readonly _headerActions: HeaderActionsService,
     private readonly _fabAction: FabActionService,
     private readonly _route: ActivatedRoute,
+    private readonly _alertCtrl: AlertController,
+    private readonly _listFocus: JournalListFocus,
   ) {
     addIcons({
       add,
@@ -196,6 +244,7 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
       flashOutline,
       shieldCheckmarkOutline,
       alertCircleOutline,
+      albumsOutline,
     });
   }
 
@@ -208,6 +257,7 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
     // unscoped list keeps the stale (unscoped) state instead of locking to
     // that car.
     this._applyScopeFromParams();
+    this._openSavedEntryTab();
 
     this._headerActions.setTitle(this._transloco.translate('blog.title'));
 
@@ -256,6 +306,12 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
     }
   }
 
+  private _openSavedEntryTab(): void {
+    const tab = this._listFocus.take();
+    // A car's own journal stays locked to its car.
+    if (tab && !this.isScoped && tab !== this.activeTabKey) this.setTab(tab);
+  }
+
   // Re-reads the ?carId= query param and, if it changed since last time,
   // (re-)locks the view to that car (or releases the lock). Called from both
   // ngOnInit (first creation) and ionViewWillEnter (every re-entry) — see the
@@ -270,6 +326,7 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
       scopedCarId !== null ? `car-${scopedCarId}` : 'personal';
     this.selectedVehicleCat = 'all';
     this.selectedTag = '';
+    this.selectedSeriesId = null;
     this.searchQuery = '';
     this.showFilterPanel = false;
     this.applyFilters();
@@ -279,30 +336,31 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
     this._applyScopeFromParams();
 
     // Cars to build tabs — already cached by BootstrapFacade, no need for a separate fetch.
-    this._bootstrapFacade.ownedCars$
+    combineLatest([this._bootstrapFacade.ownedCars$, this._bootstrapFacade.sharedCars$])
       .pipe(takeUntilDestroyed(this._destroyRef))
-      .subscribe(cars => {
-        this.cars = cars;
+      .subscribe(([owned, shared]) => {
+        this.cars = [...owned, ...shared.map(s => s.car).filter(c => !owned.some(o => o.id === c.id))];
         this.tabs = [
           {
             key: 'personal',
             label: this._transloco.translate('blog.tabs.personal'),
             carId: null,
           },
-          ...cars.map(c => ({
+          ...this.cars.map(c => ({
             key: `car-${c.id}`,
             label: `${c.make} ${c.model}`,
             carId: c.id,
           })),
         ];
-        if (this.scopedCarId !== null) {
-          this.activeTabKey = `car-${this.scopedCarId}`;
-          this.applyFilters();
-        }
+        if (this.scopedCarId !== null) this.activeTabKey = `car-${this.scopedCarId}`;
+        this.applyFilters();
       });
 
     // Load all blog entries, then apply local filters
     this.blogFacade.loadEntries();
+    this.blogFacade.listLoading$
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe(loading => (this.loading = loading));
     this.blogFacade.entries$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(entries => {
       this.allEntries = entries;
       this.applyFilters();
@@ -312,23 +370,6 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
   onRefresh(event: Event): void {
     this._pullToRefresh.refresh(event, {
       before: () => this.blogFacade.loadEntries(),
-      after: () => {
-        this._bootstrapFacade.ownedCars$.pipe(take(1)).subscribe(ownedCars => {
-          this.cars = ownedCars;
-          this.tabs = [
-            {
-              key: 'personal',
-              label: this._transloco.translate('blog.tabs.personal'),
-              carId: null,
-            },
-            ...ownedCars.map(c => ({
-              key: `car-${c.id}`,
-              label: `${c.make} ${c.model}`,
-              carId: c.id,
-            })),
-          ];
-        });
-      },
     });
   }
 
@@ -337,6 +378,7 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
     this.activeTabKey = tabKey;
     this.selectedVehicleCat = 'all';
     this.selectedTag = '';
+    this.selectedSeriesId = null;
     this.searchQuery = '';
     this.showFilterPanel = false;
     this.applyFilters();
@@ -356,6 +398,32 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
   toggleFilterPanel(event: MouseEvent): void {
     event.stopPropagation();
     this.showFilterPanel = !this.showFilterPanel;
+  }
+
+  toggleSeries(seriesId: number): void {
+    this.selectedSeriesId = this.selectedSeriesId === seriesId ? null : seriesId;
+    this.applyFilters();
+  }
+
+  private _indexSeries(entries: BlogEntryDto[]): void {
+    this.partNumbers = new Map();
+    const counts = new Map<number, number>();
+    const chips = new Map<number, { id: number; title: string; count: number }>();
+    [...this.allEntries]
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime() || a.id - b.id)
+      .forEach(e => {
+        if (e.series_id == null) return;
+        const number = (counts.get(e.series_id) ?? 0) + 1;
+        counts.set(e.series_id, number);
+        this.partNumbers.set(e.id, number);
+      });
+    entries.forEach(e => {
+      if (e.series_id == null) return;
+      const chip = chips.get(e.series_id) ?? { id: e.series_id, title: e.series_title ?? '', count: 0 };
+      chip.count++;
+      chips.set(e.series_id, chip);
+    });
+    this.seriesChips = Array.from(chips.values());
   }
 
   // ── Standard filters ─────────────────────────────────────────────
@@ -407,6 +475,10 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
       entries = this.allEntries.filter(
         e => e.category === 'VEHICLE' && e.car_id === this.activeCarId,
       );
+      this._indexSeries(entries);
+      if (this.selectedSeriesId !== null) {
+        entries = entries.filter(e => e.series_id === this.selectedSeriesId);
+      }
       if (this.selectedVehicleCat !== 'all') {
         entries = entries.filter(
           e => e.vehicle_category === this.selectedVehicleCat,
@@ -433,15 +505,18 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
       );
     }
 
+    // A series is a story: it reads from its beginning, whatever the general order.
+    const newestFirst = this.sortOrder === 'newest' && this.selectedSeriesId === null;
     entries = [...entries].sort((a, b) => {
-      const diff = new Date(b.date).getTime() - new Date(a.date).getTime();
-      return this.sortOrder === 'newest' ? diff : -diff;
+      const diff = new Date(b.date).getTime() - new Date(a.date).getTime() || b.id - a.id;
+      return newestFirst ? diff : -diff;
     });
 
     this.pinnedEntries = this.isPersonalTab
       ? entries.filter(e => e.is_pinned)
       : [];
-    this.filteredEntries = entries;
+    // Pinned entries have their own section above.
+    this.filteredEntries = this.isPersonalTab ? entries.filter(e => !e.is_pinned) : entries;
   }
 
   @HostListener('document:click')
@@ -467,7 +542,7 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
     // open with `carId=undefined` and no vehicle pre-selected.
     const carId = this.scopedCarId ?? this.activeCarId ?? undefined;
     void this.navCtrl.navigateForward(['/main/blog/new'], {
-      queryParams: { category: 'VEHICLE', carId },
+      queryParams: { category: 'VEHICLE', carId, seriesId: this.selectedSeriesId ?? undefined },
       animated: false,
     });
   }

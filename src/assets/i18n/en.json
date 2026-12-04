@@ -424,8 +424,7 @@
     "entry": {
       "pin": "Pin",
       "unpin": "Unpin",
-      "save": "Save entry",
-      "draftSaved": "Draft saved"
+      "save": "Save entry"
     },
     "form": {
       "category": "Category",
@@ -434,31 +433,35 @@
       "selectVehicle": "Select vehicle",
       "entryType": "Entry type",
       "mileage": "Mileage (km)",
-      "mileagePlaceholder": "e.g. 184 200",
       "cost": "Price / Cost (RON)",
       "optionalPlaceholder": "Optional",
       "date": "Date",
       "title": "Title",
-      "titleRequired": "Title is required",
-      "titlePlaceholder": "Give your entry a title",
-      "vjTitlePlaceholder": "Brief description of the event",
+      "titlePlaceholder": "Title (optional — we use your first words)",
+      "vjTitlePlaceholder": "Title (optional — we use your first words)",
       "tags": "Tags",
       "tagsHint": "Press Enter or comma to add a tag",
       "addTag": "Add tag",
-      "content": "Content",
-      "contentPlaceholder": "Write your story here…",
-      "notesStory": "Notes / Story",
-      "vjContentPlaceholder": "Describe what happened, what you noticed, what was replaced…",
+      "contentPlaceholder": "What is on your mind?",
+      "vjContentPlaceholder": "What did you do to the car? A few notes are enough…",
       "photos": "Photos",
       "status": "Status",
       "statusDraft": "Draft",
       "statusPublished": "Published",
       "saveDraft": "Save draft",
       "publish": "Publish",
-      "saved": "Saved",
-      "details": "Details",
-      "next": "Next",
-      "photosOptional": "optional"
+      "photosOptional": "optional",
+      "preview": "Preview",
+      "backToWriting": "Back to writing",
+      "titleOrTextRequired": "Write a title or at least a few words",
+      "detailsVehicle": "Details: series, date, km, tags",
+      "detailsPersonal": "Details: date and tags",
+      "photosUploading": "Uploading photos…",
+      "photosFailed": "Some photos could not be uploaded.",
+      "retry": "Try again",
+      "saveFailed": "Could not save. Your text is still here; try again.",
+      "photoCaption": "Caption",
+      "photoCaptionPlaceholder": "What is in the photo? (optional)"
     },
     "editor": {
       "toolbarLabel": "Editor toolbar",
@@ -470,7 +473,15 @@
       "orderedList": "Ordered list",
       "blockquote": "Blockquote",
       "link": "Link",
-      "linkPrompt": "Enter link URL:"
+      "linkPrompt": "Enter link URL:",
+      "undo": "Undo",
+      "redo": "Redo",
+      "photoSize": "Photo size",
+      "photoFull": "Full width",
+      "photoHalf": "Half",
+      "photoRemove": "Remove from text",
+      "insertPhoto": "Add to text",
+      "photoInserted": "Photo added to the text"
     },
     "vehicleCategories": {
       "repair": "Repair",
@@ -488,7 +499,75 @@
     },
     "empty": {
       "personal": "No entries yet. Start writing!",
-      "vehicle": "No entries for this vehicle yet."
+      "vehicle": "No entries for this vehicle yet.",
+      "filtered": "Nothing matches your search."
+    },
+    "readingTime": "{{minutes}} min read",
+    "context": {
+      "personal": "My thoughts",
+      "carJournal": "Car journal"
+    },
+    "draft": {
+      "found": "You have unsaved writing from {{time}}.",
+      "restore": "Restore",
+      "drop": "Discard it",
+      "savedLocally": "Kept automatically on this device"
+    },
+    "series": {
+      "label": "Series",
+      "hint": "Link posts about the same project, e.g. a restoration.",
+      "none": "No series",
+      "createOption": "+ New series",
+      "newTitle": "Series name",
+      "newPlaceholder": "e.g. Restoring the sills",
+      "create": "Create series",
+      "createFailed": "The series could not be created.",
+      "part": "Part {{number}}",
+      "partOf": "Part {{number}} of {{total}}",
+      "writeNext": "Write the next part",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "ai": {
+      "title": "AI assistant",
+      "subtitleVehicle": "Corrects, arranges or writes the post",
+      "subtitlePersonal": "Fixes mistakes and arranges photos — your thoughts stay yours",
+      "correct": "Fix mistakes",
+      "correctHint": "Spelling, grammar and accents, without changing your words",
+      "layout": "Arrange photos in the text",
+      "layoutHint": "Puts each photo next to the right passage",
+      "layoutNoPhotos": "Add photos to have them arranged",
+      "generate": "Write a complete version",
+      "generateHint": "From your notes and photos; follows earlier posts of the series",
+      "left": "{{day}} left today · {{week}} this week",
+      "limit": {
+        "daily": "You have used all of today’s generations. Come back tomorrow.",
+        "weekly": "You have used all of this week’s generations. They return on Monday."
+      },
+      "run": "Prepare a suggestion",
+      "working": "Working on it…",
+      "privacy": "Your text and photos are sent to the AI service (Google Gemini) only when you press the button. Nothing changes without your approval.",
+      "applied": "The AI suggestion was applied.",
+      "undo": "Back to my text",
+      "errors": {
+        "uploads": "Wait until all photos are uploaded.",
+        "noCar": "Choose the car first.",
+        "running": "A post is already being written. Please wait.",
+        "notesShort": "Write a few notes about what was done, then try again.",
+        "tooLong": "The text is too long for the assistant.",
+        "nothing": "Nothing to work on yet: write something or add photos.",
+        "quota": "The AI assistant is paused for now (usage limit). You can write and save as usual.",
+        "unavailable": "The AI assistant is not responding. Try again in a few minutes.",
+        "generic": "Could not prepare the suggestion. Try again."
+      },
+      "preview": {
+        "title": "Assistant’s suggestion",
+        "reject": "Keep my text",
+        "accept": "Use the suggestion",
+        "hint": "Press ✓ to use the suggestion or ✕ to keep your text. You can still edit before publishing.",
+        "changes": "Corrections: {{count}}",
+        "noChanges": "No mistakes found."
+      }
     }
   },
   "login": {
@@ -2236,7 +2315,9 @@
         "saved": "AI settings saved.",
         "saveError": "Couldn't save the settings. Try again.",
         "loadError": "Couldn't load the settings.",
-        "invalid": "Enter valid, non-negative numbers in every field."
+        "invalid": "Enter valid, non-negative numbers in every field.",
+        "journalDaily": "Journal: generated posts / day / user",
+        "journalWeekly": "Journal: generated posts / week / user"
       },
       "limit": {
         "title": "User limit",
@@ -2257,7 +2338,10 @@
         "identity_extract": "Identity scanning",
         "maintenance_category": "Maintenance categories",
         "vehicle_silhouette": "Vehicle silhouettes",
-        "maintenance_invoice_extract": "Maintenance invoice scan"
+        "maintenance_invoice_extract": "Maintenance invoice scan",
+        "journal_correct": "Journal: text correction",
+        "journal_layout": "Journal: photo layout",
+        "journal_generate": "Journal: post generation"
       },
       "reasons": {
         "burst": "too many requests",

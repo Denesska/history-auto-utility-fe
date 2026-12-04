@@ -1,0 +1,32 @@
+<div class="preview">
+  <p class="preview-hint">{{ 'blog.ai.preview.hint' | transloco }}</p>
+
+  @if (result.changes.length) {
+    <details class="preview-changes" open>
+      <summary>{{ 'blog.ai.preview.changes' | transloco: { count: result.changes.length } }}</summary>
+      <ul>
+        @for (change of result.changes; track $index) {
+          <li>
+            <del>{{ change.before }}</del>
+            <ins>{{ change.after }}</ins>
+          </li>
+        }
+      </ul>
+    </details>
+  } @else if (corrected) {
+    <p class="preview-clean">{{ 'blog.ai.preview.noChanges' | transloco }}</p>
+  }
+
+  @if (cover) {
+    <img class="preview-cover" [src]="cover | imageUrl" alt="" />
+  }
+  <h1 class="preview-title">{{ result.title }}</h1>
+  @if (result.tags?.length) {
+    <div class="preview-tags">
+      @for (tag of result.tags; track tag) {
+        <span>{{ tag }}</span>
+      }
+    </div>
+  }
+  <app-journal-article [doc]="result.content_json" [followLinks]="false"></app-journal-article>
+</div>
