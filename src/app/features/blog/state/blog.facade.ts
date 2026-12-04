@@ -22,8 +22,8 @@ export class BlogFacade {
     this._store.dispatch(new BlogActions.LoadEntries(filters));
   }
 
-  loadEntry(id: number): void {
-    this._store.dispatch(new BlogActions.LoadEntry(id));
+  loadEntry(id: number): Observable<void> {
+    return this._store.dispatch(new BlogActions.LoadEntry(id));
   }
 
   loadVehicleCategories(): void {

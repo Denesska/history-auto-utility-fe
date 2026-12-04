@@ -25,20 +25,6 @@
     <!-- ── Page header ──────────────────────────────────────────────── -->
     <p class="hau-page-subtitle">{{ isScoped ? scopedCarLabel : ('blog.subtitle' | transloco) }}</p>
 
-    <!-- Search (desktop only — mobile has its own inline search row further down) -->
-    <div class="blog-search-row">
-      <div class="search-wrap search-wrap--header">
-        <ion-icon name="search-outline" class="search-icon"></ion-icon>
-        <input
-          class="search-input"
-          type="text"
-          [placeholder]="'blog.filters.search' | transloco"
-          [value]="searchQuery"
-          (input)="onSearchInput($event)"
-          (click)="$event.stopPropagation()" />
-      </div>
-    </div>
-
     <!-- ── Car / tab bar (hidden when scoped to a single car via ?carId=…) ── -->
     @if (!isScoped) {
       <div class="tab-bar-scroll">
@@ -93,46 +79,64 @@
       </div>
     }
 
-    <!-- ── Personal filters (tag + sort) — shown only on personal tab ── -->
-    @if (isPersonalTab) {
-      <div class="personal-filters" (click)="$event.stopPropagation()">
-        <!-- Mobile search -->
-        <div class="search-wrap search-wrap--inline">
-          <ion-icon name="search-outline" class="search-icon"></ion-icon>
-          <input
-            class="search-input"
-            type="text"
-            [placeholder]="'blog.filters.search' | transloco"
-            [value]="searchQuery"
-            (input)="onSearchInput($event)" />
-        </div>
-        <div class="filter-panel-wrap">
-          <button
-            class="filter-icon-btn"
-            [class.filter-icon-btn--active]="hasActiveFilters"
-            [attr.aria-label]="'blog.filters.moreFilters' | transloco"
-            (click)="toggleFilterPanel($event)">
-            <ion-icon name="options-outline"></ion-icon>
-          </button>
-          @if (showFilterPanel) {
-            <div class="filter-panel" (click)="$event.stopPropagation()">
-              <app-dropdown
-                [options]="tagFilterOptions"
-                [value]="selectedTag"
-                [fullWidth]="true"
-                (valueChange)="onTagChange($event)">
-              </app-dropdown>
-              <app-dropdown
-                [options]="sortFilterOptions"
-                [value]="sortOrder"
-                [fullWidth]="true"
-                (valueChange)="onSortChange($event)">
-              </app-dropdown>
-            </div>
+    <!-- ── Series of the selected car ────────────────────────────────── -->
+    @if (!isPersonalTab && seriesChips.length > 0) {
+      <div class="cat-chips-scroll">
+        <div class="cat-chips">
+          @for (series of seriesChips; track series.id) {
+            <button
+              type="button"
+              class="cat-chip cat-chip--series"
+              [class.active]="selectedSeriesId === series.id"
+              [attr.aria-pressed]="selectedSeriesId === series.id"
+              (click)="toggleSeries(series.id)">
+              <ion-icon name="albums-outline" aria-hidden="true"></ion-icon>
+              {{ series.title }} <span class="chip-count">{{ series.count }}</span>
+            </button>
           }
         </div>
       </div>
     }
+
+    <!-- ── Search + tag / sort filters ───────────────────────────────── -->
+    <div class="blog-toolbar" (click)="$event.stopPropagation()">
+      <div class="search-wrap">
+        <ion-icon name="search-outline" class="search-icon"></ion-icon>
+        <input
+          class="search-input"
+          type="search"
+          [attr.aria-label]="'blog.filters.search' | transloco"
+          [placeholder]="'blog.filters.search' | transloco"
+          [value]="searchQuery"
+          (input)="onSearchInput($event)" />
+      </div>
+      <div class="filter-panel-wrap">
+        <button
+          type="button"
+          class="filter-icon-btn"
+          [class.filter-icon-btn--active]="hasActiveFilters"
+          [attr.aria-label]="'blog.filters.moreFilters' | transloco"
+          (click)="toggleFilterPanel($event)">
+          <ion-icon name="options-outline"></ion-icon>
+        </button>
+        @if (showFilterPanel) {
+          <div class="filter-panel" (click)="$event.stopPropagation()">
+            <app-dropdown
+              [options]="tagFilterOptions"
+              [value]="selectedTag"
+              [fullWidth]="true"
+              (valueChange)="onTagChange($event)">
+            </app-dropdown>
+            <app-dropdown
+              [options]="sortFilterOptions"
+              [value]="sortOrder"
+              [fullWidth]="true"
+              (valueChange)="onSortChange($event)">
+            </app-dropdown>
+          </div>
+        }
+      </div>
+    </div>
 
     @if (isPersonalTab && pinnedEntries.length > 0) {
       <section class="blog-section">
@@ -144,18 +148,31 @@
         </div>
       </section>
     }
+
     <section class="blog-section">
-      <h2 class="section-title">{{ 'blog.sections.allEntries' | transloco }}</h2>
-      @if (filteredEntries.length === 0) {
+      @if (isPersonalTab && pinnedEntries.length > 0 && filteredEntries.length > 0) {
+        <h2 class="section-title">{{ 'blog.sections.allEntries' | transloco }}</h2>
+      }
+      @if (loading && filteredEntries.length === 0) {
+        <div class="list-loading"><app-loader label=""></app-loader></div>
+      } @else if (filteredEntries.length === 0 && pinnedEntries.length === 0) {
         <div class="empty-state">
           <ion-icon name="create-outline" class="empty-icon"></ion-icon>
-          <p class="empty-text">{{ (isPersonalTab ? 'blog.empty.personal' : 'blog.empty.vehicle') | transloco }}</p>
-          <button class="empty-cta" (click)="addEntryFromFab()"><ion-icon name="add-outline"></ion-icon>{{ 'blog.newEntry' | transloco }}</button>
+          <p class="empty-text">{{ (hasAnyFilter ? 'blog.empty.filtered' : isPersonalTab ? 'blog.empty.personal' : 'blog.empty.vehicle') | transloco }}</p>
+          @if (!hasAnyFilter) {
+            <button type="button" class="empty-cta" (click)="addEntryFromFab()"><ion-icon name="add-outline"></ion-icon>{{ 'blog.newEntry' | transloco }}</button>
+          }
         </div>
       }
       <div class="journal-entries" [class.journal-entries--cards]="viewMode() === 'cards'">
-        @for (entry of filteredEntries; track entry.id) {
-          <app-blog-entry-item [entry]="entry" [mode]="viewMode()" (action)="onEntryAction($event, entry)" />
+        @for (entry of filteredEntries; track entry.id; let first = $first) {
+          <app-blog-entry-item
+            [class.featured-slot]="isFeatured(first, entry)"
+            [featured]="isFeatured(first, entry)"
+            [partNumber]="partNumbers.get(entry.id) ?? null"
+            [entry]="entry"
+            [mode]="viewMode()"
+            (action)="onEntryAction($event, entry)" />
         }
       </div>
       @if (!isPersonalTab && filteredEntries.length > 0) { <div class="list-end-note">{{ 'blog.noMoreEntries' | transloco }}</div> }

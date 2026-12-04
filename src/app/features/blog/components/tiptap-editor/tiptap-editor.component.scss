@@ -1,11 +1,13 @@
 // ViewEncapsulation.None — namespace everything under .tiptap-editor-wrap
+@use '../../content/journal-typography' as journal;
 
 .tiptap-editor-wrap {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--hau-border);
   border-radius: var(--hau-radius-md, 10px);
-  overflow: hidden;
+  // `clip`, not `hidden`: a scroll container here would stop the toolbar from sticking.
+  overflow: clip;
   background: var(--hau-surface);
 }
 
@@ -22,6 +24,9 @@
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
   flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 3;
 }
 
 .tb-btn {
@@ -58,6 +63,26 @@
   flex-shrink: 0;
 }
 
+// ── Desktop-only controls ───────────────────────────────────────────
+@media (max-width: 1023.98px) {
+  .tiptap-editor-wrap .tb-advanced { display: none; }
+}
+
+// ── Selected photo bar ──────────────────────────────────────────────
+.photo-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--hau-border);
+  background: var(--hau-primary-soft);
+}
+
+.photo-bar-sizes { display: flex; gap: 2px; }
+
+.photo-bar-remove { gap: 6px; margin-left: auto; }
+
 // ── Editor content area ──────────────────────────────────────────────
 .tiptap-content-area {
   min-height: 220px;
@@ -76,6 +101,7 @@
 
   // Tiptap creates a .tiptap div inside this container
   .tiptap {
+    @include journal.story;
     outline: none;
     min-height: 196px;
 
@@ -88,69 +114,9 @@
       height: 0;
     }
 
-    // Typography
-    p { margin: 0 0 0.75em; line-height: 1.65; }
-    p:last-child { margin-bottom: 0; }
+    > :last-child { margin-bottom: 0; }
 
-    h2 {
-      font-size: 1.3rem;
-      font-weight: 700;
-      margin: 1.2em 0 0.4em;
-      color: var(--hau-text);
-    }
-    h3 {
-      font-size: 1.1rem;
-      font-weight: 700;
-      margin: 1em 0 0.35em;
-      color: var(--hau-text);
-    }
-
-    ul, ol {
-      padding-left: 1.4em;
-      margin: 0.5em 0 0.75em;
-      li { margin-bottom: 0.2em; line-height: 1.55; }
-    }
-
-    blockquote {
-      border-left: 3px solid var(--ion-color-primary, #3880ff);
-      margin: 0.75em 0;
-      padding: 4px 12px;
-      color: var(--hau-text-muted);
-      font-style: italic;
-      background: var(--hau-hover-bg, rgba(0,0,0,.03));
-      border-radius: 0 6px 6px 0;
-    }
-
-    a {
-      color: var(--ion-color-primary, #3880ff);
-      text-decoration: underline;
-      cursor: pointer;
-    }
-
-    img {
-      max-width: 100%;
-      height: auto;
-      border-radius: 6px;
-      margin: 0.5em 0;
-      display: block;
-      &.ProseMirror-selectednode { outline: 2px solid var(--ion-color-primary, #3880ff); }
-    }
-
-    code {
-      background: var(--hau-hover-bg, rgba(0,0,0,.06));
-      border-radius: 4px;
-      padding: 1px 5px;
-      font-size: 0.875em;
-      font-family: monospace;
-    }
-
-    pre {
-      background: var(--hau-surface);
-      border: 1px solid var(--hau-border);
-      border-radius: 8px;
-      padding: 10px 14px;
-      overflow-x: auto;
-      code { background: none; padding: 0; }
-    }
+    .hf-photo { cursor: pointer; }
+    .hf-photo.ProseMirror-selectednode img { outline: 3px solid var(--hau-primary); }
   }
 }

@@ -1,11 +1,15 @@
 import {
   AfterViewInit,
+  ChangeDetectorRef,
   Component,
   ElementRef,
+  EventEmitter,
   forwardRef,
+  inject,
   Input,
   NgZone,
   OnDestroy,
+  Output,
   ViewChild,
   ViewEncapsulation,
   ChangeDetectionStrategy,
@@ -13,14 +17,29 @@ import {
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { listOutline, listCircleOutline, linkOutline } from 'ionicons/icons';
+import {
+  arrowRedoOutline,
+  arrowUndoOutline,
+  linkOutline,
+  listCircleOutline,
+  listOutline,
+  trashOutline,
+} from 'ionicons/icons';
 import { Editor } from '@tiptap/core';
-import StarterKit from '@tiptap/starter-kit';
-import Image from '@tiptap/extension-image';
-import Link from '@tiptap/extension-link';
+import { NodeSelection, Selection } from '@tiptap/pm/state';
 import Placeholder from '@tiptap/extension-placeholder';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { journalExtensions, toStoredSrc } from '../../content/journal-content';
 
+export interface SelectedPhoto {
+  layout: 'full' | 'half';
+}
+
+/**
+ * The story editor. On a phone the toolbar keeps the essentials; from 1024px up it adds
+ * undo/redo, more block styles, links, and size controls for the selected photo. Photo captions
+ * are written next to the gallery; the host pushes them in with `setCaptions`.
+ */
 @Component({
   selector: 'app-tiptap-editor',
   templateUrl: './tiptap-editor.component.html',
@@ -41,13 +60,19 @@ export class TiptapEditorComponent
 {
   @ViewChild('editorContainer') editorContainer!: ElementRef<HTMLDivElement>;
 
-  @Input() placeholder = 'Write your story here…';
+  @Input() placeholder = '';
+  /** A photo was dragged into the text. */
+  @Output() readonly photoDropped = new EventEmitter<void>();
 
   private editor?: Editor;
   private pendingValue: unknown = null;
   private _settingValue = false;
+  /** Whether the user has put the cursor in the story since it was loaded. */
+  private _cursorPlaced = false;
+  private readonly _cdr = inject(ChangeDetectorRef);
 
   isDraggingPhotoOver = false;
+  selectedPhoto: SelectedPhoto | null = null;
 
   private onChange: (val: unknown) => void = () => {};
   private onTouched: () => void = () => {};
@@ -56,21 +81,34 @@ export class TiptapEditorComponent
     private zone: NgZone,
     private readonly _transloco: TranslocoService,
   ) {
-    addIcons({ listOutline, listCircleOutline, linkOutline });
+    addIcons({
+      arrowRedoOutline,
+      arrowUndoOutline,
+      linkOutline,
+      listCircleOutline,
+      listOutline,
+      trashOutline,
+    });
   }
 
   ngAfterViewInit(): void {
     this.editor = new Editor({
       element: this.editorContainer.nativeElement,
       extensions: [
-        StarterKit,
-        Image.configure({ allowBase64: false }),
-        Link.configure({ openOnClick: false }),
+        ...journalExtensions(),
         Placeholder.configure({ placeholder: this.placeholder }),
       ],
       onUpdate: ({ editor }) => {
         if (this._settingValue) return;
         this.zone.run(() => this.onChange(editor.getJSON()));
+      },
+      // Fires on every cursor move too — keeps the toolbar's active states and the photo bar honest.
+      onTransaction: () => {
+        if (this._settingValue) return;
+        this.zone.run(() => this._readSelection());
+      },
+      onFocus: () => {
+        this._cursorPlaced = true;
       },
       onBlur: () => {
         this.zone.run(() => this.onTouched());
@@ -78,9 +116,7 @@ export class TiptapEditorComponent
     });
 
     if (this.pendingValue) {
-      this._settingValue = true;
-      this.editor.commands.setContent(this.pendingValue as any);
-      this._settingValue = false;
+      this._setContent(this.pendingValue);
       this.pendingValue = null;
     }
   }
@@ -91,20 +127,8 @@ export class TiptapEditorComponent
 
   // ── ControlValueAccessor ────────────────────────────────────────────
   writeValue(value: unknown): void {
-    if (this.editor) {
-      this._settingValue = true;
-      try {
-        if (value) {
-          this.editor.commands.setContent(value as any);
-        } else {
-          this.editor.commands.clearContent();
-        }
-      } finally {
-        this._settingValue = false;
-      }
-    } else {
-      this.pendingValue = value;
-    }
+    if (this.editor) this._setContent(value);
+    else this.pendingValue = value;
   }
 
   registerOnChange(fn: (val: unknown) => void): void {
@@ -117,7 +141,27 @@ export class TiptapEditorComponent
     this.editor?.setEditable(!isDisabled);
   }
 
+  private _setContent(value: unknown): void {
+    if (!this.editor) return;
+    this._settingValue = true;
+    try {
+      if (value) this.editor.commands.setContent(value as object);
+      else this.editor.commands.clearContent();
+    } finally {
+      this._settingValue = false;
+    }
+    this._cursorPlaced = false;
+    this.selectedPhoto = null;
+    this._cdr.markForCheck();
+  }
+
   // ── Toolbar actions ─────────────────────────────────────────────────
+  undo(): void {
+    this.editor?.chain().focus().undo().run();
+  }
+  redo(): void {
+    this.editor?.chain().focus().redo().run();
+  }
   toggleBold(): void {
     this.editor?.chain().focus().toggleBold().run();
   }
@@ -157,6 +201,78 @@ export class TiptapEditorComponent
     }
   }
 
+  // ── Photos ──────────────────────────────────────────────────────────
+  /**
+   * Puts a gallery photo into the story: after the block the cursor is in, or at the end when the
+   * cursor was never placed. The cursor moves below it, so typing on doesn't replace the photo.
+   */
+  insertPhoto(url: string): void {
+    const editor = this.editor;
+    if (!editor) return;
+    const { doc, selection } = editor.state;
+    const { $to } = selection;
+    const position = !this._cursorPlaced ? doc.content.size : $to.depth > 0 ? $to.after(1) : $to.pos;
+    editor
+      .chain()
+      .insertContentAt(position, [{ type: 'image', attrs: { src: toStoredSrc(url), alt: '' } }, { type: 'paragraph' }])
+      .command(({ tr }) => {
+        // The new empty paragraph sits right after the one-position-wide photo.
+        const after = Math.min(tr.mapping.map(position, -1) + 1, tr.doc.content.size);
+        tr.setSelection(Selection.near(tr.doc.resolve(after), 1));
+        return true;
+      })
+      .run();
+    this._cursorPlaced = true;
+  }
+
+  setPhotoLayout(layout: 'full' | 'half'): void {
+    this._updatePhoto({ layout });
+  }
+
+  /** Shows the gallery's captions on the photos in the text, without touching cursor or undo history. */
+  setCaptions(captions: Map<string, string>): void {
+    const editor = this.editor;
+    if (!editor) return;
+    const { tr, doc } = editor.state;
+    doc.descendants((node, position) => {
+      if (node.type.name !== 'image') return;
+      const caption = captions.get(toStoredSrc(node.attrs['src']))?.trim();
+      if (caption === undefined || (node.attrs['title'] ?? '') === caption) return;
+      tr.setNodeMarkup(position, undefined, { ...node.attrs, title: caption || null, alt: caption });
+    });
+    if (!tr.docChanged) return;
+    // `setNodeMarkup` keeps positions, so a selected photo stays selected.
+    if (editor.state.selection instanceof NodeSelection) {
+      tr.setSelection(NodeSelection.create(tr.doc, editor.state.selection.from));
+    }
+    editor.view.dispatch(tr.setMeta('addToHistory', false));
+  }
+
+  removeSelectedPhoto(): void {
+    this.editor?.chain().focus().deleteSelection().run();
+  }
+
+  private _updatePhoto(attrs: Record<string, unknown>): void {
+    const editor = this.editor;
+    if (!editor) return;
+    const { selection } = editor.state;
+    if (!(selection instanceof NodeSelection) || selection.node.type.name !== 'image') return;
+    // Directly on the transaction, keeping the photo selected and the caption input focused.
+    const tr = editor.state.tr.setNodeMarkup(selection.from, undefined, { ...selection.node.attrs, ...attrs });
+    tr.setSelection(NodeSelection.create(tr.doc, selection.from));
+    editor.view.dispatch(tr);
+  }
+
+  private _readSelection(): void {
+    const selection = this.editor?.state.selection;
+    if (selection instanceof NodeSelection && selection.node.type.name === 'image') {
+      this.selectedPhoto = { layout: selection.node.attrs['layout'] === 'half' ? 'half' : 'full' };
+    } else {
+      this.selectedPhoto = null;
+    }
+    this._cdr.markForCheck();
+  }
+
   // ── Drop a photo from app-photo-picker into the content ──────────────
   onPhotoDragOver(event: DragEvent): void {
     if (!event.dataTransfer?.types.includes('text/uri-list')) return;
@@ -171,8 +287,10 @@ export class TiptapEditorComponent
   onPhotoDrop(event: DragEvent): void {
     const url = event.dataTransfer?.getData('text/uri-list');
     this.isDraggingPhotoOver = false;
-    if (!url || !this.editor) return;
+    // Photos moved inside the text are handled by the editor itself.
+    if (!url || !this.editor || this.editor.view.dragging) return;
     event.preventDefault();
+    event.stopPropagation();
 
     const coords = { left: event.clientX, top: event.clientY };
     const pos =
@@ -181,8 +299,9 @@ export class TiptapEditorComponent
     this.editor
       .chain()
       .focus()
-      .insertContentAt(pos, { type: 'image', attrs: { src: url, alt: '' } })
+      .insertContentAt(pos, { type: 'image', attrs: { src: toStoredSrc(url), alt: '' } })
       .run();
+    this.photoDropped.emit();
   }
 
   isActive(type: string, attrs?: Record<string, unknown>): boolean {

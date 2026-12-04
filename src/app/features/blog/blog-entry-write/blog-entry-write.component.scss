@@ -2,202 +2,201 @@
 
 .write-page { --background: var(--hau-bg); }
 
-.write-inner {
-  max-width: 1100px;
+// One column on a phone; writing on the left and a tool column on the right from 1024px.
+.composer {
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 20px 16px 56px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  padding: 14px 14px calc(40px + var(--hau-page-safe-bottom, 0px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
 
-  @media (min-width: 768px)  { padding: 28px 24px 64px; gap: 20px; }
-  @media (min-width: 1024px) { padding: 32px 32px 72px; gap: 22px; }
-}
+  @media (min-width: 768px) { padding: 24px 24px 56px; }
 
-// ── Hide category toggle on mobile vehicle journal (both steps) ─
-@media (max-width: 767px) {
-  .write-inner.vj-step1,
-  .write-inner.vj-step2 {
-    .category-toggle { display: none; }
+  @media (min-width: 1024px) {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+    gap: 24px;
   }
 }
 
-// ── Category toggle ──────────────────────────────────────────────────
-.category-toggle {
+.composer-main, .composer-side, .write-fields {
   display: flex;
-  border: 1.5px solid var(--hau-border-field);
-  border-radius: var(--hau-radius-md);
-  overflow: hidden;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.composer--preview .write-fields { display: none; }
+.composer--hidden { display: none; }
+
+.banner {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--hau-primary);
+  border-radius: var(--hau-radius-lg);
+  background: var(--hau-primary-soft);
+  color: var(--hau-text);
+  font-size: 0.86rem;
+
+  > ion-icon { font-size: 1.2rem; color: var(--hau-primary); }
+  > span { flex: 1; min-width: 180px; }
+}
+
+.banner-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 1px solid var(--hau-border);
+  border-radius: var(--hau-radius-pill);
+  background: var(--hau-surface);
+  color: var(--hau-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &--primary { background: var(--hau-primary); border-color: var(--hau-primary); color: #fff; }
+  &:disabled { opacity: 0.5; cursor: default; }
+}
+
+// ── Where the entry belongs ──────────────────────────────────────────
+.context-chip {
+  display: inline-flex;
   align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: var(--hau-radius-pill);
+  background: var(--hau-primary-soft);
+  color: var(--hau-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.category-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--hau-border);
+  border-radius: var(--hau-radius-pill);
+  background: var(--hau-surface);
 }
 
 .cat-btn {
-  flex: 1;
-  padding: 9px 22px;
-  background: none;
-  border: none;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--hau-text-muted);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background var(--hau-transition-fast), color var(--hau-transition-fast);
-
-  & + & { border-left: 1.5px solid var(--hau-border-field); }
-  &.active { background: var(--hau-primary); color: #fff; }
-  &:not(.active):hover { background: var(--hau-hover-bg); }
-}
-
-// ═══════════════════════════════════════════════════════════════════════
-// PERSONAL FORM
-// ═══════════════════════════════════════════════════════════════════════
-.write-form {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-
-  @media (min-width: 768px) { gap: 20px; }
-}
-
-// ═══════════════════════════════════════════════════════════════════════
-// VEHICLE JOURNAL FORM
-// Desktop: flex column with explicit CSS order
-// Mobile: 2-step controlled via .step-1 / .step-2 classes
-// ═══════════════════════════════════════════════════════════════════════
-.vj-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-
-  @media (min-width: 768px) { gap: 24px; }
-}
-
-// Desktop section order
-.step2-topbar { order: 0; }
-.vj-vehicle   { order: 1; }
-.vj-main      { order: 2; }
-.vj-meta      { order: 3; }
-.vj-footer    { order: 4; }
-
-// ── Step-2 compact topbar (mobile only, step-2 only) ─────────────────
-.step2-topbar {
-  display: none; // hidden everywhere by default
-  align-items: center;
-  gap: 12px;
-  padding-bottom: 4px;
-}
-
-.step2-back-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 7px 13px;
-  background: var(--hau-surface);
-  border: 1px solid var(--hau-border);
-  border-radius: var(--hau-radius-pill);
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--hau-text-muted);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background var(--hau-transition-fast), color var(--hau-transition-fast);
-
-  ion-icon { font-size: 0.9rem; }
-  &:hover { background: var(--hau-hover-bg); color: var(--hau-text); }
-}
-
-.step2-title {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--hau-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-}
-
-// ── Mobile 2-step behavior ───────────────────────────────────────────
-.step1-nav { display: none; }
-
-@media (max-width: 767px) {
-  // STEP 1: show vj-main + Next button only
-  .vj-form.step-1 {
-    .step2-topbar,
-    .vj-vehicle,
-    .vj-meta,
-    .vj-footer { display: none; }
-
-    .step1-nav { display: flex; }
-  }
-
-  // STEP 2: show topbar + meta + footer (hide vj-main + vehicle selector)
-  .vj-form.step-2 {
-    .vj-main, .vj-vehicle { display: none; }
-    .step2-topbar { display: flex; }
-  }
-}
-
-// ── Vehicle selector section ─────────────────────────────────────────
-.vj-vehicle {
-  background: var(--hau-surface);
-  border: 1px solid var(--hau-border);
-  border-radius: var(--hau-radius-xl);
-  box-shadow: var(--hau-shadow-soft);
-  padding: 20px;
-
-  @media (min-width: 768px) { padding: 24px; }
-}
-
-// ── Title + Category row ─────────────────────────────────────────────
-.vj-main {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.title-cat-row {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-
-  @media (min-width: 640px) {
-    grid-template-columns: 2fr 1fr;
-    align-items: start;
-  }
-}
-
-.title-group { /* handled by grid */ }
-.cat-group   { /* narrower column */ }
-
-.content-group { flex: 1; }
-
-// ── Metadata section (2 columns: date/km/price + tags) ───────────────
-.meta-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-
-  @media (min-width: 768px) {
-    grid-template-columns: repeat(2, 1fr);
-    align-items: start;
-  }
-}
-
-.meta-col {
-  display: flex;
-  flex-direction: column;
+  justify-content: center;
   gap: 8px;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--hau-radius-pill);
+  background: transparent;
+  color: var(--hau-text-muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &.active { background: var(--hau-primary); color: #fff; }
 }
 
-// ═══════════════════════════════════════════════════════════════════════
-// SHARED FORM ELEMENTS
-// ═══════════════════════════════════════════════════════════════════════
+// ── Preview (laptop) ─────────────────────────────────────────────────
+.write-preview {
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
 
-.step-group {
+  h1 { font-family: var(--hau-font-heading); font-size: 2rem; line-height: 1.2; margin: 0 0 16px; color: var(--hau-text); }
+}
+
+.write-preview-cover {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  border-radius: var(--hau-radius-lg);
+  margin-bottom: 20px;
+}
+
+// ── Side column ──────────────────────────────────────────────────────
+.side-block { display: flex; flex-direction: column; gap: 6px; }
+
+.upload-status {
   display: flex;
-  flex-direction: column;
-  gap: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--hau-text-muted);
+
+  ion-spinner { width: 16px; height: 16px; }
+  &--error { color: var(--hau-danger-fg); }
 }
+
+.details {
+  border: 1px solid var(--hau-border);
+  border-radius: var(--hau-radius-lg);
+  background: var(--hau-surface);
+}
+
+.details-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--hau-text);
+  font-weight: 800;
+  text-align: start;
+  cursor: pointer;
+
+  ion-icon { transition: transform var(--hau-transition-fast); }
+  .details--open & ion-icon { transform: rotate(180deg); }
+}
+
+.details-body {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 12px 14px;
+
+  .details--open & { display: flex; }
+}
+
+// On a laptop the details are simply there.
+@media (min-width: 1024px) {
+  .details-toggle { pointer-events: none; ion-icon { display: none; } }
+  .details-body { display: flex; }
+}
+
+.details-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.series-new { display: flex; flex-direction: column; gap: 8px; }
+
+.write-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+// Projected into the shell header, hence unscoped.
+@media (max-width: 1023.98px) {
+  ::ng-deep .hau-header-icon-btn.journal-desktop-only { display: none; }
+}
+
 
 .form-label {
   font-size: 0.82rem;
@@ -212,146 +211,6 @@
 .field-hint {
   font-size: 0.75rem;
   color: var(--hau-text-dim);
-}
-
-// ── Car picker grid ──────────────────────────────────────────────────
-.car-picker-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin-top: 10px;
-
-  @media (min-width: 640px)  { grid-template-columns: repeat(3, 1fr); }
-  @media (min-width: 900px)  { grid-template-columns: repeat(4, 1fr); }
-}
-
-.car-card {
-  display: flex;
-  flex-direction: column;
-  background: var(--hau-surface);
-  border: 2px solid var(--hau-border);
-  border-radius: var(--hau-radius-lg);
-  overflow: hidden;
-  cursor: pointer;
-  text-align: left;
-  transition: border-color var(--hau-transition-fast), box-shadow var(--hau-transition-fast);
-
-  &:hover { border-color: var(--hau-primary); }
-  &.selected {
-    border-color: var(--hau-primary);
-    box-shadow: 0 0 0 3px var(--hau-primary-soft);
-  }
-}
-
-.car-card-cover {
-  position: relative;
-  height: 80px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  @media (min-width: 768px) { height: 96px; }
-}
-
-.car-cover-icon { font-size: 2rem; color: rgba(255, 255, 255, 0.5); }
-
-.car-cover-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.car-check {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 22px;
-  height: 22px;
-  background: var(--hau-primary);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
-
-  ion-icon { font-size: 0.85rem; color: #fff; }
-}
-
-.car-card-body { padding: 10px 12px 12px; }
-.car-card-name { font-size: 0.88rem; font-weight: 700; color: var(--hau-text); margin-bottom: 2px; }
-.car-card-plate { font-size: 0.75rem; color: var(--hau-text-muted); }
-.car-card-km { font-size: 0.74rem; color: var(--hau-text-dim); margin-top: 2px; }
-
-// ── Content editor ───────────────────────────────────────────────────
-.content-wrap {
-  display: flex;
-  flex-direction: column;
-  border: 1.5px solid var(--hau-border-field);
-  border-radius: var(--hau-radius-md);
-  overflow: hidden;
-  transition: border-color var(--hau-transition-fast);
-
-  &:focus-within { border-color: var(--hau-primary); }
-}
-
-.content-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 7px 10px;
-  background: var(--hau-bg-soft);
-  border-bottom: 1px solid var(--hau-border);
-}
-
-.tb-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 5px;
-  background: none;
-  border: none;
-  border-radius: var(--hau-radius-sm);
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--hau-text-muted);
-  cursor: pointer;
-  transition: background var(--hau-transition-fast), color var(--hau-transition-fast);
-
-  ion-icon { font-size: 0.95rem; }
-  &:hover { background: var(--hau-hover-bg); color: var(--hau-text); }
-  &.tb-bold   { font-family: serif; font-weight: 900; }
-  &.tb-italic { font-style: italic; }
-}
-
-.tb-sep {
-  width: 1px;
-  height: 18px;
-  background: var(--hau-border);
-  margin: 0 3px;
-  flex-shrink: 0;
-}
-
-.content-textarea {
-  width: 100%;
-  padding: 14px 16px;
-  background: var(--hau-surface);
-  border: none;
-  font-size: 0.92rem;
-  line-height: 1.65;
-  color: var(--hau-text);
-  resize: vertical;
-  min-height: 280px;
-  box-sizing: border-box;
-
-  &::placeholder { color: var(--hau-text-dim); }
-  &:focus { outline: none; }
-
-  @media (min-width: 768px)  { min-height: 340px; }
-  @media (min-width: 1024px) { min-height: 400px; }
 }
 
 // ── Tags field ───────────────────────────────────────────────────────
@@ -434,14 +293,6 @@
   &:hover { background: var(--hau-primary); color: #fff; }
 }
 
-// ── Footer ───────────────────────────────────────────────────────────
-.write-footer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 .draft-status {
   display: flex;
   align-items: center;
@@ -451,14 +302,8 @@
 }
 
 .draft-icon { font-size: 1rem; color: var(--hau-success-fg); }
-.draft-text { font-size: 0.8rem; color: var(--hau-text-dim); }
 
-.footer-btns {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
-}
+.draft-text { font-size: 0.8rem; color: var(--hau-text-dim); }
 
 .btn-draft {
   padding: 10px 18px;
@@ -482,34 +327,6 @@
   width: 16px;
   height: 16px;
   --color: var(--hau-primary);
-}
-
-// ── Mobile step 1 Next button ───────────────────────────────────────
-.step1-nav {
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.btn-next {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 12px 28px;
-  background: var(--hau-primary);
-  border: none;
-  border-radius: var(--hau-radius-pill);
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #fff;
-  cursor: pointer;
-  box-shadow: 0 4px 14px var(--hau-primary-shadow);
-  flex: 1;
-  justify-content: center;
-  transition: background var(--hau-transition-fast);
-
-  ion-icon { font-size: 1rem; }
-  &:hover { background: var(--hau-primary-strong); }
 }
 
 // ── Cancel confirmation overlay ───────────────────────────────────────

@@ -24,6 +24,9 @@ export interface CreateBlogEntryDto {
   vehicle_category?: VehicleEntryCategoryApi;
   km?: number;
   price?: number;
+  series_id?: number;
   tags?: CreateBlogTagDto[];
   images?: string[];
+  /** In the order of `images`; empty = none. */
+  image_captions?: string[];
 }

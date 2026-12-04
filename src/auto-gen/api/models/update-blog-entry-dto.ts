@@ -15,11 +15,15 @@ export interface UpdateBlogEntryDto {
   status?: BlogStatusApi;
   is_pinned?: boolean;
   cover_gradient?: string;
-  cover_image_url?: string;
-  car_id?: number;
-  vehicle_category?: VehicleEntryCategoryApi;
-  km?: number;
-  price?: number;
+  /** `null` clears the value; omitted leaves it as it is. */
+  cover_image_url?: string | null;
+  car_id?: number | null;
+  series_id?: number | null;
+  vehicle_category?: VehicleEntryCategoryApi | null;
+  km?: number | null;
+  price?: number | null;
   tags?: CreateBlogTagDto[];
   images?: string[];
+  /** In the order of `images`; empty = none. */
+  image_captions?: string[];
 }

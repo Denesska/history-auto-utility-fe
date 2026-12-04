@@ -1,0 +1,68 @@
+<section class="ai-box" [class.ai-box--on]="enabled">
+  <div class="ai-head">
+    <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+    <div class="ai-head-text">
+      <span class="ai-title">{{ 'blog.ai.title' | transloco }}</span>
+      <span class="ai-sub">{{ (isVehicle ? 'blog.ai.subtitleVehicle' : 'blog.ai.subtitlePersonal') | transloco }}</span>
+    </div>
+    <ion-toggle
+      [checked]="enabled"
+      [attr.aria-label]="'blog.ai.title' | transloco"
+      (ionChange)="toggle($event.detail.checked)"></ion-toggle>
+  </div>
+
+  @if (enabled) {
+    <div class="ai-options">
+      <label class="ai-option">
+        <input type="checkbox" [checked]="correct" [disabled]="generate || busy" (change)="set('correct', $event)" />
+        <span>
+          <strong>{{ 'blog.ai.correct' | transloco }}</strong>
+          <small>{{ 'blog.ai.correctHint' | transloco }}</small>
+        </span>
+      </label>
+
+      <label class="ai-option" [class.ai-option--off]="!hasPhotos">
+        <input type="checkbox" [checked]="layout" [disabled]="!hasPhotos || generate || busy" (change)="set('layout', $event)" />
+        <span>
+          <strong>{{ 'blog.ai.layout' | transloco }}</strong>
+          <small>{{ (hasPhotos ? 'blog.ai.layoutHint' : 'blog.ai.layoutNoPhotos') | transloco }}</small>
+        </span>
+      </label>
+
+      @if (isVehicle) {
+        <label class="ai-option" [class.ai-option--off]="outOfGenerations">
+          <input type="checkbox" [checked]="generate" [disabled]="outOfGenerations || busy" (change)="set('generate', $event)" />
+          <span>
+            <strong>{{ 'blog.ai.generate' | transloco }}</strong>
+            <small>{{ 'blog.ai.generateHint' | transloco }}</small>
+            @if (quota) {
+              <small class="ai-quota">
+                @if (quota.limited_by) {
+                  {{ 'blog.ai.limit.' + quota.limited_by | transloco }}
+                } @else {
+                  {{ 'blog.ai.left' | transloco: { day: dailyLeft, week: weeklyLeft } }}
+                }
+              </small>
+            }
+          </span>
+        </label>
+      }
+    </div>
+
+    @if (error) {
+      <p class="ai-error" role="alert">{{ error }}</p>
+    }
+
+    <button type="button" class="ai-run" [disabled]="busy || actions.length === 0" (click)="run.emit(actions)">
+      @if (busy) {
+        <ion-spinner name="crescent"></ion-spinner>
+        {{ 'blog.ai.working' | transloco }}
+      } @else {
+        <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+        {{ 'blog.ai.run' | transloco }}
+      }
+    </button>
+
+    <p class="ai-note">{{ 'blog.ai.privacy' | transloco }}</p>
+  }
+</section>
