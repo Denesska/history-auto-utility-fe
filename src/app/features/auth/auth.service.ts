@@ -17,6 +17,9 @@ import { SessionReset } from '@hau/core/session/session.actions';
 export type LoginTab = 'personal' | 'business';
 export type LoginContext = LoginTab;
 
+/** Where Google login returns to on iOS: the app's own URL scheme (its bundle id). */
+const IOS_OAUTH_RETURN_ORIGIN = 'ro.denhau.hau://localhost';
+
 /**
  * GDPR consent status, returned as `legal` on `UserProfile` (`GET /auth/me`) and
  * as the response of `POST /legal/accept` (`features/legal/legal-api.service.ts`).
@@ -239,7 +242,16 @@ export class AuthService {
 
 
     loginWithGoogle(context: LoginContext = 'personal') {
-        const origin = encodeURIComponent(window.location.origin);
+        // The backend sends the browser back to `${origin}/auth/token?token=...`.
+        // iOS's WebView origin (capacitor://localhost) is a scheme every Capacitor
+        // app shares, so no app claims it and Safari shows "address is invalid".
+        // iOS returns through the app's own scheme instead, registered in
+        // ios/App/App/Info.plist (CFBundleURLTypes). Android keeps https://localhost,
+        // claimed by the intent filter in AndroidManifest.xml.
+        const returnOrigin = Capacitor.getPlatform() === 'ios'
+            ? IOS_OAUTH_RETURN_ORIGIN
+            : window.location.origin;
+        const origin = encodeURIComponent(returnOrigin);
         const loginUrl = `${this.API_URL}/auth/google?context=${context}&origin=${origin}`;
 
         if (Capacitor.isNativePlatform()) {
