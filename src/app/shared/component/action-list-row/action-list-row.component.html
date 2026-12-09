@@ -21,14 +21,6 @@
         <span class="row-info"><ng-content></ng-content></span>
       </button>
       <div class="row-trailing"><ng-content select="[rowTrailing]"></ng-content></div>
-      <div class="row-actions">
-        <button type="button" (click)="select('edit')" [attr.aria-label]="'common.edit' | transloco" [attr.title]="'common.edit' | transloco">
-          <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
-        </button>
-        <button type="button" class="delete" (click)="select('delete')" [attr.aria-label]="'common.delete' | transloco" [attr.title]="'common.delete' | transloco">
-          <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
-        </button>
-      </div>
     </div>
   </ion-item>
 </app-swipe-actions>

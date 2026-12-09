@@ -25,7 +25,9 @@ import {
   refreshOutline,
   trashOutline,
 } from 'ionicons/icons';
+import { NgTemplateOutlet } from '@angular/common';
 import { SwipeHintOnboardingService } from './swipe-hint-onboarding.service';
+import { SwipeModeService } from './swipe-mode.service';
 
 export type SwipeAction = 'view' | 'edit' | 'renew' | 'download' | 'delete';
 
@@ -37,15 +39,18 @@ export type SwipeAction = 'view' | 'edit' | 'renew' | 'download' | 'delete';
     IonItemOptions,
     IonItemOption,
     TranslocoPipe,
+    NgTemplateOutlet,
   ],
-  template: ` <ion-item-sliding
+  template: `<ng-template #rowContent><ng-content></ng-content></ng-template>
+  @if (mode.swipe()) {
+  <ion-item-sliding
     #sliding
     (pointerdown)="stopOnboardingHint()"
     (ionDrag)="onDrag($event)"
     (keydown.arrowleft)="open($event)"
     (keydown.escape)="close()"
   >
-    <ng-content></ng-content>
+    <ng-container [ngTemplateOutlet]="rowContent"></ng-container>
     <ion-item-options side="end">
       @if (showView) {
         <ion-item-option
@@ -91,7 +96,39 @@ export type SwipeAction = 'view' | 'edit' | 'renew' | 'download' | 'delete';
         </ion-item-option>
       }
     </ion-item-options>
-  </ion-item-sliding>`,
+  </ion-item-sliding>
+  } @else {
+  <div class="inline-row">
+    <ng-container [ngTemplateOutlet]="rowContent"></ng-container>
+    @if (inlineActions) {
+    <div class="inline-actions">
+      @if (showView) {
+        <button type="button" (click)="act('view', $event)" [attr.aria-label]="'common.view' | transloco" [attr.title]="'common.view' | transloco">
+          <ion-icon name="eye-outline" aria-hidden="true"></ion-icon>
+        </button>
+      }
+      <button type="button" (click)="act('edit', $event)" [attr.aria-label]="'common.edit' | transloco" [attr.title]="'common.edit' | transloco">
+        <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+      </button>
+      @if (showRenew) {
+        <button type="button" class="renew" (click)="act('renew', $event)" [attr.aria-label]="renewLabel" [attr.title]="renewLabel">
+          <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+        </button>
+      }
+      @if (showDownload) {
+        <button type="button" (click)="act('download', $event)" [attr.aria-label]="downloadLabel" [attr.title]="downloadLabel">
+          <ion-icon name="cloud-download-outline" aria-hidden="true"></ion-icon>
+        </button>
+      }
+      @if (showDelete) {
+        <button type="button" class="delete" (click)="act('delete', $event)" [attr.aria-label]="'common.delete' | transloco" [attr.title]="'common.delete' | transloco">
+          <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+        </button>
+      }
+    </div>
+    }
+  </div>
+  }`,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
@@ -106,6 +143,29 @@ export type SwipeAction = 'view' | 'edit' | 'renew' | 'download' | 'delete';
         border: 1px solid var(--hau-border);
         transition: border-color var(--hau-transition-fast);
       }
+      .inline-row {
+        display: flex;
+        align-items: center;
+        border-radius: var(--hau-radius-xl);
+        overflow: hidden;
+        margin-bottom: 4px;
+        border: 1px solid var(--hau-border);
+        background: var(--hau-surface);
+        transition: border-color var(--hau-transition-fast);
+      }
+      .inline-row > ::ng-deep :first-child { flex: 1; min-width: 0; }
+      .inline-actions { display: flex; flex-shrink: 0; padding-right: 8px; }
+      .inline-actions button {
+        display: grid; place-items: center; width: 40px; height: 44px;
+        background: none; border: 0; color: var(--hau-text); cursor: pointer;
+        border-radius: var(--hau-radius-lg);
+      }
+      .inline-actions button:hover { background: var(--hau-surface-soft); }
+      .inline-actions button:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: -3px; }
+      .inline-actions ion-icon { font-size: 1.1rem; }
+      .inline-actions .delete { color: var(--ion-color-danger); }
+      .inline-actions .renew { color: var(--hau-primary); }
+      .inline-row:hover,
       ion-item-sliding:hover {
         border-color: var(--hau-border-hover);
       }
@@ -133,6 +193,8 @@ export type SwipeAction = 'view' | 'edit' | 'renew' | 'download' | 'delete';
 export class SwipeActionsComponent implements AfterViewInit, OnDestroy {
   readonly opened = signal(false);
   @Input() showView = true;
+  /** Show visible buttons on wide/mouse screens. Turn off when the row has its own buttons. */
+  @Input() inlineActions = true;
   @Input() showDelete = false;
   @Input() showRenew = false;
   @Input() renewLabel = '';
@@ -198,6 +260,7 @@ export class SwipeActionsComponent implements AfterViewInit, OnDestroy {
   }
 
   private startOnboardingHint(): void {
+    if (!this.mode.swipe()) return;
     const host = this.slidingElement?.nativeElement;
     const card = host?.querySelector<HTMLElement>(':scope > ion-item');
     if (
@@ -228,7 +291,10 @@ export class SwipeActionsComponent implements AfterViewInit, OnDestroy {
     );
   }
 
-  constructor(private readonly hintOnboarding: SwipeHintOnboardingService) {
+  constructor(
+    private readonly hintOnboarding: SwipeHintOnboardingService,
+    readonly mode: SwipeModeService,
+  ) {
     addIcons({
       cloudDownloadOutline,
       eyeOutline,

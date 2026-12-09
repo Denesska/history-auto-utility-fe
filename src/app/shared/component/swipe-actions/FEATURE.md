@@ -4,8 +4,19 @@
 
 Most record lists in the app (maintenance history, documents, journal/blog
 entries, the garage car list in its "list" view, the supplier directory,
-and organization member/vendor rows) show each record as a row you can
-**swipe left** to reveal quick actions, instead of opening the record first.
+and organization member/vendor rows) adapt how a row's quick actions are
+offered to the screen:
+
+- **Phone (narrow screen with touch, under 600px): swipe.** Swiping a row
+  left (or the keyboard: left arrow to open, Escape to close) slides the
+  content aside and reveals a strip of square icon buttons.
+- **Tablet, laptop and desktop (wide screen, or a mouse): visible buttons.**
+  There is no swipe at all — the same icon buttons (View, Edit, Renew,
+  Download, Delete, depending on the list) sit at the end of the row, with
+  a tooltip and accessible name. Resizing the window switches live.
+- Swipe and buttons are never shown together.
+
+The rest of this section applies to both:
 
 - Swiping a row left (or using the keyboard: left arrow to open, Escape to
   close, when a row has focus) slides the row's content aside and reveals a
@@ -25,7 +36,7 @@ and organization member/vendor rows) show each record as a row you can
   so the user discovers the gesture exists. This only happens once ever per
   device/browser, and is skipped entirely if the user has "reduce motion"
   turned on.
-- Tapping elsewhere, pressing Escape, or picking an action closes the
+- Tapping elsewhere (swipe mode), pressing Escape, or picking an action closes the
   swipe strip again.
 
 **Not covered by this gesture:** some rows also have a separate,
@@ -90,3 +101,14 @@ icon-only rule above.
   and mobile navigation", 2026-09-09) — no source changes were required for
   the icon-only request; this file documents the current, already-compliant
   state rather than a change.
+- **Adaptive mode (decided in one place)**: `swipe-mode.service.ts`
+  (`SwipeModeService.swipe`) is a signal driven by
+  `(max-width: 599.98px) and (any-pointer: coarse)`. `app-swipe-actions`
+  renders `ion-item-sliding` when true and, otherwise, a plain
+  `.inline-row` with the content plus `.inline-actions` buttons (content is
+  projected once through an `ng-template` shared by both branches). The
+  one-time hint only runs in swipe mode. `action-list-row` no longer has
+  its own hover buttons — it relies on this.
+- **`[inlineActions]="false"`** keeps a consumer from getting inline
+  buttons when its row already has its own (Journal entries: pin/edit/delete
+  bar); it then has no swipe on wide screens, only its own buttons.
