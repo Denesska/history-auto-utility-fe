@@ -461,7 +461,8 @@
       "retry": "Try again",
       "saveFailed": "Could not save. Your text is still here; try again.",
       "photoCaption": "Caption",
-      "photoCaptionPlaceholder": "What is in the photo? (optional)"
+      "photoCaptionPlaceholder": "What is in the photo? (optional)",
+      "captionHint": "Captions are saved by themselves, with the post."
     },
     "editor": {
       "toolbarLabel": "Editor toolbar",
@@ -477,11 +478,16 @@
       "undo": "Undo",
       "redo": "Redo",
       "photoSize": "Photo size",
-      "photoFull": "Full width",
+      "photoLeft": "Left",
+      "photoRight": "Right",
+      "photoFull": "Centre",
       "photoHalf": "Half",
       "photoRemove": "Remove from text",
       "insertPhoto": "Add to text",
-      "photoInserted": "Photo added to the text"
+      "photoInserted": "Photo added to the text",
+      "photoMove": "Move photo",
+      "captionApplied": "Caption applied",
+      "photoRemoved": "Photo removed from the text"
     },
     "vehicleCategories": {
       "repair": "Repair",
@@ -508,10 +514,10 @@
       "carJournal": "Car journal"
     },
     "draft": {
-      "found": "You have unsaved writing from {{time}}.",
-      "restore": "Restore",
-      "drop": "Discard it",
-      "savedLocally": "Kept automatically on this device"
+      "savedLocally": "Kept automatically on this device",
+      "restored": "Your unsaved writing from {{time}} is back.",
+      "backToSaved": "Back to the saved version",
+      "startOver": "Start over"
     },
     "series": {
       "label": "Series",

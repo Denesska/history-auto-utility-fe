@@ -81,6 +81,8 @@ export class BlogEntryViewComponent
   galleryImages: BlogImageDto[] = [];
   minutes = 1;
   coverCaption: string | null = null;
+  /** False when the author put the cover inside the story: it is not shown a second time on top. */
+  showCover = false;
 
   @ViewChild('headerActionsTpl')
   private _headerActionsTpl!: TemplateRef<unknown>;
@@ -155,6 +157,7 @@ export class BlogEntryViewComponent
     const cover = entry.cover_image_url;
     this.galleryImages = entry.images.filter(img => img.url !== cover && !placed.has(toStoredSrc(img.url)));
     this.minutes = readingMinutes(entry.content);
+    this.showCover = !!cover && !placed.has(toStoredSrc(cover));
     this.coverCaption = entry.images.find(img => img.url === cover)?.caption ?? null;
     this._pushHeaderTitle();
   }
@@ -200,13 +203,18 @@ export class BlogEntryViewComponent
     return cover ? [cover, ...gallery] : gallery;
   }
 
+  private get _viewerCaptions(): string[] {
+    const captions = new Map(this.entry?.images.map(img => [img.url, img.caption ?? '']));
+    return this._viewerPhotos.map(url => captions.get(url) ?? '');
+  }
+
   openCoverPhoto(): void {
-    this._photoViewer.open(this._viewerPhotos, 0, this.entry?.title ?? 'Photo');
+    this._photoViewer.open(this._viewerPhotos, 0, this.entry?.title ?? 'Photo', this._viewerCaptions);
   }
 
   openGalleryPhoto(index: number): void {
     const offset = this.entry?.cover_image_url ? 1 : 0;
-    this._photoViewer.open(this._viewerPhotos, offset + index, this.entry?.title ?? 'Photo');
+    this._photoViewer.open(this._viewerPhotos, offset + index, this.entry?.title ?? 'Photo', this._viewerCaptions);
   }
 
   // ── Navigation + actions ─────────────────────────────────────────

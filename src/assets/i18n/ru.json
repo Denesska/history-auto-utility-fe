@@ -461,7 +461,8 @@
       "retry": "Повторить",
       "saveFailed": "Не удалось сохранить. Текст на месте, попробуйте ещё раз.",
       "photoCaption": "Подпись",
-      "photoCaptionPlaceholder": "Что на фото? (необязательно)"
+      "photoCaptionPlaceholder": "Что на фото? (необязательно)",
+      "captionHint": "Подписи сохраняются сами, вместе с записью."
     },
     "editor": {
       "toolbarLabel": "Панель редактора",
@@ -477,11 +478,16 @@
       "undo": "Отменить",
       "redo": "Вернуть",
       "photoSize": "Размер фото",
-      "photoFull": "Во всю ширину",
+      "photoLeft": "Слева",
+      "photoRight": "Справа",
+      "photoFull": "По центру",
       "photoHalf": "Половина",
       "photoRemove": "Убрать из текста",
       "insertPhoto": "В текст",
-      "photoInserted": "Фото добавлено в текст"
+      "photoInserted": "Фото добавлено в текст",
+      "photoMove": "Переместить фото",
+      "captionApplied": "Подпись применена",
+      "photoRemoved": "Фото убрано из текста"
     },
     "vehicleCategories": {
       "repair": "Ремонт",
@@ -508,10 +514,10 @@
       "carJournal": "Бортжурнал"
     },
     "draft": {
-      "found": "Есть несохранённый текст от {{time}}.",
-      "restore": "Восстановить",
-      "drop": "Удалить",
-      "savedLocally": "Автоматически сохранено на этом устройстве"
+      "savedLocally": "Автоматически сохранено на этом устройстве",
+      "restored": "Несохранённый текст от {{time}} восстановлен.",
+      "backToSaved": "Вернуть сохранённую версию",
+      "startOver": "Начать заново"
     },
     "series": {
       "label": "Серия",

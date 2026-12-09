@@ -116,7 +116,53 @@
 
     > :last-child { margin-bottom: 0; }
 
-    .hf-photo { cursor: pointer; }
+    .hf-photo img { cursor: zoom-in; }
+
+    // Shrinks to the photo, so the × and the grip sit on its corners.
+    .hf-photo-frame {
+      display: block;
+      position: relative;
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 auto;
+    }
+    .hf-photo--half .hf-photo-frame { width: 100%; }
+    @media (min-width: 768px) {
+      .hf-photo--left .hf-photo-frame,
+      .hf-photo--right .hf-photo-frame { width: 100%; }
+    }
+    .hf-photo--moving { opacity: 0.4; }
+
+    .hf-photo-x,
+    .hf-photo-grip {
+      position: absolute;
+      top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.62);
+      color: #fff;
+      line-height: 1;
+      user-select: none;
+    }
+    .hf-photo-x { right: 8px; font-size: 1.4rem; cursor: pointer; }
+    // `touch-action: none`: a finger on the grip moves the photo instead of scrolling the page.
+    .hf-photo-grip { left: 8px; font-size: 1.1rem; cursor: grab; touch-action: none; }
     .hf-photo.ProseMirror-selectednode img { outline: 3px solid var(--hau-primary); }
   }
+}
+
+// Where a photo being moved will land (on <body>, positioned by the node view).
+.hf-drop-line {
+  position: fixed;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--hau-primary);
+  pointer-events: none;
+  z-index: 1000;
 }

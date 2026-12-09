@@ -27,7 +27,6 @@ import {
   closeOutline,
   eyeOffOutline,
   eyeOutline,
-  warningOutline,
 } from 'ionicons/icons';
 import { combineLatest, debounceTime, filter, Subject, take } from 'rxjs';
 import { CarDto, CreateBlogEntryDto, UpdateBlogEntryDto, BlogEntryDto } from '@hau/autogenapi/models';
@@ -54,7 +53,9 @@ import { JournalApiService } from '../data/journal-api.service';
 import { JournalListFocus } from '../data/journal-list-focus';
 import { JournalDraft, JournalDraftStore, StoredJournalDraft } from '../data/journal-draft.store';
 import {
+  canonicalDoc,
   docCaptions,
+  docImageSources,
   docText,
   titleFromText,
   toStoredSrc,
@@ -162,7 +163,8 @@ export class BlogEntryWriteComponent implements OnInit, ViewWillEnter, ViewWillL
 
   // ── Autosave on this device ──────────────────────────────────────
   savedAt: number | null = null;
-  restorable: StoredJournalDraft | null = null;
+  /** Set while the notice about recovered writing is on screen; `previous` is the way back. */
+  restored: { savedAt: number; state: string; previous: JournalDraft; photos: PhotoPickerItem[] } | null = null;
   private _draftKey: string | null = null;
   private _baseline = '';
   private _finished = false;
@@ -197,8 +199,7 @@ export class BlogEntryWriteComponent implements OnInit, ViewWillEnter, ViewWillL
       closeOutline,
       eyeOffOutline,
       eyeOutline,
-      warningOutline,
-    });
+        });
   }
 
   get isVehicle(): boolean {
@@ -475,11 +476,36 @@ export class BlogEntryWriteComponent implements OnInit, ViewWillEnter, ViewWillL
       });
   }
 
-  insertPhoto(photo: PhotoPickerItem): void {
+  /** Stable reference for the picker. */
+  readonly isInText = (photo: PhotoPickerItem): boolean =>
+    docImageSources(this.form.controls.contentJson.value).includes(toStoredSrc(photo.url));
+
+  get coverInText(): boolean {
+    return !!this.coverUrl && docImageSources(this.form.controls.contentJson.value).includes(toStoredSrc(this.coverUrl));
+  }
+
+  /** The button under a photo: puts it in the story, or takes it out if it is already there. */
+  toggleInText(photo: PhotoPickerItem): void {
     this.showPreview = false;
+    if (this.isInText(photo)) {
+      this._editor?.removePhoto(photo.url);
+      void this._toast('blog.editor.photoRemoved', 'medium', 1500);
+      return;
+    }
     this._editor?.insertPhoto(photo.url);
     this.syncCaptions();
     void this._toast('blog.editor.photoInserted', 'success', 1500);
+  }
+
+  /** Enter in a caption: the photo goes into the story with it, or its text there is confirmed. */
+  applyCaption(photo: PhotoPickerItem): void {
+    if (photo.file || !photo.caption?.trim()) return;
+    if (!this.isInText(photo)) {
+      this.toggleInText(photo);
+      return;
+    }
+    this.syncCaptions();
+    void this._toast('blog.editor.captionApplied', 'success', 1500);
   }
 
   /** Photos in the text show the captions written next to the gallery. */
@@ -639,20 +665,22 @@ export class BlogEntryWriteComponent implements OnInit, ViewWillEnter, ViewWillL
       .subscribe(me => {
         this._draftKey = this._drafts.key(me.id, entryKey);
         const stored = this._drafts.read(this._draftKey);
-        if (stored && stored.savedAt > savedOnServerAt && JSON.stringify(stored.draft) !== this._baseline) {
-          this.restorable = stored;
-          this._cdr.markForCheck();
-        }
+        if (!stored) return;
+        if (stored.savedAt > savedOnServerAt && this._serialize(stored.draft) !== this._baseline) this._restore(stored);
+        else this._drafts.remove(this._draftKey);
       });
   }
 
-  /** Writes the draft now. Waits while an older draft is still on offer, so it isn't overwritten. */
+  /** Writes the draft now, or drops it when nothing differs from what is saved. */
   @HostListener('window:pagehide')
   @HostListener('document:visibilitychange')
   flushDraft(): void {
-    if (!this._draftKey || this._finished || this.restorable) return;
-    if (this._serialize() === this._baseline) {
-      if (this.savedAt) this._drafts.remove(this._draftKey);
+    if (!this._draftKey || this._finished) return;
+    const state = this._serialize();
+    // Once the author writes on, the notice has served its purpose.
+    if (this.restored && state !== this.restored.state) this.restored = null;
+    if (state === this._baseline) {
+      this._drafts.remove(this._draftKey);
       this.savedAt = null;
     } else if (this._drafts.write(this._draftKey, this._snapshot())) {
       this.savedAt = Date.now();
@@ -660,16 +688,34 @@ export class BlogEntryWriteComponent implements OnInit, ViewWillEnter, ViewWillL
     this._cdr.markForCheck();
   }
 
-  restoreDraft(): void {
-    const draft = this.restorable?.draft;
-    if (!draft) return;
-    this.restorable = null;
+  /** Unsaved writing comes back by itself — asking every time gets in the way. */
+  private _restore({ savedAt, draft }: StoredJournalDraft): void {
+    const previous = this._snapshot();
+    const photos = this.photos;
+    this._apply(draft, draft.photos);
+    this.form.markAsDirty();
+    this.savedAt = savedAt;
+    this.restored = { savedAt, state: this._serialize(), previous, photos };
+    this._cdr.markForCheck();
+  }
+
+  /** Back to what was there before the recovery, forgetting the unsaved writing. */
+  discardRestored(): void {
+    const restored = this.restored;
+    if (!restored) return;
+    this.restored = null;
+    this._apply(restored.previous, restored.photos);
+    this.form.markAsPristine();
+    this.flushDraft();
+  }
+
+  private _apply(draft: JournalDraft, photos: PhotoPickerItem[]): void {
     this.activeCategory = draft.category;
     if (draft.carId !== null && draft.carId !== this.selectedCarId) this._setCar(draft.carId);
     this.selectedCarId = draft.carId;
     this.seriesId = draft.seriesId;
     this.tags = draft.tags;
-    this.photos = draft.photos;
+    this.photos = photos;
     this.form.patchValue({
       title: draft.title,
       date: draft.date,
@@ -678,14 +724,6 @@ export class BlogEntryWriteComponent implements OnInit, ViewWillEnter, ViewWillL
       km: draft.km,
       price: draft.price,
     });
-    this.form.markAsDirty();
-    this.changed();
-  }
-
-  dropDraft(): void {
-    this.restorable = null;
-    if (this._draftKey) this._drafts.remove(this._draftKey);
-    this.changed();
   }
 
   restorableTime(savedAt: number): string {
@@ -717,8 +755,9 @@ export class BlogEntryWriteComponent implements OnInit, ViewWillEnter, ViewWillL
     };
   }
 
-  private _serialize(): string {
-    return JSON.stringify(this._snapshot());
+  /** For comparing: two states that read the same give the same string. */
+  private _serialize(draft: JournalDraft = this._snapshot()): string {
+    return JSON.stringify({ ...draft, contentJson: canonicalDoc(draft.contentJson) });
   }
 
   // ── Leaving ──────────────────────────────────────────────────────

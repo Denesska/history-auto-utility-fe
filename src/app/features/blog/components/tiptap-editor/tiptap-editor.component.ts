@@ -29,10 +29,13 @@ import { Editor } from '@tiptap/core';
 import { NodeSelection, Selection } from '@tiptap/pm/state';
 import Placeholder from '@tiptap/extension-placeholder';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { journalExtensions, toStoredSrc } from '../../content/journal-content';
+import { PhotoViewerService } from '@hau/shared/component/photo-lightbox/photo-viewer.service';
+import { ImageUrlPipe } from '@hau/shared/pipes/image-url.pipe';
+import { journalExtensions, PhotoLayout, photoLayout, toStoredSrc } from '../../content/journal-content';
+import { photoNodeView } from './photo-node-view';
 
 export interface SelectedPhoto {
-  layout: 'full' | 'half';
+  layout: PhotoLayout;
 }
 
 /**
@@ -70,6 +73,7 @@ export class TiptapEditorComponent
   /** Whether the user has put the cursor in the story since it was loaded. */
   private _cursorPlaced = false;
   private readonly _cdr = inject(ChangeDetectorRef);
+  private readonly _photoViewer = inject(PhotoViewerService);
 
   isDraggingPhotoOver = false;
   selectedPhoto: SelectedPhoto | null = null;
@@ -95,7 +99,15 @@ export class TiptapEditorComponent
     this.editor = new Editor({
       element: this.editorContainer.nativeElement,
       extensions: [
-        ...journalExtensions(),
+        ...journalExtensions(
+          photoNodeView({
+            labels: () => ({
+              remove: this._transloco.translate('blog.editor.photoRemove'),
+              move: this._transloco.translate('blog.editor.photoMove'),
+            }),
+            open: position => this.zone.run(() => this._openPhoto(position)),
+          }),
+        ),
         Placeholder.configure({ placeholder: this.placeholder }),
       ],
       onUpdate: ({ editor }) => {
@@ -202,30 +214,86 @@ export class TiptapEditorComponent
   }
 
   // ── Photos ──────────────────────────────────────────────────────────
+  /** Takes every copy of a photo out of the story, with the empty line that was added under it. */
+  removePhoto(url: string): void {
+    const editor = this.editor;
+    if (!editor) return;
+    const src = toStoredSrc(url);
+    const { tr, doc } = editor.state;
+    const ranges: [number, number][] = [];
+    doc.descendants((node, position) => {
+      if (node.type.name !== 'image' || toStoredSrc(node.attrs['src']) !== src) return;
+      let end = position + node.nodeSize;
+      const next = doc.resolve(end).nodeAfter;
+      if (next?.type.name === 'paragraph' && next.content.size === 0) end += next.nodeSize;
+      ranges.push([position, end]);
+    });
+    // From the end, so the earlier positions stay valid.
+    ranges.reverse().forEach(([from, to]) => tr.delete(from, to));
+    if (tr.docChanged) editor.view.dispatch(tr);
+  }
+
   /**
-   * Puts a gallery photo into the story: after the block the cursor is in, or at the end when the
-   * cursor was never placed. The cursor moves below it, so typing on doesn't replace the photo.
+   * Puts a gallery photo where the cursor is, splitting the paragraph if it is in the middle of one,
+   * or at the end when the cursor was never placed. The cursor moves below the photo, so typing on
+   * doesn't replace it.
    */
   insertPhoto(url: string): void {
     const editor = this.editor;
     if (!editor) return;
     const { doc, selection } = editor.state;
-    const { $to } = selection;
-    const position = !this._cursorPlaced ? doc.content.size : $to.depth > 0 ? $to.after(1) : $to.pos;
-    editor
-      .chain()
-      .insertContentAt(position, [{ type: 'image', attrs: { src: toStoredSrc(url), alt: '' } }, { type: 'paragraph' }])
-      .command(({ tr }) => {
-        // The new empty paragraph sits right after the one-position-wide photo.
-        const after = Math.min(tr.mapping.map(position, -1) + 1, tr.doc.content.size);
-        tr.setSelection(Selection.near(tr.doc.resolve(after), 1));
-        return true;
-      })
-      .run();
+    const isEmptyLine = (node: typeof doc | null) => node?.type.name === 'paragraph' && node.content.size === 0;
+
+    let position = doc.content.size;
+    if (this._cursorPlaced) {
+      const { $to } = selection;
+      if ($to.depth === 0) position = $to.pos;
+      else if ($to.depth === 1 && $to.parent.type.name === 'paragraph' && $to.parent.content.size > 0) {
+        if ($to.parentOffset === 0) position = $to.before(1);
+        else if ($to.parentOffset === $to.parent.content.size) position = $to.after(1);
+        else {
+          // A tap often lands inside a word: cut after the word, never through it.
+          const rest = $to.parent.textBetween($to.parentOffset, $to.parent.content.size, ' ', ' ');
+          const insideWord = /\S$/.test($to.parent.textBetween(0, $to.parentOffset, ' ', ' '));
+          position = $to.pos + (insideWord ? /^\S*/.exec(rest)![0].length : 0);
+          if (position === $to.end()) position = $to.after(1);
+        }
+      } else if ($to.depth === 1 && isEmptyLine($to.parent)) position = $to.before(1);
+      // Lists and quotes are not cut in two: the photo goes under them.
+      else position = $to.after(1);
+    } else if (isEmptyLine(doc.lastChild)) {
+      position -= doc.lastChild!.nodeSize;
+    }
+
+    const image = editor.schema.nodes['image'].create({ src: toStoredSrc(url), alt: '', layout: 'right' });
+    const tr = editor.state.tr.replaceRangeWith(position, position, image);
+    let after = position;
+    tr.doc.descendants((node, at) => {
+      if (node.type === image.type && node.attrs['src'] === image.attrs['src']) after = at + node.nodeSize;
+    });
+    // Somewhere to keep writing, unless there is already a line under the photo.
+    if (!tr.doc.resolve(after).nodeAfter?.isTextblock) {
+      tr.insert(after, editor.schema.nodes['paragraph'].create());
+    }
+    tr.setSelection(Selection.near(tr.doc.resolve(after), 1));
+    editor.view.dispatch(tr);
     this._cursorPlaced = true;
   }
 
-  setPhotoLayout(layout: 'full' | 'half'): void {
+  private _openPhoto(position: number): void {
+    const urls: string[] = [];
+    const captions: string[] = [];
+    let index = 0;
+    this.editor?.state.doc.descendants((node, at) => {
+      if (node.type.name !== 'image') return;
+      if (at === position) index = urls.length;
+      urls.push(new ImageUrlPipe().transform(node.attrs['src']));
+      captions.push(node.attrs['title'] ?? '');
+    });
+    this._photoViewer.open(urls, index, 'Photo', captions);
+  }
+
+  setPhotoLayout(layout: PhotoLayout): void {
     this._updatePhoto({ layout });
   }
 
@@ -266,7 +334,7 @@ export class TiptapEditorComponent
   private _readSelection(): void {
     const selection = this.editor?.state.selection;
     if (selection instanceof NodeSelection && selection.node.type.name === 'image') {
-      this.selectedPhoto = { layout: selection.node.attrs['layout'] === 'half' ? 'half' : 'full' };
+      this.selectedPhoto = { layout: photoLayout(selection.node.attrs['layout']) };
     } else {
       this.selectedPhoto = null;
     }
@@ -292,6 +360,8 @@ export class TiptapEditorComponent
     event.preventDefault();
     event.stopPropagation();
 
+    // A photo is in the story once: dragging it again moves it.
+    this.removePhoto(url);
     const coords = { left: event.clientX, top: event.clientY };
     const pos =
       this.editor.view.posAtCoords(coords)?.pos ??
@@ -299,7 +369,7 @@ export class TiptapEditorComponent
     this.editor
       .chain()
       .focus()
-      .insertContentAt(pos, { type: 'image', attrs: { src: toStoredSrc(url), alt: '' } })
+      .insertContentAt(pos, { type: 'image', attrs: { src: toStoredSrc(url), alt: '', layout: 'right' } })
       .run();
     this.photoDropped.emit();
   }

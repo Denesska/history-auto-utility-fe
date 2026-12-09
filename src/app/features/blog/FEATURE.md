@@ -47,7 +47,9 @@ previous/next, and **Write the next part**.
   undo/redo, subheading, numbered list, quote, link, a **preview** of the final
   look and photo size (full / half).
 - Photos upload as soon as they are picked. Tap one to make it the cover. "Add to
-  text" puts it in the story; on a computer it can also be dragged. Removing a
+  text" puts it in the story and then becomes "Remove from text"; on a computer it
+  can also be dragged (dragging again moves it). A photo is in the story at most
+  once; if the cover is placed in the story it is not repeated at the top. Removing a
   photo from the entry removes it from the story too.
 - **Captions**: every photo has an optional caption field next to it, on phone and
   computer. It shows under the photo wherever it appears: cover, text, gallery.
@@ -58,7 +60,7 @@ previous/next, and **Write the next part**.
 - **Series**: choose an existing one for the car, or create one ("Restoring the
   sills"). Parts are numbered by entry date.
 - What you write is kept automatically **on this device** until saved. If the app
-  closes, opening the same form offers to restore it.
+  closes, opening the same form brings the unsaved writing back by itself, with a notice that has a way back ("saved version" / "start over").
 - Publishing a new entry opens it. Going back to the blog lands on the tab that
   holds it (the car's, or personal thoughts).
 - **✓** publishes; **Save draft** (hidden for already published entries) keeps it
@@ -108,7 +110,7 @@ text back.
 
 **Layout.** One column below 1024px; writing column + 340px tool column above. Desktop-only editor controls are hidden purely by CSS (`.tb-advanced`, `.journal-desktop-only`).
 
-**Autosave.** Key `hau.journal.draft.v1.<userId>.<new-CATEGORY-carId | entry-id>`. Debounced, flushed on leave / `pagehide` / `visibilitychange`; cleared on save or discard. For an existing entry only a draft newer than the entry is offered. While an offer is unanswered, autosave pauses.
+**Autosave.** Key `hau.journal.draft.v1.<userId>.<new-CATEGORY-carId | entry-id>`. Debounced, flushed on leave / `pagehide` / `visibilitychange`; cleared on save or discard. A stored draft newer than the entry and different from it is restored without asking; otherwise it is deleted. Autosave never pauses. The notice closes itself on the next edit. States are compared through `canonicalDoc`, so server and editor spellings of the same story are equal.
 
 **Routing** — `/main/blog`, `/main/blog?carId=X` (locked; `scopedCarId` re-read on every `ionViewWillEnter`), `/main/blog/new?category=&carId=&seriesId=`, `/main/blog/:id`, `/main/blog/:id/edit`. Header `+` at ≥1024px, FAB below (shell FAB unscoped, `.blog-fab` scoped). Bottom nav is hidden on write routes (`MainComponent.isBlogWriteRoute`) and on the scoped list.
 
@@ -140,3 +142,12 @@ The store holds one "current entry" shared by cached pages, so the reader and co
 - Images are replaced wholesale on update; order is not preserved as a feature.
 - Gemini receives journal text and photos: the privacy policy should say so before release.
 - The parallel-generation lock assumes a single backend process.
+
+## Photos in the text (editor and reader)
+
+- Layout (`layout` attribute): `left`/`right` (text runs around the photo from 768px; centred on a phone), `full` (centred), `half`. New photos start on the right. The grip can drop a photo inside a paragraph (cut at the start of that line; rejoined if the photo leaves mid-sentence), and on a wide screen the side of the page where it is dropped picks left/centre/right.
+- Size: capped at 320px high on a phone, 420px from 768px up (halves stay 4:3). Tapping a photo opens the app's fullscreen viewer, in both editor and reader.
+- Editor only (`components/tiptap-editor/photo-node-view.ts`): an × takes the photo out of the text (it stays in the gallery); a grip moves it between blocks with mouse or finger (pointer events). With a mouse the photo itself can also be dragged.
+- Enter in a caption field inserts the photo (as the button does) or, if it is already in the text, confirms the caption; an empty caption does nothing.
+- Insert ("Pune în text"): at the cursor, splitting a paragraph after the current word; under a list or quote; at the end if the cursor was never placed in the text.
+- Fullscreen shows the photo's caption at the bottom (`PhotoViewerService.open(..., captions)`); a tap on the photo hides it with the rest of the viewer chrome, another tap brings it back.

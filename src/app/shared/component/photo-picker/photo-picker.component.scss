@@ -75,6 +75,8 @@ $tile: 90px;
   cursor: pointer;
 }
 
+.pp-use--used { color: var(--hau-text-muted); background: transparent; border-style: dashed; }
+
 // ── Thumbnails ──────────────────────────────────────────────────────────────
 .pp-thumb {
   position: relative;

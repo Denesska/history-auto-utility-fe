@@ -1,3 +1,5 @@
+import { getSchema, NodeViewRenderer } from '@tiptap/core';
+import type { Schema } from '@tiptap/pm/model';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
@@ -13,6 +15,13 @@ export interface DocNode {
 
 const imageUrl = new ImageUrlPipe();
 
+/** `left`/`right`: the text runs around the photo (on wide screens). */
+export type PhotoLayout = 'left' | 'right' | 'full' | 'half';
+
+export function photoLayout(value: unknown): PhotoLayout {
+  return value === 'left' || value === 'right' || value === 'half' ? value : 'full';
+}
+
 /** How an image address is kept inside a document: our own uploads relative, so they work on every environment. */
 export function toStoredSrc(url: string): string {
   const match = /\/uploads\/blog\/[^/?#]+$/.exec(url);
@@ -20,8 +29,8 @@ export function toStoredSrc(url: string): string {
 }
 
 /**
- * A photo inside the story: full column width or half (two halves sit side by side), with an
- * optional caption (kept in the image's `title`).
+ * A photo inside the story: on the left or right with the text around it, centred, or half (two
+ * halves sit side by side), with an optional caption (kept in the image's `title`).
  */
 const JournalPhoto = Image.extend({
   draggable: true,
@@ -44,7 +53,7 @@ const JournalPhoto = Image.extend({
             src: toStoredSrc(img.getAttribute('src') ?? ''),
             alt: img.getAttribute('alt'),
             title: element.querySelector('figcaption')?.textContent || null,
-            layout: element.classList.contains('hf-photo--half') ? 'half' : 'full',
+            layout: photoLayout(/hf-photo--(\w+)/.exec(element.className)?.[1]),
           };
         },
       },
@@ -55,16 +64,38 @@ const JournalPhoto = Image.extend({
   renderHTML({ node }) {
     const { src, alt, title, layout } = node.attrs;
     const img = ['img', { src: imageUrl.transform(src), alt: alt ?? '', loading: 'lazy' }];
-    const figure = { class: `hf-photo hf-photo--${layout === 'half' ? 'half' : 'full'}` };
+    const figure = { class: `hf-photo hf-photo--${photoLayout(layout)}` };
     return title ? ['figure', figure, img, ['figcaption', {}, title]] : ['figure', figure, img];
   },
 });
 
+let schema: Schema | null = null;
+
+/**
+ * A document written the one way the editor writes it, without the empty lines at the end — so the
+ * same story compares equal whether it came from the server or from the editor.
+ */
+export function canonicalDoc(doc: Record<string, unknown> | null): unknown {
+  if (!doc) return null;
+  try {
+    schema ??= getSchema(journalExtensions());
+    const json = schema.nodeFromJSON(doc).toJSON() as DocNode;
+    const content = [...(json.content ?? [])];
+    while (content.length && content[content.length - 1].type === 'paragraph' && !content[content.length - 1].content) {
+      content.pop();
+    }
+    return content;
+  } catch {
+    return doc;
+  }
+}
+
 /** The one schema the editor writes and the reader renders. */
-export function journalExtensions() {
+export function journalExtensions(photoView?: NodeViewRenderer) {
+  const photo = photoView ? JournalPhoto.extend({ addNodeView: () => photoView }) : JournalPhoto;
   return [
     StarterKit.configure({ link: false }),
-    JournalPhoto.configure({ allowBase64: false }),
+    photo.configure({ allowBase64: false }),
     Link.configure({ openOnClick: false }),
   ];
 }

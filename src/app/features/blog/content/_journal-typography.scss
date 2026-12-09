@@ -1,6 +1,7 @@
 // The look of a story, shared by the reader (<app-journal-article>) and the editor, so what is
 // written looks like what will be read.
 @mixin story {
+  display: flow-root; // keeps floated photos inside
   color: var(--hau-text);
   font-size: 1.02rem;
   line-height: 1.72;
@@ -14,6 +15,7 @@
     font-family: var(--hau-font-heading);
     line-height: 1.3;
     margin: 1.5em 0 0.5em;
+    clear: both;
     color: var(--hau-text);
   }
   h2 { font-size: 1.4rem; }
@@ -49,12 +51,19 @@
   }
 
   .hf-photo {
+    clear: both;
     margin: 1.4em 0;
+    // A photo never takes over the page; tapping it shows it whole, fullscreen.
     img {
       display: block;
-      width: 100%;
+      width: auto;
+      max-width: 100%;
       height: auto;
+      max-height: 320px;
+      margin: 0 auto;
       border-radius: var(--hau-radius-lg);
+
+      @media (min-width: 768px) { max-height: 420px; }
     }
     figcaption {
       margin-top: 6px;
@@ -66,6 +75,20 @@
     }
   }
 
+  // Beside the text, which runs around it. On a phone there is no room, so it stays centred.
+  @media (min-width: 768px) {
+    .hf-photo--left,
+    .hf-photo--right {
+      width: 42%;
+      margin-top: 0.4em;
+      margin-bottom: 0.8em;
+
+      img { width: 100%; max-height: 440px; object-fit: cover; }
+    }
+    .hf-photo--left { float: left; margin-right: 22px; }
+    .hf-photo--right { float: right; margin-left: 22px; }
+  }
+
   // Two halves in a row share the line.
   .hf-photo--half {
     display: inline-block;
@@ -74,6 +97,6 @@
     width: 50%;
     margin: 0.4em 0 0.6em;
     padding: 0 4px;
-    img { aspect-ratio: 4 / 3; object-fit: cover; }
+    img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
   }
 }

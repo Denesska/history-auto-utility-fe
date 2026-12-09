@@ -38,7 +38,7 @@
       </div>
 
       <article>
-        @if (entry.cover_image_url) {
+        @if (showCover) {
           <figure class="cover-figure">
             <button type="button" class="entry-cover" (click)="openCoverPhoto()">
               <img [src]="entry.cover_image_url | imageUrl" [alt]="coverCaption ?? ''" class="entry-cover-img" />
