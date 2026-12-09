@@ -843,3 +843,17 @@ html body.ctx-business.ctx-business { @include hau-business-light; }
 
 html body.ctx-business.dark,
 html body.ctx-business.bmw { @include hau-business-dark; }
+
+// ─── Service groups (history icon, filter panel, record detail) ──────────────
+// One tinted circle per group; see shared/config/service-group.config.ts.
+.ri-grp--routine      { background: rgba(59,130,246,.12);  color: #3b82f6; }
+.ri-grp--engine       { background: rgba(249,115,22,.12);  color: #ea580c; }
+.ri-grp--transmission { background: rgba(236,72,153,.12);  color: #db2777; }
+.ri-grp--brakes       { background: rgba(239,68,68,.12);   color: #ef4444; }
+.ri-grp--suspension   { background: rgba(168,85,247,.12);  color: #9333ea; }
+.ri-grp--cooling      { background: rgba(14,165,233,.12);  color: #0ea5e9; }
+.ri-grp--electrical   { background: rgba(234,179,8,.12);   color: #ca8a04; }
+.ri-grp--body         { background: rgba(20,184,166,.12);  color: #0d9488; }
+.ri-grp--inspection   { background: rgba(34,197,94,.12);   color: #16a34a; }
+.ri-grp--fuel         { background: var(--hau-cat-alimentare-tint); color: var(--hau-cat-alimentare-text); }
+.ri-grp--general      { background: rgba(107,114,128,.12); color: #6b7280; }

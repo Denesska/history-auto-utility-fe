@@ -19,10 +19,7 @@ import { MaintenanceRecordDto } from '@hau/autogenapi/models';
 import { MaintenanceFacade } from '@hau/features/maintenance/state/maintenance.facade';
 import { CARS_ROUTES } from '@hau/features/cars';
 import { formatDate, formatMileage } from '@hau/shared/utils/formatting.util';
-import {
-  CATEGORY_CONFIG,
-  ServiceCategoryConfig,
-} from '@hau/shared/config/maintenance-category.config';
+import { primaryGroupOfRecord } from '@hau/shared/config/service-group.config';
 import { serviceTypeConfig } from '@hau/features/maintenance/service-type.config';
 import { ContextFile, UploadService } from '@hau/core/upload/upload.service';
 import { HeaderActionsService } from '@hau/core/header-actions.service';
@@ -67,6 +64,11 @@ import {
   receiptOutline,
   downloadOutline,
   imageOutline,
+  repeatOutline,
+  cogOutline,
+  swapVerticalOutline,
+  thermometerOutline,
+  carSportOutline,
 } from 'ionicons/icons';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { combineLatest, EMPTY, switchMap, take } from 'rxjs';
@@ -160,6 +162,11 @@ export class MaintenanceRecordDetailComponent
       receiptOutline,
       downloadOutline,
       imageOutline,
+      repeatOutline,
+      cogOutline,
+      swapVerticalOutline,
+      thermometerOutline,
+      carSportOutline,
     });
     // Custom icon (Ionicons has no gas-pump glyph) — see fuel-pump.icon.ts.
     addIcons({ [FUEL_PUMP_ICON_NAME]: FUEL_PUMP_ICON_SRC });
@@ -320,16 +327,14 @@ export class MaintenanceRecordDetailComponent
       });
   }
 
-  getCategoryConfig(rec: MaintenanceRecordDto): ServiceCategoryConfig {
-    const config =
-      CATEGORY_CONFIG.find(c => c.value === rec.service_category) ??
-      CATEGORY_CONFIG[CATEGORY_CONFIG.length - 1];
-    // A charging session (energy_kwh set) reads better with a plug/bolt icon than the
-    // generic fuel-pump one COMBUSTIBIL otherwise shows — same category, different glyph.
-    if (rec.service_category === 'COMBUSTIBIL' && rec.energy_kwh != null) {
-      return { ...config, icon: 'flash-outline' };
-    }
-    return config;
+  /** Header icon: the record's primary service group (a charging session gets a bolt instead of the fuel pump). */
+  headerIcon(rec: MaintenanceRecordDto): string {
+    if (rec.service_category === 'COMBUSTIBIL' && rec.energy_kwh != null) return 'flash-outline';
+    return primaryGroupOfRecord(rec).icon;
+  }
+
+  headerIconClass(rec: MaintenanceRecordDto): string {
+    return 'ri-grp--' + primaryGroupOfRecord(rec).key.toLowerCase();
   }
 
   async confirmDelete(): Promise<void> {

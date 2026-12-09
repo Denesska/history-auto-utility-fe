@@ -275,18 +275,6 @@
 
 // Category icon background/color — duplicated from maintenance.component.scss on
 // purpose: Angular scopes component styles per-component, these can't be shared.
-.ri-cat--oil_change           { background: rgba(59,130,246,.12); color: #3b82f6; }
-.ri-cat--brake_service        { background: rgba(239,68,68,.12);  color: #ef4444; }
-.ri-cat--tire_service         { background: rgba(168,85,247,.12); color: #9333ea; }
-.ri-cat--fluid_service        { background: rgba(14,165,233,.12); color: #0ea5e9; }
-.ri-cat--engine_service       { background: rgba(249,115,22,.12); color: #ea580c; }
-.ri-cat--inspection           { background: rgba(34,197,94,.12);  color: #16a34a; }
-.ri-cat--battery_service      { background: rgba(234,179,8,.12);  color: #ca8a04; }
-.ri-cat--filter_service       { background: rgba(100,116,139,.12);color: #64748b; }
-.ri-cat--light_service        { background: rgba(251,191,36,.12); color: #d97706; }
-.ri-cat--transmission_service { background: rgba(236,72,153,.12); color: #db2777; }
-.ri-cat--other                { background: rgba(107,114,128,.12);color: #6b7280; }
-.ri-cat--combustibil          { background: var(--hau-cat-alimentare-tint); color: var(--hau-cat-alimentare-text); }
 
 // ─── Fuel entry detail (ALIMENTARE) ─────────────────────────────────────────
 .mrd-fuel-grid {

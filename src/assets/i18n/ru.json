@@ -941,7 +941,20 @@
       "lightService": "Освещение",
       "transmissionService": "Трансмиссия",
       "fuel": "Топливо",
-      "other": "Другое"
+      "other": "Общее"
+    },
+    "groups": {
+      "routine": "Плановое ТО",
+      "engine": "Двигатель",
+      "transmission": "Трансмиссия",
+      "brakes": "Тормоза",
+      "suspension": "Подвеска и рулевое",
+      "cooling": "Охлаждение и климат",
+      "electrical": "Электрика",
+      "body": "Кузов",
+      "inspection": "Осмотр",
+      "fuel": "Топливо",
+      "general": "Общее"
     },
     "form": {
       "title": "Добавить обслуживание",
@@ -1122,13 +1135,15 @@
       "statusNoHistory": "Нет записей",
       "add": "Добавить пункт",
       "sheetTitle": "Что было заменено?",
-      "groupFluids": "Масла и жидкости",
-      "groupFilters": "Фильтры",
-      "groupOther": "Прочее",
       "groupRepairs": "Ремонт",
       "customPlaceholder": "Другая работа…",
       "customAdd": "Добавить",
-      "done": "Готово"
+      "done": "Готово",
+      "summaryGroups": "Учитывается в: {{groups}}",
+      "summaryPlan": "Сбрасывается в плане: {{items}}",
+      "searchPlaceholder": "Поиск…",
+      "showAll": "Показать все ({{count}} ещё)",
+      "noMatch": "Ничего не найдено. Используйте «Другая работа…» ниже."
     }
   },
   "cars": {

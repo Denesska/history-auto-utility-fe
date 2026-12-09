@@ -212,19 +212,23 @@
 
               <!-- SIDEBAR -->
               <div class="mn-side-col">
-                <div class="mn-card">
-                  <h2 class="mn-card__title mn-card__title--mb">{{ 'maintenance.sidebar.categories' | transloco }}</h2>
-                  <div class="cat-grid">
-                    @for (cat of categories; track cat.value) {
-                      <button class="cat-item" [class.active]="filterCategory() === cat.value" (click)="toggleCategory(cat.value)">
-                        <div class="cat-item__icon" [ngClass]="'ri-cat--' + cat.value.toLowerCase()">
-                          <ion-icon [name]="cat.icon"></ion-icon>
-                        </div>
-                        <span class="cat-item__label">{{ cat.label | transloco }}</span>
-                      </button>
-                    }
+                @let groups = availableGroups(allRecords);
+                @if (groups.length > 1) {
+                  @let activeGrp = activeGroup(allRecords);
+                  <div class="mn-card">
+                    <h2 class="mn-card__title mn-card__title--mb">{{ 'maintenance.sidebar.categories' | transloco }}</h2>
+                    <div class="cat-grid">
+                      @for (grp of groups; track grp.key) {
+                        <button class="cat-item" [class.active]="activeGrp === grp.key" (click)="toggleGroup(grp.key)">
+                          <div class="cat-item__icon" [ngClass]="'ri-grp--' + grp.key.toLowerCase()">
+                            <ion-icon [name]="grp.icon"></ion-icon>
+                          </div>
+                          <span class="cat-item__label">{{ grp.labelKey | transloco }} · {{ grp.count }}</span>
+                        </button>
+                      }
+                    </div>
                   </div>
-                </div>
+                }
                 <p class="mn-tip">{{ 'maintenance.sidebar.tip' | transloco }}</p>
               </div>
 
@@ -246,9 +250,9 @@
   <ng-template #recordRow let-rec>
     <app-action-list-row
       [imageUrl]="rec.thumbnailUrl"
-      [icon]="getCategoryConfig(rec.service_category).icon"
+      [icon]="recordIcon(rec)"
       (action)="$event === 'view' ? navigateToRecordDetail(rec) : $event === 'edit' ? openEditPanel(rec) : deleteRecord(rec.id)">
-      <span class="mn-record-item__name">{{ getCategoryConfig(rec.service_category).label | transloco }}</span>
+      <span class="mn-record-item__name">{{ recordTitle(rec) }}</span>
       <span class="mn-record-item__meta">
         <span>{{ formatDate(rec.service_date) }}</span>
         <span>{{ formatMileage(rec.mileage) }}</span>
@@ -266,6 +270,11 @@
         <span class="hau-cat-chip" [ngClass]="serviceTypeConfig(rec.service_type).chipClass">
           {{ (rec.is_diy ? 'maintenance.form.performedBy.diy' : 'maintenance.form.performedBy.service') | transloco }}
         </span>
+        @for (grp of recordGroups(rec); track grp.key) {
+          <span class="mn-record-item__grp" [ngClass]="'ri-grp--' + grp.key.toLowerCase()" [attr.title]="grp.labelKey | transloco">
+            <ion-icon [name]="grp.icon"></ion-icon>
+          </span>
+        }
         @if (getPriorityLabel(rec); as badge) { <span class="badge" [ngClass]="badge.css">{{ badge.label }}</span> }
       </span>
     </app-action-list-row>

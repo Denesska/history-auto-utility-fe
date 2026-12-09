@@ -18,7 +18,6 @@ import { ActivatedRoute } from '@angular/router';
 import {
   CarDto,
   MaintenanceRecordDto,
-  ServiceCategory,
   ServiceType,
 } from '@hau/autogenapi/models';
 import { AddMaintenancePanelComponent } from '@hau/features/maintenance/add-maintenance-panel/add-maintenance-panel.component';
@@ -34,9 +33,15 @@ import {
   DropdownOption,
 } from '@hau/shared/component/dropdown/dropdown.component';
 import {
-  CATEGORY_CONFIG,
-  ServiceCategoryConfig,
-} from '@hau/shared/config/maintenance-category.config';
+  SERVICE_GROUPS,
+  ServiceGroupConfig,
+  ServiceGroupKey,
+  groupsOfRecord,
+  primaryGroupOfRecord,
+  serviceGroupConfig,
+} from '@hau/shared/config/service-group.config';
+import { FUEL_PUMP_ICON_NAME, FUEL_PUMP_ICON_SRC } from '@hau/shared/icons/fuel-pump.icon';
+import { PLAN_ITEM_CONFIG } from '@hau/shared/config/plan-item.catalog';
 import { PullToRefreshService } from '@hau/core/pull-to-refresh.service';
 import { CARS_ROUTES } from '@hau/features/cars';
 import {
@@ -73,6 +78,11 @@ import {
   discOutline,
   attachOutline,
   receiptOutline,
+  repeatOutline,
+  cogOutline,
+  swapVerticalOutline,
+  thermometerOutline,
+  carSportOutline,
 } from 'ionicons/icons';
 import { combineLatest, map } from 'rxjs';
 import { toObservable } from '@angular/core/rxjs-interop';
@@ -141,11 +151,10 @@ export class MaintenanceComponent
   readonly activeTab = signal<Tab>('all');
   readonly addPanelOpen = signal(false);
   readonly editingRecord = signal<MaintenanceRecordDto | null>(null);
-  readonly filterCategory = signal<ServiceCategory | null>(null);
+  readonly filterGroup = signal<ServiceGroupKey | null>(null);
   readonly serviceTypeFilter = signal<ServiceType | null>(null);
   readonly isScoped = signal(false);
 
-  readonly categories = CATEGORY_CONFIG;
   readonly serviceTypeCategories = SERVICE_TYPE_CONFIG;
   readonly serviceTypeConfig = serviceTypeConfig;
 
@@ -159,6 +168,7 @@ export class MaintenanceComponent
     private readonly _fabAction: FabActionService,
   ) {
     addIcons({
+      [FUEL_PUMP_ICON_NAME]: FUEL_PUMP_ICON_SRC,
       add,
       addOutline,
       waterOutline,
@@ -179,6 +189,11 @@ export class MaintenanceComponent
       discOutline,
       attachOutline,
       receiptOutline,
+      repeatOutline,
+      cogOutline,
+      swapVerticalOutline,
+      thermometerOutline,
+      carSportOutline,
     });
   }
 
@@ -238,7 +253,7 @@ export class MaintenanceComponent
 
   setTab(tab: Tab): void {
     this.activeTab.set(tab);
-    this.filterCategory.set(null);
+    this.filterGroup.set(null);
     this.serviceTypeFilter.set(null);
   }
 
@@ -298,8 +313,37 @@ export class MaintenanceComponent
     this._facade.deleteRecord(id);
   }
 
-  toggleCategory(cat: ServiceCategory): void {
-    this.filterCategory.update(current => (current === cat ? null : cat));
+  toggleGroup(key: ServiceGroupKey): void {
+    this.filterGroup.update(current => (current === key ? null : key));
+  }
+
+  /** Groups that have at least one record, in display order, with their record counts. */
+  availableGroups(records: MaintenanceRecordDto[]): (ServiceGroupConfig & { count: number })[] {
+    const counts = new Map<ServiceGroupKey, number>();
+    for (const r of records) {
+      for (const g of groupsOfRecord(r)) counts.set(g, (counts.get(g) ?? 0) + 1);
+    }
+    return SERVICE_GROUPS.filter(g => counts.has(g.key)).map(g => ({ ...g, count: counts.get(g.key)! }));
+  }
+
+  /** The selected group filter, or null when no record belongs to it any more (e.g. the last one was deleted). */
+  activeGroup(records: MaintenanceRecordDto[]): ServiceGroupKey | null {
+    const key = this.filterGroup();
+    return key && records.some(r => groupsOfRecord(r).includes(key)) ? key : null;
+  }
+
+  /** Group icons shown under a multi-job record (only when it spans more than one group). */
+  recordGroups(rec: MaintenanceRecordDto): ServiceGroupConfig[] {
+    const keys = groupsOfRecord(rec);
+    return keys.length > 1 ? keys.map(k => serviceGroupConfig(k)) : [];
+  }
+
+  recordIcon(rec: MaintenanceRecordDto): string {
+    return primaryGroupOfRecord(rec).icon;
+  }
+
+  recordIconClass(rec: MaintenanceRecordDto): string {
+    return 'ri-grp--' + primaryGroupOfRecord(rec).key.toLowerCase();
   }
 
   toggleServiceTypeFilter(type: ServiceType): void {
@@ -344,10 +388,8 @@ export class MaintenanceComponent
 
   getFiltered(records: MaintenanceRecordDto[]): MaintenanceRecordDto[] {
     const now = Date.now();
-    const filterCategory = this.filterCategory();
-    let list = filterCategory
-      ? records.filter(r => r.service_category === filterCategory)
-      : records;
+    const group = this.activeGroup(records);
+    let list = group ? records.filter(r => groupsOfRecord(r).includes(group)) : records;
 
     const serviceTypeFilter = this.serviceTypeFilter();
     if (serviceTypeFilter) {
@@ -409,11 +451,23 @@ export class MaintenanceComponent
       : this._transloco.translate('maintenance.daysLeft.days', { count: days });
   }
 
-  getCategoryConfig(cat: ServiceCategory): ServiceCategoryConfig {
-    return (
-      CATEGORY_CONFIG.find(c => c.value === cat) ??
-      CATEGORY_CONFIG[CATEGORY_CONFIG.length - 1]
-    );
+  /**
+   * Row title: what was actually changed (ticked items + custom jobs). Records with no
+   * items (fuel, legacy) fall back to the name of their group.
+   */
+  recordTitle(rec: MaintenanceRecordDto): string {
+    const labels = [
+      ...(rec.plan_items ?? []).map(k =>
+        PLAN_ITEM_CONFIG[k] ? this._transloco.translate(PLAN_ITEM_CONFIG[k].labelKey) : k,
+      ),
+      ...(rec.custom_items ?? []),
+    ];
+    if (!labels.length) {
+      return this._transloco.translate(primaryGroupOfRecord(rec).labelKey);
+    }
+    return labels.length > 2
+      ? `${labels[0]}, ${labels[1]} +${labels.length - 2}`
+      : labels.join(', ');
   }
 
   navigateToRecordDetail(rec: MaintenanceRecordDto): void {

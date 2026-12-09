@@ -9,8 +9,8 @@
 
       <!-- ── Header ─────────────────────────────────────────────── -->
       <header class="mrd-header">
-        <div class="mrd-icon" [ngClass]="'ri-cat--' + rec.service_category.toLowerCase()">
-          <ion-icon [name]="getCategoryConfig(rec).icon"></ion-icon>
+        <div class="mrd-icon" [ngClass]="headerIconClass(rec)">
+          <ion-icon [name]="headerIcon(rec)"></ion-icon>
         </div>
         <div class="mrd-title-wrap">
           <h1 class="mrd-title">{{ rec.description }}</h1>

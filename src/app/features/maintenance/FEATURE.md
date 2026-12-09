@@ -77,17 +77,26 @@ when the next service of each kind is due.
   repairs, custom jobs are recorded in the history only. A record whose only
   work is custom jobs counts as a Repair expense (unless the invoice says
   otherwise).
-- **Category** says which kind of service this is (oil, brakes, tires, engine,
-  inspection, battery, filters, lights, transmission, fluids, or other). You
-  don't pick it in the form. It is used only for the history icons and filters
-  and for the cost reports, and it is filled in automatically:
-  - from the first ticked Plan item;
-  - otherwise from the first ticked repair item;
-  - otherwise "Other", or the category suggested by invoice scanning on a new
-    record.
-  - Editing a record with nothing ticked keeps its existing category.
-  - A fuel/charging entry ("Alimentare"/"Încărcare") keeps its own fuel category
-    and doesn't show the "What was changed?" section.
+- **Service groups** say which system a record concerns. You don't pick them in the
+  form: they follow from the ticked items, and one record can belong to several.
+  The groups are Routine service (engine oil, air/cabin/fuel filter, tires), Engine
+  (timing belt, engine repair), Transmission (gearbox/differential oil), Brakes
+  (brake pads, brake fluid), Suspension & steering (suspension, power steering
+  fluid), Cooling & climate (coolant, A/C), Electrical (battery, lights,
+  electrical), Body (bodywork), Inspection, Fuel and General (nothing ticked, or
+  only "Other job…"). They drive the history icons and filters.
+  - A fuel/charging entry ("Alimentare"/"Încărcare") belongs to Fuel and doesn't
+    show the "What was changed?" section.
+  - Records saved before items existed fall back to their old category.
+- **Title from the ticked items.** While the title is empty, or still the one the form
+  suggested, it follows the ticked items ("Engine oil, Air filter") and can be edited
+  freely; once you type your own title it is left alone.
+- **Summary under the chips:** "Counts under: …" (the groups the record will appear in)
+  and "Restarts in Plan: …" (the ticked items that are tracked in the Plan).
+- **Short checklist.** The "Add item" sheet first shows only the items tracked in the
+  Plan, the ones used on earlier records of this car and the ticked ones, grouped by
+  service group, with a search box that looks through every item and a "Show all
+  items" button for the rest.
 - **Expense type** is the next-to-last section of the form, with the hint "Used to group
   costs in reports — pre-filled for you". Its choices are Maintenance, Repair,
   Improvement and Passion; fuel is not offered here. Until you change it
@@ -215,9 +224,16 @@ files, each downloadable.
   in the form.
 
 - Lists every record for a car (or across all your cars, from the general
-  Maintenance tab), grouped by year, filterable by category, with running
+  Maintenance tab), grouped by year, filterable by service group, with running
   totals. Each row shows its cost in its own currency; year/period totals and
   running totals are always in RON (see "Currency conversion" below).
+- Each row is titled with what was changed (ticked items and custom jobs, e.g.
+  "Electrical / electronics"); a record with nothing ticked shows its group name.
+  After the DIY/Service chip, a record that spans more than one group shows one small
+  icon per group.
+- The group filter on the side lists only the groups that have at least one record for
+  the shown car(s), each with its count, and is hidden when there is a single group. If
+  the last record of the selected group is deleted, the filter clears itself.
 - The "last oil change" figure in history is based only on records that ticked
   Engine oil.
 
@@ -456,6 +472,15 @@ Usage profiles scale only the km interval (`multiplier`); months and oil-change 
   (`main.routes.ts`'s `cars/` subtree, and `maintenance.routes.ts`'s own
   routes) — both resolve to the same global NGXS `'maintenance'` slice, they
   are not independent copies.
+- `shared/config/service-group.config.ts` (2026-12): service groups are computed, never stored.
+  `groupsOfRecord(rec)` maps `plan_items` through `PLAN_ITEM_TO_GROUP` (fuel and legacy records
+  without items fall back to `service_category`; custom-only records are General).
+  `maintenance.component.ts` uses it for the filter panel (`availableGroups`, `activeGroup`),
+  the row icon and the row title (`recordTitle`); the detail header uses `primaryGroupOfRecord`.
+  Group colours are the global `.ri-grp--*` classes in `theme/hau-design-system.scss`. No schema
+  change: `service_category` is still derived by the backend (`deriveCategoryFromItems`) and only
+  kept for fuel/legacy records, reminders and the invoice suggestion. Its `OTHER` label now reads
+  "General".
 - `service-type.config.ts` (`SERVICE_TYPE_CONFIG`, 5 values: REPAIR,
   MAINTENANCE, IMPROVEMENT, PASSION, ALIMENTARE) and
   `shared/config/maintenance-category.config.ts` (`CATEGORY_CONFIG`, the 12

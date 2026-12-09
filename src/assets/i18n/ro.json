@@ -1577,7 +1577,20 @@
       "lightService": "Lumini",
       "transmissionService": "Transmisie",
       "fuel": "Combustibil",
-      "other": "Altele"
+      "other": "General"
+    },
+    "groups": {
+      "routine": "Revizie periodică",
+      "engine": "Motor",
+      "transmission": "Transmisie",
+      "brakes": "Frâne",
+      "suspension": "Suspensie și direcție",
+      "cooling": "Răcire și climă",
+      "electrical": "Electrică",
+      "body": "Caroserie",
+      "inspection": "Inspecție",
+      "fuel": "Combustibil",
+      "general": "General"
     },
     "form": {
       "title": "Adaugă întreținere",
@@ -1758,13 +1771,15 @@
       "statusNoHistory": "Fără istoric",
       "add": "Adaugă element",
       "sheetTitle": "Ce s-a schimbat?",
-      "groupFluids": "Uleiuri și lichide",
-      "groupFilters": "Filtre",
-      "groupOther": "Altele",
       "groupRepairs": "Reparații",
       "customPlaceholder": "Altă lucrare…",
       "customAdd": "Adaugă",
-      "done": "Gata"
+      "done": "Gata",
+      "summaryGroups": "Se numără la: {{groups}}",
+      "summaryPlan": "Repornește în Plan: {{items}}",
+      "searchPlaceholder": "Caută…",
+      "showAll": "Arată toate itemele (încă {{count}})",
+      "noMatch": "Niciun item potrivit. Folosește „Altă lucrare…” mai jos."
     }
   },
   "settings": {

@@ -941,7 +941,20 @@
       "lightService": "Lights",
       "transmissionService": "Transmission",
       "fuel": "Fuel",
-      "other": "Other"
+      "other": "General"
+    },
+    "groups": {
+      "routine": "Routine service",
+      "engine": "Engine",
+      "transmission": "Transmission",
+      "brakes": "Brakes",
+      "suspension": "Suspension & steering",
+      "cooling": "Cooling & climate",
+      "electrical": "Electrical",
+      "body": "Body",
+      "inspection": "Inspection",
+      "fuel": "Fuel",
+      "general": "General"
     },
     "form": {
       "title": "Add maintenance",
@@ -1122,13 +1135,15 @@
       "statusNoHistory": "No record yet",
       "add": "Add item",
       "sheetTitle": "What was changed?",
-      "groupFluids": "Oils & fluids",
-      "groupFilters": "Filters",
-      "groupOther": "Other",
       "groupRepairs": "Repairs",
       "customPlaceholder": "Other job…",
       "customAdd": "Add",
-      "done": "Done"
+      "done": "Done",
+      "summaryGroups": "Counts under: {{groups}}",
+      "summaryPlan": "Restarts in Plan: {{items}}",
+      "searchPlaceholder": "Search items…",
+      "showAll": "Show all items ({{count}} more)",
+      "noMatch": "No matching item. Use “Other job…” below."
     }
   },
   "cars": {
