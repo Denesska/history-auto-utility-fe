@@ -45,14 +45,15 @@
               [placeholder]="captionPlaceholderKey ? (captionPlaceholderKey | transloco) : ''"
               [value]="photo.caption ?? ''"
               (input)="setCaption($index, $event)"
-              (keydown.enter)="$event.preventDefault()" />
+              enterkeyhint="done"
+              (keydown.enter)="submitCaption($index, $event)" />
           </app-form-field>
           @if (useLabelKey && !photo.file) {
-            <button type="button" class="pp-use" (click)="useAction(photo, $event)">{{ useLabelKey | transloco }}</button>
+            <button type="button" class="pp-use" [class.pp-use--used]="isUsed?.(photo)" (click)="useAction(photo, $event)">{{ (isUsed?.(photo) && usedLabelKey ? usedLabelKey : useLabelKey) | transloco }}</button>
           }
         </div>
       } @else if (useLabelKey && !photo.file) {
-        <button type="button" class="pp-use" (click)="useAction(photo, $event)">{{ useLabelKey | transloco }}</button>
+        <button type="button" class="pp-use" [class.pp-use--used]="isUsed?.(photo)" (click)="useAction(photo, $event)">{{ (isUsed?.(photo) && usedLabelKey ? usedLabelKey : useLabelKey) | transloco }}</button>
       }
     </div>
   }

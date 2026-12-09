@@ -444,7 +444,8 @@
       "retry": "Încearcă din nou",
       "saveFailed": "Nu am putut salva. Textul tău e păstrat aici; încearcă din nou.",
       "photoCaption": "Descriere",
-      "photoCaptionPlaceholder": "Ce se vede în poză? (opțional)"
+      "photoCaptionPlaceholder": "Ce se vede în poză? (opțional)",
+      "captionHint": "Descrierile se salvează singure, odată cu postarea."
     },
     "editor": {
       "bold": "Bold",
@@ -460,11 +461,16 @@
       "undo": "Anulează",
       "redo": "Refă",
       "photoSize": "Mărimea pozei",
-      "photoFull": "Lată",
+      "photoLeft": "Stânga",
+      "photoRight": "Dreapta",
+      "photoFull": "Centru",
       "photoHalf": "Jumătate",
       "photoRemove": "Scoate din text",
       "insertPhoto": "Pune în text",
-      "photoInserted": "Poza a fost pusă în text"
+      "photoInserted": "Poza a fost pusă în text",
+      "photoMove": "Mută poza",
+      "captionApplied": "Descrierea a fost aplicată",
+      "photoRemoved": "Poza a fost scoasă din text"
     },
     "vehicleCategories": {
       "repair": "Reparație",
@@ -508,10 +514,10 @@
       "carJournal": "Jurnalul mașinii"
     },
     "draft": {
-      "found": "Ai un text nesalvat din {{time}}.",
-      "restore": "Recuperează",
-      "drop": "Șterge-l",
-      "savedLocally": "Păstrat automat pe acest dispozitiv"
+      "savedLocally": "Păstrat automat pe acest dispozitiv",
+      "restored": "Ți-am recuperat textul nesalvat din {{time}}.",
+      "backToSaved": "Revino la versiunea salvată",
+      "startOver": "Începe de la zero"
     },
     "series": {
       "label": "Serie",

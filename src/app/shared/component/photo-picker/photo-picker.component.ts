@@ -70,6 +70,9 @@ export class PhotoPickerComponent implements OnDestroy {
   @Input() dragHint = false;
   /** When set (a translation key), each uploaded photo gets a button under it that emits `(use)`. */
   @Input() useLabelKey: string | null = null;
+  /** Photos for which this returns true show `usedLabelKey` instead, so the button reads as a way back. */
+  @Input() isUsed: ((photo: PhotoPickerItem) => boolean) | null = null;
+  @Input() usedLabelKey: string | null = null;
   /** When set (a translation key), photos are listed one per row, each with a caption field. */
   @Input() captionLabelKey: string | null = null;
   @Input() captionPlaceholderKey: string | null = null;
@@ -79,6 +82,9 @@ export class PhotoPickerComponent implements OnDestroy {
   @Output() removed = new EventEmitter<PhotoPickerItem>();
   /** The `useLabelKey` button of a photo was pressed. */
   @Output() use = new EventEmitter<PhotoPickerItem>();
+
+  /** Enter was pressed in a photo's caption field. */
+  @Output() captionSubmit = new EventEmitter<PhotoPickerItem>();
 
   errorMessage = '';
 
@@ -157,6 +163,13 @@ export class PhotoPickerComponent implements OnDestroy {
   setCaption(index: number, event: Event): void {
     const caption = (event.target as HTMLInputElement).value;
     this._emit(this.photos.map((p, i) => (i === index ? { ...p, caption } : p)));
+  }
+
+  submitCaption(index: number, event: Event): void {
+    event.preventDefault();
+    // Closes the phone keyboard, so the result is visible.
+    (event.target as HTMLInputElement).blur();
+    this.captionSubmit.emit(this.photos[index]);
   }
 
   useAction(photo: PhotoPickerItem, event: Event): void {

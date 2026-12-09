@@ -13,7 +13,9 @@ A photo grid used for car photos and for the blog (Jurnal) cover and gallery. Yo
 
 ## Implementation
 
-- Component: `shared/component/photo-picker/` (`<app-photo-picker>`). Inputs `photos`, `maxPhotos` (20), `dragHint`, `useLabelKey` (translation key: shows a button under each photo without a pending `file`), `captionLabelKey` / `captionPlaceholderKey` (translation keys: row layout with a caption field per photo, kept in `PhotoPickerItem.caption`); outputs `photosChange`, `removed`, `use`. The parent owns persistence.
+- Component: `shared/component/photo-picker/` (`<app-photo-picker>`). Inputs `photos`, `maxPhotos` (20), `dragHint`, `useLabelKey` (translation key: shows a button under each photo without a pending `file`), `isUsed` / `usedLabelKey` (label for photos already used by the host), `captionLabelKey` / `captionPlaceholderKey` (translation keys: row layout with a caption field per photo, kept in `PhotoPickerItem.caption`); outputs `photosChange`, `removed`, `use`. The parent owns persistence.
 - The add control is a full-width `<app-image-source-picker variant="split" [fullWidth]="true" [multiple]="true">` above the thumbnail grid (see `shared/component/image-source-picker/FEATURE.md`); it is rendered only while slots remain and is `[disabled]` otherwise. Its `(filesSelected)` (camera and gallery sources) feeds `_addFiles()`; the component has no drag & drop handlers of its own for intake (only the thumbnail drag-out for the blog editor). The component no longer owns a hidden `<input type="file">`.
 - `_addFiles()`: limit check, type/size validation, then a one-at-a-time queue (`_drain`) that resizes (`resizeImage`, 1920px) and reads a data URL before emitting `photosChange`.
 - The old "waiting for the OS picker" tile (`awaitingPicker`, tap/cancel handling) was removed because the shared picker does not expose open/cancel events; only per-file placeholder tiles remain. The translation key `shared.photoPicker.preparing` is now unused.
+
+With captions on, Enter in a caption field blurs it and emits `(captionSubmit)` with the photo.

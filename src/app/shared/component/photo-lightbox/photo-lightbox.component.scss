@@ -28,6 +28,7 @@
 .plb-scrim,
 .plb-topbar,
 .plb-nav,
+.plb-caption,
 .plb-thumbs {
   transition: opacity 0.2s ease;
 
@@ -233,4 +234,30 @@
   }
 
   &:active img { opacity: 0.75; }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Caption of the photo on screen — part of the chrome, so a tap hides it
+// ─────────────────────────────────────────────────────────────────
+.plb-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 8px
+           calc(16px + var(--ion-safe-area-right, 0px))
+           calc(16px + var(--hau-safe-bottom, 0px))
+           calc(16px + var(--ion-safe-area-left, 0px));
+  color: #fff;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  // Taps and swipes go through to the photo.
+  pointer-events: none;
+
+  &--above-thumbs { bottom: calc(66px + var(--hau-safe-bottom, 0px)); padding-bottom: 8px; }
 }

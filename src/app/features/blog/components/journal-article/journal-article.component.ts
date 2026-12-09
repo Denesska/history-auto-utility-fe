@@ -66,6 +66,7 @@ export class JournalArticleComponent implements OnChanges {
     if (target.tagName !== 'IMG') return;
     const images = Array.from(container.querySelectorAll('img'));
     const urls = images.map(img => img.getAttribute('src') ?? '');
-    this._photoViewer.open(urls, images.indexOf(target as HTMLImageElement), this.photoTitle || 'Photo');
+    const captions = images.map(img => img.closest('figure')?.querySelector('figcaption')?.textContent ?? '');
+    this._photoViewer.open(urls, images.indexOf(target as HTMLImageElement), this.photoTitle || 'Photo', captions);
   }
 }

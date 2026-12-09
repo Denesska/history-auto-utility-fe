@@ -54,19 +54,23 @@
       appOverlayBack
       (overlayBackClose)="dismissAi()"
       [result]="aiResult"
-      [cover]="coverUrl"
+      [cover]="coverInText ? null : coverUrl"
       [corrected]="aiCorrected"></app-journal-ai-preview>
   }
 
   <!-- Hidden, not removed, under the proposal: the editor keeps its content and history. -->
   <form class="composer" [class.composer--preview]="showPreview" [class.composer--hidden]="aiResult" [formGroup]="form" (ngSubmit)="publish()">
 
-    @if (restorable) {
+    @if (restored) {
       <div class="banner" role="status">
-        <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
-        <span>{{ 'blog.draft.found' | transloco: { time: restorableTime(restorable.savedAt) } }}</span>
-        <button type="button" class="banner-btn banner-btn--primary" (click)="restoreDraft()">{{ 'blog.draft.restore' | transloco }}</button>
-        <button type="button" class="banner-btn" (click)="dropDraft()">{{ 'blog.draft.drop' | transloco }}</button>
+        <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+        <span>{{ 'blog.draft.restored' | transloco: { time: restorableTime(restored.savedAt) } }}</span>
+        <button type="button" class="banner-btn" (click)="discardRestored()">
+          {{ (isEditMode ? 'blog.draft.backToSaved' : 'blog.draft.startOver') | transloco }}
+        </button>
+        <button type="button" class="banner-btn" [attr.aria-label]="'common.close' | transloco" (click)="restored = null">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
       </div>
     }
 
@@ -119,7 +123,7 @@
 
       @if (showPreview) {
         <article class="write-preview">
-          @if (coverUrl) { <img class="write-preview-cover" [src]="coverUrl | imageUrl" alt="" /> }
+          @if (coverUrl && !coverInText) { <img class="write-preview-cover" [src]="coverUrl | imageUrl" alt="" /> }
           <h1>{{ form.controls.title.value }}</h1>
           <app-journal-article [doc]="form.controls.contentJson.value" [followLinks]="false"></app-journal-article>
         </article>
@@ -147,13 +151,17 @@
 
       <div class="side-block">
         <span class="form-label">{{ 'blog.form.photos' | transloco }} <span class="opt">({{ 'blog.form.photosOptional' | transloco }})</span></span>
+        @if (photos.length) { <span class="field-hint">{{ 'blog.form.captionHint' | transloco }}</span> }
         <app-photo-picker
           [photos]="photos"
           (photosChange)="onPhotosChange($event)"
           captionLabelKey="blog.form.photoCaption"
           captionPlaceholderKey="blog.form.photoCaptionPlaceholder"
           useLabelKey="blog.editor.insertPhoto"
-          (use)="insertPhoto($event)"></app-photo-picker>
+          [isUsed]="isInText"
+          usedLabelKey="blog.editor.photoRemove"
+          (use)="toggleInText($event)"
+          (captionSubmit)="applyCaption($event)"></app-photo-picker>
         @if (uploading) {
           <p class="upload-status" role="status"><ion-spinner name="crescent"></ion-spinner>{{ 'blog.form.photosUploading' | transloco }}</p>
         }

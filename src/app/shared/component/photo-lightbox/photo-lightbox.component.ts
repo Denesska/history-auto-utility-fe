@@ -54,6 +54,8 @@ export class PhotoLightboxComponent implements OnDestroy {
   photos: string[] = [];
   altText = 'Photo';
   startIndex = 0;
+  /** One per photo, in the same order; empty where there is none. */
+  captions: string[] = [];
 
   @Output() readonly closed = new EventEmitter<void>();
 

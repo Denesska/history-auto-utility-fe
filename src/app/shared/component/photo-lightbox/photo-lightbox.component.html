@@ -28,6 +28,12 @@
     }
   </div>
 
+  @if (captions[activeIndex()]) {
+    <p class="plb-caption" [class.plb-caption--above-thumbs]="hasMultiple" [class.is-hidden]="!chromeVisible()">
+      {{ captions[activeIndex()] }}
+    </p>
+  }
+
   @if (hasMultiple) {
     <button
       class="plb-nav plb-prev"

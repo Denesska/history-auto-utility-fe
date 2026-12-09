@@ -52,8 +52,14 @@
   @if (selectedPhoto) {
     <div class="photo-bar">
       <div class="photo-bar-sizes tb-advanced" role="group" [attr.aria-label]="'blog.editor.photoSize' | transloco">
+        <button type="button" class="tb-btn" [class.active]="selectedPhoto.layout === 'left'" (click)="setPhotoLayout('left')">
+          {{ 'blog.editor.photoLeft' | transloco }}
+        </button>
         <button type="button" class="tb-btn" [class.active]="selectedPhoto.layout === 'full'" (click)="setPhotoLayout('full')">
           {{ 'blog.editor.photoFull' | transloco }}
+        </button>
+        <button type="button" class="tb-btn" [class.active]="selectedPhoto.layout === 'right'" (click)="setPhotoLayout('right')">
+          {{ 'blog.editor.photoRight' | transloco }}
         </button>
         <button type="button" class="tb-btn" [class.active]="selectedPhoto.layout === 'half'" (click)="setPhotoLayout('half')">
           {{ 'blog.editor.photoHalf' | transloco }}
