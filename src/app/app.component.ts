@@ -1,5 +1,6 @@
 import { NavigationHistoryService } from '@hau/core/navigation/navigation-history.service';
 import { OverlayBackService } from '@hau/core/navigation/overlay-back.service';
+import { isAuthTokenCallbackUrl } from '@hau/shared/utils/auth-callback-url.util';
 import { DOCUMENT } from '@angular/common';
 import {
   Component,
@@ -252,18 +253,7 @@ export class AppComponent implements OnInit {
   }
 
   private async handleDeepLink(url: string): Promise<void> {
-    let parsed: URL;
-    try {
-      parsed = new URL(url);
-    } catch {
-      return;
-    }
-
-    const isTokenPath =
-      parsed.pathname === '/auth/token' ||
-      parsed.pathname.endsWith('/auth/token');
-
-    if (!isTokenPath) {
+    if (!isAuthTokenCallbackUrl(url)) {
       return;
     }
 

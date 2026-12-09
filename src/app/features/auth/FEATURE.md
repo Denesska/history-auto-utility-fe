@@ -32,7 +32,8 @@ There are two ways to sign in to the app:
 
 - **Sign in with Google** — the primary, default path for regular users. One tap on
   "Continue with Google" on the login screen starts the standard Google OAuth flow;
-  on success the user lands in the app.
+  on success the user lands in the app. This works in the web app and in the Android and
+  iOS apps: after Google sign-in the in-app browser closes and the user returns into the app, signed in.
 - **Company account (username + password)** — for employees/drivers who don't have
   their own Google account, a company can create a username+password login for them
   directly (a short, globally-unique username such as `gandzde` that is suggested from
@@ -235,6 +236,14 @@ password through Google itself, so it never sees this option.
   separate `login.*` namespace (unchanged) — the two namespaces coexist on the same
   screen.
 
+### Google login return path per platform
+
+The backend (`issueSessionAndRedirect`, `auth.constants.ts`) picks the redirect target from the `login_origin` cookie set when the login starts:
+- **Web:** API redirects to `<FE>/main/cars` with the `access_token` cookie.
+- **Android:** `https://localhost/auth/token?token=` (origin `https://localhost`), caught by the Android intent-filter.
+- **iOS:** `ro.denhau.hau:///auth/token?token=` (origin `capacitor://localhost` maps to the iOS scheme; `capacitor://` cannot be handed back from the in-app browser). Registered via `CFBundleURLTypes` in `ios/App/App/Info.plist`; `SceneDelegate` forwards `openURLContexts` (and the cold-launch URL via `willConnectTo`, handled by Capacitor's `SceneDelegateProxy`) -> `App` plugin `appUrlOpen` / `getLaunchUrl` -> `AppComponent.handleDeepLink`.
+- `handleDeepLink` accepts a URL through `isAuthTokenCallbackUrl` (`shared/utils/auth-callback-url.util.ts`, a hand-written matcher because `new URL()` parses non-special schemes differently): `https://localhost/auth/token`, `ro.denhau.hau:///auth/token` and the defensive `ro.denhau.hau://auth/token`. It then runs `handleOAuthCallback`, closes the in-app browser and navigates to `/main` (or login on failure).
+
 ### Backend
 
 - `POST /auth/local-login` — body `{ username, password }` (or legacy `{ email, password }`).
@@ -283,6 +292,8 @@ password through Google itself, so it never sees this option.
 - **Org picker as switcher** (`select-organization.component.ts`): also reachable with an organization already active (via the shell's business badge) — it lists the organizations again, shows a Cancel link when `activeOrgId` is set, opens its create form when called with `?create=1`, and after `selectOrganization()` resets + force-refreshes the bootstrap store before navigating to `/main`. Shell/menu/route-scoping notes live in `features/main/FEATURE.md`.
 
 ### Known limitations
+
+- The iOS return uses a custom URL scheme, which another installed app could in theory also claim (token interception). The hardened follow-up is Universal Links (an `apple-app-site-association` file on `app.denhau.ro` plus the Associated Domains entitlement). `app.denhau.ro` currently serves the SPA `index.html` for `/.well-known/apple-app-site-association`.
 
 - The guard's redirect to the change-password screen only takes effect on the next
   navigation that passes through `authGuard` (i.e. any `/main/**` route change) —
