@@ -1532,15 +1532,38 @@
       "entries": "înregistrări de întreținere",
       "nextService": "Următorul service",
       "inDays": "Peste <strong>{{ days }}</strong> zile",
-      "estimated": "Est. {{ date }}"
+      "estimated": "Est. {{ date }}",
+      "energyThisMonth": "Energie luna aceasta",
+      "avgEnergy": "Medie {{ value }} kWh/100 km",
+      "avgEnergyCost": "Medie {{ value }} kWh · {{ cost }} lei /100 km"
     },
     "tabs": {
       "all": "Toate",
       "upcoming": "Viitoare",
       "history": "Istoric"
     },
+    "refuel": {
+      "chargingTitle": "Încărcare · {{ month }}",
+      "fuelTitle": "Alimentare · {{ month }}",
+      "charging": "Încărcare",
+      "fuel": "Alimentare",
+      "sessionOne": "{{ count }} sesiune",
+      "sessionMany": "{{ count }} sesiuni",
+      "kmDriven": "{{ km }} km parcurși",
+      "toggleAria": "Afișează sau ascunde alimentările și încărcările",
+      "openMonth": "Deschide {{ month }}",
+      "rollingHintCharging": "Medie pe ultimii ~150 km",
+      "rollingHintFuel": "Medie pe ultimii ~400 km",
+      "lossRow": "−{{ kwh }} kWh ({{ pct }}%)",
+      "lossRowKwh": "−{{ kwh }} kWh",
+      "lossMonth": "Pierderi {{ kwh }} kWh · {{ pct }}%",
+      "lossMonthKwh": "Pierderi {{ kwh }} kWh",
+      "lossHint": "Pierdere la încărcare: energia de la stație care nu a ajuns în baterie",
+      "lossNoCapacity": "Setează capacitatea bateriei pentru a vedea pierderile la încărcare"
+    },
     "yearGroup": {
-      "summary": "{{ count }} intervenții · {{ total }} lei"
+      "summary": "{{ count }} întreținere · {{ total }} lei",
+      "energy": "Energie {{ total }} lei"
     },
     "empty": {
       "noRecords": "Nu există înregistrări încă",

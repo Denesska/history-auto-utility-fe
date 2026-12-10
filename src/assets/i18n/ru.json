@@ -883,15 +883,38 @@
       "entries": "записей об обслуживании",
       "nextService": "Следующее обслуживание",
       "inDays": "Через <strong>{{ days }}</strong> дн.",
-      "estimated": "Ориент. {{ date }}"
+      "estimated": "Ориент. {{ date }}",
+      "energyThisMonth": "Энергия за этот месяц",
+      "avgEnergy": "Ср. {{ value }} кВт·ч/100 км",
+      "avgEnergyCost": "Ср. {{ value }} кВт·ч · {{ cost }} RON /100 км"
     },
     "tabs": {
       "all": "Все",
       "upcoming": "Предстоящие",
       "history": "История"
     },
+    "refuel": {
+      "chargingTitle": "Зарядка · {{ month }}",
+      "fuelTitle": "Заправка · {{ month }}",
+      "charging": "Зарядка",
+      "fuel": "Заправка",
+      "sessionOne": "{{ count }} сессия",
+      "sessionMany": "{{ count }} сессий",
+      "kmDriven": "Пробег: {{ km }} км",
+      "toggleAria": "Показать или скрыть заправки и зарядки",
+      "openMonth": "Открыть {{ month }}",
+      "rollingHintCharging": "Среднее за последние ~150 км",
+      "rollingHintFuel": "Среднее за последние ~400 км",
+      "lossRow": "−{{ kwh }} кВт·ч ({{ pct }}%)",
+      "lossRowKwh": "−{{ kwh }} кВт·ч",
+      "lossMonth": "Потери {{ kwh }} кВт·ч · {{ pct }}%",
+      "lossMonthKwh": "Потери {{ kwh }} кВт·ч",
+      "lossHint": "Потери при зарядке: энергия от зарядной станции, не попавшая в батарею",
+      "lossNoCapacity": "Укажите ёмкость батареи, чтобы видеть потери при зарядке"
+    },
     "yearGroup": {
-      "summary": "Записей: {{ count }} · {{ total }} RON"
+      "summary": "Обслуживание: {{ count }} · {{ total }} RON",
+      "energy": "Энергия {{ total }} RON"
     },
     "empty": {
       "noRecords": "Записей пока нет",

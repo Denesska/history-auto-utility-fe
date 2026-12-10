@@ -311,6 +311,69 @@ ion-fab.mn-fab {
 .mn-attach-badge { display: inline-flex; align-items: center; gap: 2px; }
 .mn-record-empty { text-align: center; padding: 24px; color: var(--mn-dim); font-size: .875rem; }
 
+// ─── Monthly refuel / charging rollup card ───────────────────────────────────
+.mn-refuel {
+  background: var(--hau-surface);
+  border-radius: var(--mn-r-lg);
+  overflow: hidden;
+}
+.mn-refuel__head {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px;
+  border: 0; background: none; color: var(--mn-text); font: inherit; text-align: start; cursor: pointer;
+  &:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: -3px; border-radius: var(--mn-r-lg); }
+}
+.mn-refuel__icon {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 56px; height: 56px; border-radius: var(--mn-r-lg);
+  background: var(--hau-cat-alimentare-tint); color: var(--hau-cat-alimentare-text);
+  ion-icon { font-size: 1.6rem; }
+}
+.mn-refuel__info { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mn-refuel__chevron { flex-shrink: 0; color: var(--mn-muted); transition: transform var(--hau-transition-fast); }
+.mn-refuel--open .mn-refuel__chevron { transform: rotate(180deg); }
+.mn-refuel__rows { list-style: none; margin: 0; padding: 0 4px 6px; border-top: 1px solid var(--mn-border); }
+.mn-refuel__row { display: flex; align-items: center; }
+.mn-refuel__row-main {
+  display: flex; align-items: center; flex: 1; min-width: 0; gap: 4px 12px; padding: 10px 8px;
+  border: 0; background: none; color: var(--mn-text); font: inherit; font-size: .82rem; text-align: start; cursor: pointer;
+  border-radius: var(--mn-r-md);
+  &:hover { background: var(--mn-accent-s); }
+  &:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: -2px; }
+}
+// Wide: one line, date · odometer · +km · cost · amount · consumption · import · chevron.
+.mn-refuel__sub { display: contents; }
+.mn-refuel__date { order: 1; }
+.mn-refuel__odo { order: 2; color: var(--mn-muted); }
+.mn-refuel__delta { order: 3; color: var(--mn-muted); }
+.mn-refuel__cost { order: 4; }
+.mn-refuel__amt { order: 5; color: var(--mn-muted); }
+.mn-refuel__cons { order: 6; color: var(--mn-muted); font-size: .78rem; opacity: .85; }
+.mn-refuel__loss { order: 6; color: var(--mn-muted); font-size: .78rem; opacity: .85; }
+.mn-refuel__hint { font-size: .72rem; color: var(--mn-dim); }
+.mn-refuel__import { order: 7; color: var(--mn-muted); font-size: .95rem; }
+.mn-refuel__go { order: 8; margin-inline-start: auto; color: var(--mn-dim); flex-shrink: 0; }
+// Narrow: two lines, date + cost on top; the muted details below.
+@media (max-width: 600px) {
+  .mn-refuel__row-main {
+    display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "date cost go" "sub sub go";
+    align-items: center; column-gap: 8px; row-gap: 2px;
+  }
+  .mn-refuel__date { grid-area: date; }
+  .mn-refuel__cost { grid-area: cost; text-align: end; }
+  .mn-refuel__go { grid-area: go; margin: 0; }
+  .mn-refuel__sub {
+    grid-area: sub; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px;
+    font-size: .74rem; color: var(--mn-muted);
+  }
+  .mn-refuel__sub > * { order: 0; }
+}
+.mn-refuel__del {
+  flex-shrink: 0; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+  border: 0; background: none; border-radius: 50%; color: var(--mn-dim); cursor: pointer;
+  &:hover { background: var(--mn-accent-s); color: var(--mn-muted); }
+  &:focus-visible { outline: 2px solid var(--hau-primary); }
+}
+
 // ─── Category grid ───────────────────────────────────────────────────────────
 .cat-grid {
   display: grid;
