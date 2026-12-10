@@ -268,7 +268,7 @@ files, each downloadable.
   After the DIY/Service chip, a record that spans more than one group shows one small
   icon per group.
 - The group filter on the side lists only the groups that have at least one record for
-  the shown car(s), each with its count, and is hidden when there is a single group. If
+  the shown car(s), each with its count as a badge on the icon, ordered from most to fewest records, and is hidden when there is a single group. If
   the last record of the selected group is deleted, the filter clears itself.
 - The "last oil change" figure in history is based only on records that ticked
   Engine oil.

@@ -323,7 +323,10 @@ export class MaintenanceComponent
     for (const r of records) {
       for (const g of groupsOfRecord(r)) counts.set(g, (counts.get(g) ?? 0) + 1);
     }
-    return SERVICE_GROUPS.filter(g => counts.has(g.key)).map(g => ({ ...g, count: counts.get(g.key)! }));
+    // Most frequent first; the stable sort keeps the logical group order on ties.
+    return SERVICE_GROUPS.filter(g => counts.has(g.key))
+      .map(g => ({ ...g, count: counts.get(g.key)! }))
+      .sort((a, b) => b.count - a.count);
   }
 
   /** The selected group filter, or null when no record belongs to it any more (e.g. the last one was deleted). */
