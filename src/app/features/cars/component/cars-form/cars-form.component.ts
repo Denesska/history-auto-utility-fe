@@ -41,8 +41,15 @@ import {
   IonicSafeString,
   IonSpinner,
   NavController,
+  ToastController,
 } from '@ionic/angular';
-import { filter, take } from 'rxjs';
+import { filter, finalize, take } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  BatteryCapacityLookupService,
+  BatteryLookupOption,
+  BatteryLookupResult,
+} from '@hau/features/cars/service/battery-capacity-lookup.service';
 import {
   CatalogSelection,
   VehicleCatalogSelectComponent,
@@ -89,6 +96,7 @@ import {
   logOutOutline,
   pencilOutline,
   scanOutline,
+  searchOutline,
   shieldCheckmarkOutline,
   speedometerOutline,
   waterOutline,
@@ -279,6 +287,8 @@ export class CarsFormComponent implements OnInit, AfterViewInit {
   private readonly _navHistory = inject(NavigationHistoryService);
   private readonly _unsaved = inject(UnsavedChangesService);
   private readonly _defaultCurrency = inject(DefaultCurrencyService);
+  private readonly _batteryLookup = inject(BatteryCapacityLookupService);
+  private readonly _toastCtrl = inject(ToastController);
 
   constructor(
     private readonly _fb: FormBuilder,
@@ -292,6 +302,7 @@ export class CarsFormComponent implements OnInit, AfterViewInit {
     private readonly _headerActions: HeaderActionsService,
   ) {
     addIcons({
+      searchOutline,
       shieldCheckmarkOutline,
       buildOutline,
       carOutline,
@@ -339,6 +350,7 @@ export class CarsFormComponent implements OnInit, AfterViewInit {
       transmission: '',
       drivetrain: '',
       engine_oil_viscosity: '',
+      battery_capacity_kwh: [null, [Validators.min(1), Validators.max(300)]],
       engine: null,
       color: '',
       current_mileage: [null, [Validators.min(0), Validators.max(9_999_999)]],
@@ -421,12 +433,14 @@ export class CarsFormComponent implements OnInit, AfterViewInit {
 
   patchForm(car?: CarDto | null): void {
     if (!car) return;
+    this._loadedBattery = car.battery_capacity_kwh ?? null;
     this.form.patchValue({
       ...car,
       fuel_type: car.fuel_type ?? '',
       transmission: car.transmission ?? '',
       drivetrain: car.drivetrain ?? '',
       engine_oil_viscosity: car.engine_oil_viscosity ?? '',
+      battery_capacity_kwh: car.battery_capacity_kwh ?? null,
       color: car.color ?? '',
       purchase_price_currency: car.purchase_price_currency ?? 'EUR',
       ownership_start_date: car.ownership_start_date
@@ -510,6 +524,79 @@ export class CarsFormComponent implements OnInit, AfterViewInit {
     this.form.markAsDirty();
   }
 
+  // ── Battery capacity (EV / plug-in hybrid) ──────────────────────────────
+  // Battery value the car was loaded with — lets an emptied field be sent as '' (clears it server-side).
+  private _loadedBattery: number | null = null;
+  batteryLookupLoading = false;
+  batteryLookupResult: BatteryLookupResult | null = null;
+
+  showBatteryCapacity(fuelType: string | null | undefined = this.form.get('fuel_type')?.value): boolean {
+    return fuelType === 'ELECTRIC' || fuelType === 'PLUGIN_HYBRID';
+  }
+
+  get canLookupBattery(): boolean {
+    const v = this.form.value;
+    return !!v.make && !!v.model && !this.batteryLookupLoading;
+  }
+
+  lookupBatteryCapacity(): void {
+    if (!this.canLookupBattery) return;
+    const v = this.form.value;
+    this.batteryLookupLoading = true;
+    this.batteryLookupResult = null;
+    this._batteryLookup
+      .lookup({
+        make: v.make,
+        model: v.model,
+        ...(v.year ? { year: Number(v.year) } : {}),
+        ...(v.variant ? { variant: v.variant } : {}),
+      })
+      .pipe(
+        finalize(() => (this.batteryLookupLoading = false)),
+        takeUntilDestroyed(this._destroyRef),
+      )
+      .subscribe({
+        next: res => (this.batteryLookupResult = res),
+        error: (err: HttpErrorResponse) =>
+          void this._showBatteryLookupError(
+            err.status === 503 && err.error?.code === 'BATTERY_LOOKUP_UNAVAILABLE'
+              ? 'cars.form.battery.unavailable'
+              : 'cars.form.battery.failed',
+          ),
+      });
+  }
+
+  useBatteryOption(option: BatteryLookupOption): void {
+    this.form.patchValue({ battery_capacity_kwh: option.usable_kwh });
+    this.form.markAsDirty();
+    this.batteryLookupResult = null;
+  }
+
+  batteryOptionSummary(o: BatteryLookupOption): string {
+    return this._transloco.translate(
+      o.gross_kwh != null ? 'cars.form.battery.optionWithGross' : 'cars.form.battery.option',
+      { label: o.label, usable: o.usable_kwh, gross: o.gross_kwh, years: o.years ? `, ${o.years}` : '' },
+    );
+  }
+
+  sourceDomain(url: string): string {
+    try {
+      return new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+      return url;
+    }
+  }
+
+  private async _showBatteryLookupError(key: string): Promise<void> {
+    const toast = await this._toastCtrl.create({
+      message: this._transloco.translate(key),
+      duration: 4000,
+      color: 'danger',
+      position: 'top',
+    });
+    await toast.present();
+  }
+
   async saveCar(addAnother = false): Promise<void> {
     this.validationAttempted = true;
     if (this.form.invalid) {
@@ -568,6 +655,9 @@ export class CarsFormComponent implements OnInit, AfterViewInit {
       drivetrain: formValue.drivetrain || null,
       engine_oil_viscosity:
         formValue.fuel_type === 'ELECTRIC' ? null : formValue.engine_oil_viscosity || null,
+      battery_capacity_kwh: this.showBatteryCapacity(formValue.fuel_type)
+        ? formValue.battery_capacity_kwh || null
+        : null,
       color: formValue.color || null,
       purchase_price_currency: formValue.purchase_price_currency || 'EUR',
     };
@@ -593,6 +683,9 @@ export class CarsFormComponent implements OnInit, AfterViewInit {
     if (formValue.id) {
       const carObj = removeNullProperties({
         ...formValue,
+        // PUT is multipart: '' clears the stored value (null would be stripped below).
+        battery_capacity_kwh:
+          formValue.battery_capacity_kwh ?? (this._loadedBattery != null ? '' : null),
         files: files.length > 0 ? files : undefined,
         delete_photo_ids:
           this.deletedPhotoIds.length > 0 ? this.deletedPhotoIds : undefined,
@@ -753,6 +846,7 @@ export class CarsFormComponent implements OnInit, AfterViewInit {
       transmission: '',
       drivetrain: '',
       engine_oil_viscosity: '',
+      battery_capacity_kwh: null,
       color: '',
       purchase_price_currency: this.newCarCurrency(),
     });
@@ -761,6 +855,7 @@ export class CarsFormComponent implements OnInit, AfterViewInit {
     this.initialPhotosSignature = '';
     this.mobileStep = 0;
     this.validationAttempted = false;
+    this.batteryLookupResult = null;
     this.scanResult = null;
     this.scanFailed = false;
     this.scanningVia = null;

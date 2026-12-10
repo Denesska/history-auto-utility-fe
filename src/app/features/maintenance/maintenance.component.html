@@ -194,14 +194,21 @@
                     @for (rec of displayRecords; track rec.id; let i = $index) {
                       @if (activeTab() === 'history' && isNewYearGroup(displayRecords, i)) {
                         @let yearSummaryMobile = getYearSummary(displayRecords, getYearForRecord(rec));
-                        <li class="mn-year-header">
-                          <span class="mn-year-header-label">{{ getYearForRecord(rec) }}</span>
-                          <span class="mn-year-header-meta">
-                            {{ 'maintenance.yearGroup.summary' | transloco:{ count: yearSummaryMobile.count, total: (yearSummaryMobile.total | number:'1.0-0') } }}
-                          </span>
+                        @let isOpen = isYearOpen(getYearForRecord(rec), displayRecords, allRecords);
+                        <li class="mn-year-header-item">
+                          <button type="button" class="mn-year-header" [class.mn-year-header--open]="isOpen"
+                            [attr.aria-expanded]="isOpen" (click)="toggleYear(getYearForRecord(rec), displayRecords, allRecords)">
+                            <span class="mn-year-header-label">{{ getYearForRecord(rec) }}</span>
+                            <span class="mn-year-header-meta">
+                              {{ 'maintenance.yearGroup.summary' | transloco:{ count: yearSummaryMobile.count, total: (yearSummaryMobile.total | number:'1.0-0') } }}
+                            </span>
+                            <ion-icon name="chevron-down-outline" class="mn-year-header-chevron" aria-hidden="true"></ion-icon>
+                          </button>
                         </li>
                       }
-                      <li><ng-container [ngTemplateOutlet]="recordRow" [ngTemplateOutletContext]="{ $implicit: rec }" /></li>
+                      @if (activeTab() !== 'history' || isYearOpen(getYearForRecord(rec), displayRecords, allRecords)) {
+                        <li><ng-container [ngTemplateOutlet]="recordRow" [ngTemplateOutletContext]="{ $implicit: rec }" /></li>
+                      }
                     } @empty {
                       <li class="mn-record-empty">{{ 'maintenance.empty.noRecordsShort' | transloco }}</li>
                     }
@@ -212,19 +219,46 @@
 
               <!-- SIDEBAR -->
               <div class="mn-side-col">
-                <div class="mn-card">
-                  <h2 class="mn-card__title mn-card__title--mb">{{ 'maintenance.sidebar.categories' | transloco }}</h2>
-                  <div class="cat-grid">
-                    @for (cat of categories; track cat.value) {
-                      <button class="cat-item" [class.active]="filterCategory() === cat.value" (click)="toggleCategory(cat.value)">
-                        <div class="cat-item__icon" [ngClass]="'ri-cat--' + cat.value.toLowerCase()">
-                          <ion-icon [name]="cat.icon"></ion-icon>
+                @let groups = availableGroups(allRecords);
+                @if (groups.length > 1) {
+                  @let selGrps = activeGroups(allRecords);
+                  <div class="mn-card">
+                    <div class="mn-card__title-row">
+                      <h2 class="mn-card__title">{{ 'maintenance.sidebar.categories' | transloco }}</h2>
+                      @if (selGrps.size) {
+                        <button type="button" class="mn-cat-clear" (click)="clearGroups()">
+                          {{ 'maintenance.sidebar.clearFilter' | transloco:{ count: selGrps.size } }}
+                        </button>
+                      }
+                    </div>
+                    <div class="cat-grid" [class.cat-grid--multi]="multiSelect()">
+                      @for (grp of groups; track grp.key) {
+                        @let isSel = selGrps.has(grp.key);
+                        <div class="cat-cell">
+                          <button type="button" class="cat-item" [class.active]="isSel" [attr.aria-pressed]="isSel"
+                            (click)="onGroupClick(grp.key, $event)"
+                            (pointerdown)="onGroupPointerDown(grp.key, $event)"
+                            (pointerup)="cancelLongPress()" (pointerleave)="cancelLongPress()"
+                            (pointercancel)="cancelLongPress()" (pointermove)="cancelLongPress()"
+                            (contextmenu)="$event.preventDefault()">
+                            <div class="cat-item__icon" [ngClass]="'ri-grp--' + grp.key.toLowerCase()">
+                              <ion-icon [name]="grp.icon"></ion-icon>
+                              <span class="cat-item__count" aria-hidden="true">{{ grp.count }}</span>
+                            </div>
+                            <span class="cat-item__label">{{ grp.labelKey | transloco }}</span>
+                          </button>
+                          <button type="button" class="cat-check" [class.cat-check--on]="isSel" role="checkbox"
+                            [attr.aria-checked]="isSel"
+                            [attr.aria-label]="'maintenance.sidebar.selectGroup' | transloco:{ group: (grp.labelKey | transloco) }"
+                            (click)="toggleGroupMulti(grp.key)">
+                            <ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>
+                          </button>
                         </div>
-                        <span class="cat-item__label">{{ cat.label | transloco }}</span>
-                      </button>
-                    }
+                      }
+                    </div>
+                    <p class="cat-hint">{{ 'maintenance.sidebar.multiHint' | transloco }}</p>
                   </div>
-                </div>
+                }
                 <p class="mn-tip">{{ 'maintenance.sidebar.tip' | transloco }}</p>
               </div>
 
@@ -246,13 +280,26 @@
   <ng-template #recordRow let-rec>
     <app-action-list-row
       [imageUrl]="rec.thumbnailUrl"
-      [icon]="getCategoryConfig(rec.service_category).icon"
+      [icon]="recordIcon(rec)"
       (action)="$event === 'view' ? navigateToRecordDetail(rec) : $event === 'edit' ? openEditPanel(rec) : deleteRecord(rec.id)">
-      <span class="mn-record-item__name">{{ getCategoryConfig(rec.service_category).label | transloco }}</span>
+      <span class="mn-record-item__name">{{ recordTitle(rec) }}</span>
       <span class="mn-record-item__meta">
         <span>{{ formatDate(rec.service_date) }}</span>
         <span>{{ formatMileage(rec.mileage) }}</span>
-        <strong class="mn-record-item__cost">{{ rec.cost | number:'1.0-0' }} {{ rec.currency || 'RON' }}</strong>
+        @if (rec.missing_fields?.includes('cost')) {
+          <strong class="mn-record-item__cost" [attr.title]="'maintenance.imported.missing' | transloco">— {{ rec.currency || 'RON' }}</strong>
+          <span class="mn-est-badge mn-est-badge--missing">{{ 'maintenance.imported.missing' | transloco }}</span>
+        } @else {
+          <strong class="mn-record-item__cost">{{ rec.cost | number:'1.0-0' }} {{ rec.currency || 'RON' }}</strong>
+          @if (rec.estimated_fields?.includes('cost')) {
+            <span class="mn-est-badge">{{ 'maintenance.imported.estimated' | transloco }}</span>
+          }
+        }
+        @if (rec.energy_kwh != null && rec.estimated_fields?.includes('energy_kwh')) {
+          <span>{{ rec.energy_kwh | number:'1.0-1' }} kWh <span class="mn-est-badge">{{ 'maintenance.imported.estimated' | transloco }}</span></span>
+        } @else if (rec.missing_fields?.includes('energy_kwh')) {
+          <span>— kWh <span class="mn-est-badge mn-est-badge--missing">{{ 'maintenance.imported.missing' | transloco }}</span></span>
+        }
         @if (rec.attachmentsCount > 0) {
           <span class="mn-attach-badge"><ion-icon name="attach-outline"></ion-icon>{{ rec.attachmentsCount }}</span>
         }
@@ -262,10 +309,16 @@
       </span>
       @if (carLabelFor(rec.car_id, viewAll$ | async); as carName) { <span class="mn-record-item__car">{{ carName }}</span> }
       @if (rec.description) { <span class="mn-record-item__desc">{{ rec.description }}</span> }
+      @if (rec.import_source === 'MYBMW') { <span class="mn-record-item__car">{{ 'maintenance.imported.fromMybmw' | transloco }}</span> }
       <span class="mn-record-item__tags">
         <span class="hau-cat-chip" [ngClass]="serviceTypeConfig(rec.service_type).chipClass">
           {{ (rec.is_diy ? 'maintenance.form.performedBy.diy' : 'maintenance.form.performedBy.service') | transloco }}
         </span>
+        @for (grp of recordGroups(rec); track grp.key) {
+          <span class="mn-record-item__grp" [ngClass]="'ri-grp--' + grp.key.toLowerCase()" [attr.title]="grp.labelKey | transloco">
+            <ion-icon [name]="grp.icon"></ion-icon>
+          </span>
+        }
         @if (getPriorityLabel(rec); as badge) { <span class="badge" [ngClass]="badge.css">{{ badge.label }}</span> }
       </span>
     </app-action-list-row>

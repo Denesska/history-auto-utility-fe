@@ -67,6 +67,7 @@ import { IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   closeOutline,
+  cloudUploadOutline,
   createOutline,
   addOutline,
   cameraOutline,
@@ -86,6 +87,7 @@ import {
   batteryChargingOutline,
   funnelOutline,
   listOutline,
+  repeatOutline,
   filterOutline,
   carOutline,
   settingsOutline,
@@ -106,9 +108,11 @@ import {
   deriveCategoryFromItems,
   getPlanItemDefinitions,
 } from '@hau/shared/config/plan-item.catalog';
+import { PLAN_ITEM_TO_GROUP, SERVICE_GROUPS } from '@hau/shared/config/service-group.config';
 import { buildPlanItems } from '@hau/shared/utils/plan-items.util';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { EMPTY, forkJoin, switchMap, take } from 'rxjs';
+import { BmwChargingImportPanelComponent } from '@hau/features/maintenance/bmw-import/bmw-charging-import-panel.component';
 import { FullscreenPanelComponent } from '@hau/shared/component/fullscreen-panel/fullscreen-panel.component';
 import { OverlayBackDirective } from '@hau/core/navigation/overlay-back.directive';
 import { FeatureService } from '@hau/core/features/feature.service';
@@ -168,6 +172,7 @@ interface PlanChip {
   styleUrls: ['./add-maintenance-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    BmwChargingImportPanelComponent,
     ReactiveFormsModule,
     FormsModule,
     DecimalPipe,
@@ -271,6 +276,9 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
   // ── Plan items ("What was changed?") ──────────────────────────────
   selectedPlanItems: PlanItemKey[] = [];
   planSheetOpen = false;
+  planSearch = '';
+  planShowAll = false;
+  private _lastAutoTitle = '';
   /** Free-text jobs ("Other job…") that have no catalog item. */
   customItems: string[] = [];
   customInput = '';
@@ -310,6 +318,7 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
   ) {
     addIcons({
       closeOutline,
+      cloudUploadOutline,
       createOutline,
       addOutline,
       cameraOutline,
@@ -329,6 +338,7 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
       batteryChargingOutline,
       funnelOutline,
       listOutline,
+      repeatOutline,
       filterOutline,
       carOutline,
       settingsOutline,
@@ -800,18 +810,94 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
       .slice(0, 3);
   }
 
-  /** Full checklist for the bottom sheet, grouped; items not applicable to the car are already absent. */
+  /** Items the user has ticked on earlier records of the selected car. */
+  private _usedItemKeys(): Set<PlanItemKey> {
+    const car = this._selectedCar;
+    const used = new Set<PlanItemKey>();
+    for (const r of this._maintenanceByCar[car?.id ?? -1] ?? []) {
+      for (const k of r.plan_items ?? []) used.add(k);
+    }
+    return used;
+  }
+
+  /** Short list by default: tracked in the Plan, used before on this car, or ticked now. */
+  private _isCompactChip(chip: PlanChip, used: Set<PlanItemKey>): boolean {
+    return chip.tracked || used.has(chip.key) || this.isPlanItemSelected(chip.key);
+  }
+
+  /** How many applicable items the compact list hides (drives the "Show all items" button). */
+  get hiddenPlanItemCount(): number {
+    const used = this._usedItemKeys();
+    return this.planChips.filter(c => !this._isCompactChip(c, used)).length;
+  }
+
+  openPlanSheet(): void {
+    this.planSearch = '';
+    this.planSheetOpen = true;
+  }
+
+  /**
+   * Checklist for the bottom sheet, grouped by service group (the same groups the history
+   * filter uses). Search looks through every item; without a query only the compact list shows
+   * until "Show all items" is pressed.
+   */
   get planChipGroups(): { labelKey: string; chips: PlanChip[] }[] {
-    const groups: { labelKey: string; keys: PlanItemKey[] }[] = [
-      { labelKey: 'maintenance.planItems.groupFluids', keys: ['ENGINE_OIL', 'GEARBOX_OIL', 'DIFFERENTIAL_OIL', 'BRAKE_FLUID', 'COOLANT', 'POWER_STEERING_FLUID'] },
-      { labelKey: 'maintenance.planItems.groupFilters', keys: ['AIR_FILTER', 'CABIN_FILTER', 'FUEL_FILTER'] },
-      { labelKey: 'maintenance.planItems.groupOther', keys: ['AC_SERVICE', 'TIRES', 'INSPECTION', 'TIMING_BELT'] },
-      { labelKey: 'maintenance.planItems.groupRepairs', keys: WORK_ITEM_KEYS },
-    ];
-    const chips = this.planChips;
-    return groups
-      .map(g => ({ labelKey: g.labelKey, chips: g.keys.map(k => chips.find(c => c.key === k)).filter((c): c is PlanChip => !!c) }))
+    const query = this.planSearch.trim().toLowerCase();
+    const used = this._usedItemKeys();
+    const chips = this.planChips.filter(c => {
+      if (query) return this._transloco.translate(c.labelKey).toLowerCase().includes(query);
+      return this.planShowAll || this._isCompactChip(c, used);
+    });
+    return SERVICE_GROUPS
+      .map(g => ({
+        labelKey: g.labelKey,
+        chips: chips.filter(c => PLAN_ITEM_TO_GROUP[c.key] === g.key),
+      }))
       .filter(g => g.chips.length);
+  }
+
+  /** "Counts under: Routine service, Brakes" — where the record will show up in the history filters. */
+  get selectedGroupsSummary(): string {
+    const items = this._applicablePlanItems(this.selectedPlanItems);
+    if (!items.length) return '';
+    const keys = new Set(items.map(k => PLAN_ITEM_TO_GROUP[k]));
+    return SERVICE_GROUPS.filter(g => keys.has(g.key))
+      .map(g => this._transloco.translate(g.labelKey))
+      .join(', ');
+  }
+
+  /** "Restarts in Plan: Engine oil, Air filter" — the ticked items that are tracked in the Plan. */
+  get restartedPlanSummary(): string {
+    const ticked = new Set(this.selectedPlanItems);
+    return this.planChips
+      .filter(c => c.tracked && ticked.has(c.key))
+      .map(c => this._transloco.translate(c.labelKey))
+      .join(', ');
+  }
+
+  /** Title suggested from the ticked items (plan items in catalog order, then custom jobs). */
+  private _autoTitle(): string {
+    const items = this._applicablePlanItems(this.selectedPlanItems);
+    const ticked = new Set(items);
+    return [
+      ...this.planChips.filter(c => ticked.has(c.key)).map(c => this._transloco.translate(c.labelKey)),
+      ...this.customItems,
+    ].join(', ');
+  }
+
+  /**
+   * Keeps the title in step with the ticked items until the user types their own:
+   * it only overwrites an empty title or one this method wrote itself.
+   */
+  private _syncAutoTitle(): void {
+    if (this.isFuelEntry) return;
+    const ctrl = this.form.get('description');
+    if (!ctrl) return;
+    const current = String(ctrl.value ?? '');
+    if (current.trim() && current !== this._lastAutoTitle) return;
+    const next = this._autoTitle();
+    this._lastAutoTitle = next;
+    ctrl.setValue(next);
   }
 
   isPlanItemSelected(key: PlanItemKey): boolean {
@@ -823,6 +909,7 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
       ? this.selectedPlanItems.filter(k => k !== key)
       : [...this.selectedPlanItems, key];
     this._autoSetType();
+    this._syncAutoTitle();
   }
 
   /** Selected items that still apply to the currently selected car. */
@@ -914,12 +1001,14 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
     this._pushCustom(this.customInput);
     this.customInput = '';
     this._autoSetType();
+    this._syncAutoTitle();
   }
 
   removeCustomItem(index: number): void {
     const [removed] = this.customItems.splice(index, 1);
     if (removed) this._scanCustom.delete(removed.toLowerCase());
     this._autoSetType();
+    this._syncAutoTitle();
   }
 
   private _pushCustom(raw: string, fromScan = false): void {
@@ -960,6 +1049,22 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
   get selectedCar(): CarDto | null {
     const id = Number(this.form?.get('car_id')?.value);
     return this.cars.find(c => c.id === id) ?? null;
+  }
+
+  /** MyBMW charging import is offered for plug-in capable cars, only while adding a charge. */
+  get canImportBmw(): boolean {
+    const ft = this.selectedCar?.fuel_type;
+    return !this.editRecord && this.energyMode === 'ELECTRIC' && (ft === 'ELECTRIC' || ft === 'PLUGIN_HYBRID');
+  }
+
+  bmwImportOpen = false;
+
+  onBmwImported(): void {
+    const carId = this.selectedCar?.id;
+    this.bmwImportOpen = false;
+    this._allowLeave = true;
+    if (carId != null) this._facade.refreshCarRecords(carId).pipe(take(1)).subscribe({ complete: () => this.submitted.emit(), error: () => this.submitted.emit() });
+    else this.submitted.emit();
   }
 
   get isElectricCar(): boolean {

@@ -77,6 +77,17 @@ and everything else is optional and collapsed:
   mileage blank just means the car's displayed mileage is the initial one, the
   same as before this pair existed. If you fill in both, current has to be at
   least the initial reading, or saving is blocked with an inline message.
+- **Battery capacity** (inside Additional info, only for electric and plug-in
+  hybrid cars) — the usable battery capacity in kWh, optional (1-300). It is
+  used later to show how much energy actually reached the battery and the
+  charging losses. A **Look up online** button (enabled once make and model are
+  set) searches for the likely capacity: with one clear match it shows a card
+  such as "BMW i3 60 Ah — 18.8 kWh usable (21.6 kWh gross), 2013-2016"; with
+  several matches (the year fits more than one battery version) it lists them
+  and asks you to pick the right one or type it yourself; with none it says to
+  enter it manually. Nothing is filled in until you tap **Use this value**.
+  Sources are shown as small links. If the lookup service is down, an error
+  message appears and you can still type the value.
 - **Documents & deadlines** (collapsed) — last oil service date and mileage.
 - **Photos** — up to 13, with one picked as the main photo.
 
@@ -866,6 +877,13 @@ days returns the earlier result instantly.
   `status: CarWishStatus` (`ACTIVE` / `DONE` / `DROPPED`) and `done_at`.
   `done_at` is derived server-side from the status, never sent by the client,
   so re-activating a wish clears it.
+
+### Battery capacity field and online lookup
+
+- Files: `component/cars-form/` (field `battery_capacity_kwh`, min 1 / max 300, shown only when `fuel_type` is `ELECTRIC` or `PLUGIN_HYBRID`; nulled in `normalizeOptionalDropdowns` otherwise; not counted in the Additional-info badge) and `service/battery-capacity-lookup.service.ts` (hand-written `HttpClient`).
+- Field added by hand to the auto-gen `CarDto`/`AddCarDto`/`UpdateCarDto` (`api-backend.yaml` is stale — don't regenerate).
+- Endpoint: `POST /car/battery-capacity/lookup` `{ make, model, year?, variant? }` -> `{ options: { label, usable_kwh, gross_kwh, years }[], confident, sources }`; 503 with `code: 'BATTERY_LOOKUP_UNAVAILABLE'` -> translated error toast (any other error -> generic toast).
+- Decisions: the stored value is the **usable** capacity; the lookup only suggests, the user always confirms via "Use this value" (never auto-filled); sources shown as domain names only. Clearing it on edit (or switching to a non-electric fuel type) sends `''` for `battery_capacity_kwh` in the multipart PUT, which the backend maps to null; `removeNullProperties` is bypassed for this field only. The lookup is an AI feature `battery_lookup` (admin AI usage). Strings under `cars.form.battery.*`.
 
 ### Favourite star
 `shared/component/favorite-star/` (`<app-favorite-star [car] [overlay]>`) is the single star toggle, used by the card (`car-list-item`, absolutely positioned top-right; the "shared with me" role badge moved to top-left to make room), the row variant (`car-row-item`, `slot="end"`) and `cars-details` (overlaid on the hero photo at `top: calc(12px + var(--ion-safe-area-top))` so it clears the status bar like the header toolbar; in business / no-photo it sits inline in `.vd-name-actions`). It reads/writes `NavigationPreferencesService` (`isFavorite` / `toggleFavorite`, optimistic) and hides itself when `SingleCarService.activeCars().length <= 1` or the car is SOLD. Colour token: `--hau-star` in `theme/hau-design-system.scss`. aria/title keys: `cars.favorite.add` / `cars.favorite.remove`. The hub sheet's `toggle-favorite` action is unchanged.

@@ -9,8 +9,8 @@
 
       <!-- ── Header ─────────────────────────────────────────────── -->
       <header class="mrd-header">
-        <div class="mrd-icon" [ngClass]="'ri-cat--' + rec.service_category.toLowerCase()">
-          <ion-icon [name]="getCategoryConfig(rec).icon"></ion-icon>
+        <div class="mrd-icon" [ngClass]="headerIconClass(rec)">
+          <ion-icon [name]="headerIcon(rec)"></ion-icon>
         </div>
         <div class="mrd-title-wrap">
           <h1 class="mrd-title">{{ rec.description }}</h1>
@@ -44,8 +44,17 @@
             </span>
           </div>
           <div class="mrd-summary-cost">
-            <strong>{{ rec.cost | number:'1.0-0' }}</strong>
-            <span>{{ rec.currency || 'RON' }}</span>
+            @if (rec.missing_fields?.includes('cost')) {
+              <strong>—</strong>
+              <span>{{ rec.currency || 'RON' }}</span>
+              <span class="mrd-est-badge mrd-est-badge--missing">{{ 'maintenance.imported.missing' | transloco }}</span>
+            } @else {
+              <strong>{{ rec.cost | number:'1.0-0' }}</strong>
+              <span>{{ rec.currency || 'RON' }}</span>
+              @if (rec.estimated_fields?.includes('cost')) {
+                <span class="mrd-est-badge">{{ 'maintenance.imported.estimated' | transloco }}</span>
+              }
+            }
           </div>
         </div>
         @if (rec.cost_ron != null && rec.currency && rec.currency.toUpperCase() !== 'RON') {
@@ -68,19 +77,46 @@
         }
       </section>
 
+      @if (workItems(rec); as items) {
+        @if (items.length) {
+          <section class="mrd-card">
+            <h2 class="mrd-section-title">{{ 'maintenance.detail.workDone' | transloco }}</h2>
+            <ul class="mrd-work-list">
+              @for (it of items; track it.key) {
+                <li class="mrd-work-item">
+                  <span class="mrd-work-icon" [ngClass]="it.cls"><ion-icon [name]="it.icon"></ion-icon></span>
+                  <span class="mrd-work-name">{{ it.label }}</span>
+                  @if (it.groupLabel) { <span class="mrd-work-group">{{ it.groupLabel | transloco }}</span> }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+
       @if (rec.service_type === 'ALIMENTARE') {
         <section class="mrd-card">
           <h2 class="mrd-section-title">{{ (rec.energy_kwh != null ? 'maintenance.detail.charge.title' : 'maintenance.detail.fuel.title') | transloco }}</h2>
           <div class="mrd-fuel-grid">
-            @if (rec.energy_kwh != null) {
+            @if (rec.energy_kwh != null || rec.missing_fields?.includes('energy_kwh')) {
               <div>
                 <div class="mrd-fuel-stat-label">{{ 'maintenance.form.fields.energyKwh' | transloco }}</div>
-                <div class="mrd-fuel-stat-value">{{ rec.energy_kwh | number:'1.1-2' }}<span class="mrd-fuel-stat-unit">kWh</span></div>
+                @if (rec.energy_kwh != null) {
+                  <div class="mrd-fuel-stat-value">{{ rec.energy_kwh | number:'1.1-2' }}<span class="mrd-fuel-stat-unit">kWh</span>
+                    @if (rec.estimated_fields?.includes('energy_kwh')) { <span class="mrd-est-badge">{{ 'maintenance.imported.estimated' | transloco }}</span> }
+                  </div>
+                } @else {
+                  <div class="mrd-fuel-stat-value">—<span class="mrd-fuel-stat-unit">kWh</span>
+                    <span class="mrd-est-badge mrd-est-badge--missing">{{ 'maintenance.imported.missing' | transloco }}</span>
+                  </div>
+                }
               </div>
-              <div>
-                <div class="mrd-fuel-stat-label">{{ 'maintenance.form.fields.pricePerKwh' | transloco }}</div>
-                <div class="mrd-fuel-stat-value">{{ (rec.cost / rec.energy_kwh) | number:'1.2-2' }}<span class="mrd-fuel-stat-unit">{{ 'maintenance.form.fields.pricePerKwhUnit' | transloco:{ currency: rec.currency || 'RON' } }}</span></div>
-              </div>
+              @if (rec.energy_kwh != null && rec.cost != null && !rec.missing_fields?.includes('cost')) {
+                <div>
+                  <div class="mrd-fuel-stat-label">{{ 'maintenance.form.fields.pricePerKwh' | transloco }}</div>
+                  <div class="mrd-fuel-stat-value">{{ (rec.cost / rec.energy_kwh) | number:'1.2-2' }}<span class="mrd-fuel-stat-unit">{{ 'maintenance.form.fields.pricePerKwhUnit' | transloco:{ currency: rec.currency || 'RON' } }}</span></div>
+                </div>
+              }
             } @else if (rec.fuel_liters != null) {
               <div>
                 <div class="mrd-fuel-stat-label">{{ 'maintenance.form.fields.fuelLiters' | transloco }}</div>
@@ -93,11 +129,25 @@
             }
           </div>
 
+          @if (rec.import_source === 'MYBMW') {
+            <p class="mrd-import-source">{{ 'maintenance.imported.fromMybmw' | transloco }}</p>
+          }
+
           @if (rec.is_company_expense) {
             <span class="mrd-badge-alimentare">
               <ion-icon name="checkmark-circle-outline"></ion-icon>
               {{ 'maintenance.detail.fuel.companyExpense' | transloco }}
             </span>
+          }
+
+          @if (rec.battery_energy_kwh != null) {
+            <p class="mrd-loss-line">
+              <ion-icon name="battery-charging-outline"></ion-icon>
+              {{ 'maintenance.detail.charge.intoBattery' | transloco: { kwh: (rec.battery_energy_kwh | number: '1.0-1') } }}
+              @if (rec.charging_loss_kwh != null) {
+                · {{ 'maintenance.detail.charge.losses' | transloco: { kwh: (rec.charging_loss_kwh | number: '1.0-1'), pct: (rec.charging_loss_pct ?? 0 | number: '1.0-0') } }}
+              }
+            </p>
           }
 
           @if (rec.consumption_kwh_100km != null) {
@@ -207,6 +257,8 @@
   @if (editing() && record) {
     <app-add-maintenance-panel
       [editRecord]="record"
+      [selectedCarId]="record.car_id"
+      [cars]="(cars$ | async) ?? []"
       [submitting]="(submitting$ | async) ?? false"
       (closed)="editing.set(false)"
       (submitted)="editing.set(false)">

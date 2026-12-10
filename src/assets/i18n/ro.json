@@ -1084,6 +1084,19 @@
       "deleteAlert": {
         "fallbackName": "acest vehicul"
       },
+      "battery": {
+        "label": "Capacitate baterie (utilizabilă, kWh)",
+        "hint": "Folosită pentru a arăta cât din energie a ajuns efectiv în baterie și pierderile la încărcare.",
+        "lookup": "Caută online",
+        "use": "Folosește valoarea",
+        "multiple": "Anul corespunde mai multor versiuni de baterie — alege-o pe cea corectă sau introdu capacitatea manual.",
+        "none": "Nu am găsit un rezultat clar — introdu capacitatea manual.",
+        "sources": "Surse:",
+        "option": "{{label}} — {{usable}} kWh utilizabili{{years}}",
+        "optionWithGross": "{{label}} — {{usable}} kWh utilizabili ({{gross}} kWh brut){{years}}",
+        "unavailable": "Căutarea bateriei nu este disponibilă acum. Introdu capacitatea manual.",
+        "failed": "Nu am putut căuta capacitatea bateriei. Încearcă din nou sau introdu-o manual."
+      },
       "mileageHint": {
         "title": "Kilometrajul inițial este recomandat.",
         "desc": "Îmbunătățește urmărirea mentenanței, notificările de service și acuratețea rapoartelor. Poți continua și fără el."
@@ -1500,8 +1513,11 @@
       },
       "charge": {
         "title": "Detalii încărcare",
-        "consumptionValue": "{{ value }} kWh/100km"
-      }
+        "consumptionValue": "{{ value }} kWh/100km",
+        "intoBattery": "În baterie: ~{{ kwh }} kWh",
+        "losses": "Pierderi la încărcare: ~{{ kwh }} kWh ({{ pct }}%)"
+      },
+      "workDone": "Ce s-a schimbat"
     },
     "toast": {
       "createSuccess": "Înregistrarea a fost adăugată cu succes!",
@@ -1553,7 +1569,10 @@
     },
     "sidebar": {
       "categories": "Categorii de service",
-      "tip": "Sfat: Menține întreținerea la zi pentru performanțe optime și o valoare de revânzare mai bună."
+      "tip": "Sfat: Menține întreținerea la zi pentru performanțe optime și o valoare de revânzare mai bună.",
+      "clearFilter": "Șterge ({{ count }})",
+      "selectGroup": "Selectează {{ group }}",
+      "multiHint": "Atinge pentru filtrare. Bifează, Ctrl+click sau apăsare lungă pentru mai multe."
     },
     "priority": {
       "expired": "Expirat",
@@ -1577,7 +1596,20 @@
       "lightService": "Lumini",
       "transmissionService": "Transmisie",
       "fuel": "Combustibil",
-      "other": "Altele"
+      "other": "General"
+    },
+    "groups": {
+      "routine": "Revizie periodică",
+      "engine": "Motor",
+      "transmission": "Transmisie",
+      "brakes": "Frâne",
+      "suspension": "Suspensie și direcție",
+      "cooling": "Răcire și climă",
+      "electrical": "Electrică",
+      "body": "Caroserie",
+      "inspection": "Inspecție",
+      "fuel": "Combustibil",
+      "general": "General"
     },
     "form": {
       "title": "Adaugă întreținere",
@@ -1758,13 +1790,94 @@
       "statusNoHistory": "Fără istoric",
       "add": "Adaugă element",
       "sheetTitle": "Ce s-a schimbat?",
-      "groupFluids": "Uleiuri și lichide",
-      "groupFilters": "Filtre",
-      "groupOther": "Altele",
       "groupRepairs": "Reparații",
       "customPlaceholder": "Altă lucrare…",
       "customAdd": "Adaugă",
-      "done": "Gata"
+      "done": "Gata",
+      "summaryGroups": "Se numără la: {{groups}}",
+      "summaryPlan": "Repornește în Plan: {{items}}",
+      "searchPlaceholder": "Caută…",
+      "showAll": "Arată toate itemele (încă {{count}})",
+      "noMatch": "Niciun item potrivit. Folosește „Altă lucrare…” mai jos."
+    },
+    "imported": {
+      "estimated": "estimat",
+      "missing": "lipsă",
+      "fromMybmw": "Importat din MyBMW"
+    },
+    "bmwImport": {
+      "entry": "Importă din MyBMW",
+      "title": "Import din MyBMW",
+      "defaultDescription": "Încărcare",
+      "intro": "Importă sesiunile de încărcare exportate din aplicația MyBMW (.xlsx) pentru {{ car }}.",
+      "pickFile": "Alege fișierul .xlsx",
+      "pickHint": "Fișierul este citit doar pentru a-ți arăta o previzualizare. Nu se salvează nimic până nu confirmi.",
+      "reading": "Se citește fișierul…",
+      "share": {
+        "invalidFile": "Acest fișier nu este un export de încărcare MyBMW (.xlsx).",
+      "fileTitle": "Istoric de încărcare primit",
+      "sessions": "{{ count }} sesiuni de încărcare",
+      "carLabel": "Mașină",
+      "carPlaceholder": "Alege mașina",
+      "vinHint": "VIN …{{ suffix }}",
+      "continue": "Continuă",
+      "noCarTitle": "Nicio mașină electrică sau hibrid plug-in",
+      "noCarBody": "Nu există nicio mașină electrică sau hibrid plug-in în acest cont în care să se poată importa istoricul de încărcare.",
+      "noCarBusinessHint": "Dacă mașina ta este în contul personal, treci din contul de firmă în cel personal și partajează din nou fișierul."
+      },
+      "vin": {
+        "title": "Fișierul pare să fie de la altă mașină",
+        "body": "VIN-ul din fișier se termină în „{{ fileVin }}\", al acestei mașini în „{{ carVin }}\".",
+        "importAnyway": "Importă oricum"
+      },
+      "preview": {
+        "summary": "{{ selected }} din {{ total }} selectate",
+        "selectAll": "Selectează tot",
+        "selectNone": "Deselectează tot",
+        "selectRow": "Selectează această încărcare",
+        "skipped": "{{ count }} rânduri din fișier au fost ignorate.",
+        "alreadyImported": "Deja importată",
+        "missingKwh": "kWh lipsă în fișier",
+        "missingCost": "Cost lipsă în fișier",
+        "missingBoth": "kWh și cost lipsă în fișier",
+        "import": "Importă {{ count }} încărcări",
+        "companyExpense": "Toate încărcările sunt cheltuieli de firmă",
+        "ignoredNoEnergy": "{{ count }} încărcări fără energie au fost ignorate",
+        "rowLoss": "Pierderi ~{{ kwh }} kWh ({{ pct }}%)",
+        "lossSummary": "Pierderi totale ~{{ kwh }} kWh (medie {{ pct }}%)",
+        "lossNoCapacity": "Setează capacitatea bateriei pe mașină ca să vezi pierderile la încărcare."
+      },
+      "estimate": {
+        "title": "Unele valori lipsesc",
+        "body": "{{ count }} încărcări selectate nu au kWh și/sau cost în fișier. Ce facem?",
+        "optEstimate": "Estimează valorile lipsă",
+        "total": "Total: ≈ {{ kwh }} kWh, ≈ {{ cost }}",
+        "optLeave": "Las câmpurile goale",
+        "leaveHint": "Se importă doar ce există în fișier; valorile lipsă apar ca „—\".",
+        "capacityHint": "Capacitatea bateriei acestei mașini nu este cunoscută. Introdu-o pentru a obține estimări.",
+        "capacity": "Capacitatea bateriei",
+        "recalculate": "Calculează estimările",
+        "howToFile": "≈ {{ capacity }} kWh din priză pentru o încărcare completă (dedus din acest fișier). kWh = variația nivelului bateriei × această valoare, cost = kWh × tarif. Valorile estimate sunt marcate ca atare în Istoric.",
+        "howToCar": "≈ {{ capacity }} kWh pentru o încărcare completă (capacitatea bateriei setată pe mașină). kWh = variația nivelului bateriei × această valoare, cost = kWh × tarif. Valorile estimate sunt marcate ca atare în Istoric."
+      },
+      "toast": {
+        "done": "{{ created }} încărcări importate ({{ skipped }} existau deja)"
+      },
+      "errors": {
+        "generic": "Importul a eșuat. Încearcă din nou.",
+        "BMW_IMPORT_INVALID_FILE": "Fișierul nu pare un export de încărcări MyBMW.",
+        "BMW_IMPORT_NO_ROWS": "Nu s-au găsit sesiuni de încărcare în fișier.",
+        "BMW_IMPORT_FILE_TOO_LARGE": "Fișierul este prea mare."
+      },
+      "notes": {
+        "soc": "Nivel baterie: {{ start }}% → {{ end }}%",
+        "duration": "Durată: {{ value }}",
+        "hm": "{{ h }} h {{ m }} min",
+        "m": "{{ m }} min",
+        "tariff": "Tarif: {{ value }} {{ currency }}/kWh",
+        "address": "Locul încărcării: {{ value }}",
+        "unplugged": "Deconectat: {{ value }}"
+      }
     }
   },
   "settings": {
@@ -2347,7 +2460,8 @@
         "maintenance_invoice_extract": "Scanare facturi mentenanță",
         "journal_correct": "Jurnal: corectare text",
         "journal_layout": "Jurnal: aranjare poze",
-        "journal_generate": "Jurnal: generare postări"
+        "journal_generate": "Jurnal: generare postări",
+        "battery_lookup": "Căutare capacitate baterie"
       },
       "reasons": {
         "burst": "prea multe cereri",

@@ -854,3 +854,55 @@ app-form-field { margin-bottom: 16px; }
     background: rgba(239, 68, 68, 0.06);
   }
 }
+
+// Battery capacity (EV / PHEV): field + online lookup suggestions
+.battery-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+
+  app-form-field {
+    align-self: stretch;
+  }
+}
+
+.battery-suggestions {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.battery-note,
+.battery-sources {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--hau-text-muted);
+
+  a {
+    color: var(--hau-primary);
+  }
+}
+
+.battery-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--hau-border, rgba(255, 255, 255, 0.12));
+  border-radius: 10px;
+  font-size: 0.85rem;
+
+  &__text {
+    min-width: 0;
+  }
+
+  ion-button {
+    flex-shrink: 0;
+    margin: 0;
+  }
+}

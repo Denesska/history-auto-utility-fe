@@ -19,10 +19,8 @@ import { MaintenanceRecordDto } from '@hau/autogenapi/models';
 import { MaintenanceFacade } from '@hau/features/maintenance/state/maintenance.facade';
 import { CARS_ROUTES } from '@hau/features/cars';
 import { formatDate, formatMileage } from '@hau/shared/utils/formatting.util';
-import {
-  CATEGORY_CONFIG,
-  ServiceCategoryConfig,
-} from '@hau/shared/config/maintenance-category.config';
+import { PLAN_ITEM_TO_GROUP, primaryGroupOfRecord, serviceGroupConfig } from '@hau/shared/config/service-group.config';
+import { PLAN_ITEM_CONFIG } from '@hau/shared/config/plan-item.catalog';
 import { serviceTypeConfig } from '@hau/features/maintenance/service-type.config';
 import { ContextFile, UploadService } from '@hau/core/upload/upload.service';
 import { HeaderActionsService } from '@hau/core/header-actions.service';
@@ -67,6 +65,11 @@ import {
   receiptOutline,
   downloadOutline,
   imageOutline,
+  repeatOutline,
+  cogOutline,
+  swapVerticalOutline,
+  thermometerOutline,
+  carSportOutline,
 } from 'ionicons/icons';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { combineLatest, EMPTY, switchMap, take } from 'rxjs';
@@ -105,6 +108,7 @@ export class MaintenanceRecordDetailComponent
   editing = signal(false);
 
   readonly submitting$ = this._facade.submitting$;
+  readonly cars$ = this._facade.cars$;
 
   attachments: ContextFile[] = [];
   attachmentUrls: Record<number, string> = {};
@@ -160,6 +164,11 @@ export class MaintenanceRecordDetailComponent
       receiptOutline,
       downloadOutline,
       imageOutline,
+      repeatOutline,
+      cogOutline,
+      swapVerticalOutline,
+      thermometerOutline,
+      carSportOutline,
     });
     // Custom icon (Ionicons has no gas-pump glyph) — see fuel-pump.icon.ts.
     addIcons({ [FUEL_PUMP_ICON_NAME]: FUEL_PUMP_ICON_SRC });
@@ -320,16 +329,39 @@ export class MaintenanceRecordDetailComponent
       });
   }
 
-  getCategoryConfig(rec: MaintenanceRecordDto): ServiceCategoryConfig {
-    const config =
-      CATEGORY_CONFIG.find(c => c.value === rec.service_category) ??
-      CATEGORY_CONFIG[CATEGORY_CONFIG.length - 1];
-    // A charging session (energy_kwh set) reads better with a plug/bolt icon than the
-    // generic fuel-pump one COMBUSTIBIL otherwise shows — same category, different glyph.
-    if (rec.service_category === 'COMBUSTIBIL' && rec.energy_kwh != null) {
-      return { ...config, icon: 'flash-outline' };
-    }
-    return config;
+  /** Header icon: the record's primary service group (a charging session gets a bolt instead of the fuel pump). */
+  headerIcon(rec: MaintenanceRecordDto): string {
+    if (rec.service_category === 'COMBUSTIBIL' && rec.energy_kwh != null) return 'flash-outline';
+    return primaryGroupOfRecord(rec).icon;
+  }
+
+  /** What was changed: one entry per ticked plan item (with its service group) plus the custom jobs. */
+  workItems(rec: MaintenanceRecordDto): { key: string; label: string; icon: string; cls: string; groupLabel: string | null }[] {
+    if (rec.service_type === 'ALIMENTARE') return [];
+    const planned = (rec.plan_items ?? []).map(k => {
+      const cfg = PLAN_ITEM_CONFIG[k];
+      const grp = serviceGroupConfig(PLAN_ITEM_TO_GROUP[k] ?? 'GENERAL');
+      return {
+        key: k,
+        label: cfg ? this._transloco.translate(cfg.labelKey) : k,
+        icon: grp.icon,
+        cls: 'ri-grp--' + grp.key.toLowerCase(),
+        groupLabel: grp.labelKey as string | null,
+      };
+    });
+    const general = serviceGroupConfig('GENERAL');
+    const custom = (rec.custom_items ?? []).map(c => ({
+      key: 'custom:' + c,
+      label: c,
+      icon: general.icon,
+      cls: 'ri-grp--general',
+      groupLabel: null as string | null,
+    }));
+    return [...planned, ...custom];
+  }
+
+  headerIconClass(rec: MaintenanceRecordDto): string {
+    return 'ri-grp--' + primaryGroupOfRecord(rec).key.toLowerCase();
   }
 
   async confirmDelete(): Promise<void> {
