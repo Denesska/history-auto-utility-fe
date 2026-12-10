@@ -4,6 +4,7 @@
 
 export const environment = {
   production: false,
+  envName: 'dev' as 'dev' | 'test' | 'prod',
   apiUrl: 'https://api.denhau.ro/api',
   imageBaseUrl: 'https://api.denhau.ro',
   firebase: {

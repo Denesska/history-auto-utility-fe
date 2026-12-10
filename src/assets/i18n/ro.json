@@ -1880,6 +1880,23 @@
       }
     }
   },
+  "buildInfo": {
+    "title": "Despre aplicație",
+    "env": {
+      "dev": "DEV",
+      "test": "TEST",
+      "prod": "PROD"
+    },
+    "labels": {
+      "version": "Versiune",
+      "build": "Build",
+      "since": "Față de release",
+      "built": "Compilat la",
+      "status": "Stare"
+    },
+    "modified": "modificat",
+    "commitsAfter": "{{ count }} commit-uri după {{ version }}"
+  },
   "settings": {
     "title": "Setări",
     "saveError": "Modificarea nu s-a putut salva. Încearcă din nou.",

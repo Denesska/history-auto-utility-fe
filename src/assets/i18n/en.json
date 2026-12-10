@@ -1880,6 +1880,23 @@
       "discard": "Discard"
     }
   },
+  "buildInfo": {
+    "title": "About the app",
+    "env": {
+      "dev": "DEV",
+      "test": "TEST",
+      "prod": "PROD"
+    },
+    "labels": {
+      "version": "Version",
+      "build": "Build",
+      "since": "Since release",
+      "built": "Built on",
+      "status": "Status"
+    },
+    "modified": "modified",
+    "commitsAfter": "{{ count }} commits after {{ version }}"
+  },
   "settings": {
     "title": "Settings",
     "saveError": "Couldn't save that change. Try again.",

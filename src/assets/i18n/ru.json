@@ -1880,6 +1880,23 @@
       "discard": "Отменить"
     }
   },
+  "buildInfo": {
+    "title": "О приложении",
+    "env": {
+      "dev": "DEV",
+      "test": "TEST",
+      "prod": "PROD"
+    },
+    "labels": {
+      "version": "Версия",
+      "build": "Сборка",
+      "since": "После релиза",
+      "built": "Собрано",
+      "status": "Статус"
+    },
+    "modified": "изменено",
+    "commitsAfter": "{{ count }} коммитов после {{ version }}"
+  },
   "settings": {
     "title": "Настройки",
     "saveError": "Не удалось сохранить изменение. Попробуйте ещё раз.",

@@ -1,3 +1,4 @@
+import { BuildInfoComponent } from '@hau/shared/component/build-info/build-info.component';
 import { LocalDatePipe } from '@hau/shared/pipes/local-date.pipe';
 import {
   Component,
@@ -84,6 +85,7 @@ import { AccountApiService } from './account-api.service';
     AccountDetailsComponent,
     DropdownComponent,
     BottomBarEditorPanelComponent,
+    BuildInfoComponent,
   ],
 })
 export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {

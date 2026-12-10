@@ -9,6 +9,7 @@ import relayConfig from './relay.json';
 
 export const environment = {
   production: false,
+  envName: 'dev' as 'dev' | 'test' | 'prod',
   apiUrl: 'https://dev.denhau.ro/api',
   imageBaseUrl: 'https://dev.denhau.ro',
   firebase: firebaseConfig,

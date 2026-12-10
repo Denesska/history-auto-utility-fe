@@ -260,26 +260,7 @@
         </div>
 
         <div class="profile-meta-row">
-          <div class="sidebar-version">
-            <span>v{{ versionService.clientVersion }}</span>
-            @switch (versionService.status()) {
-              @case ('up-to-date') {
-                <span class="version-sep">•</span>
-                <span>{{ 'sidebar.version.upToDate' | transloco }}</span>
-                <ion-icon
-                  [src]="icons.checkCircle"
-                  class="version-check"
-                ></ion-icon>
-              }
-              @case ('outdated') {
-                <span class="version-sep">•</span>
-                <span class="version-update">{{
-                  'sidebar.version.updateAvailable' | transloco
-                }}</span>
-              }
-              @default {}
-            }
-          </div>
+          <app-build-info variant="sidebar"></app-build-info>
         </div>
       </div>
     </div>

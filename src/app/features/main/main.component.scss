@@ -693,31 +693,6 @@
   padding: 4px 8px 0;
 }
 
-.sidebar-version {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.68rem;
-  font-weight: 500;
-  color: var(--sb-text-dim);
-  user-select: none;
-}
-
-.version-sep {
-  opacity: 0.45;
-}
-
-.version-check {
-  font-size: 0.85rem;
-  color: var(--sb-success);
-  margin-left: 1px;
-}
-
-.version-update {
-  color: var(--sb-accent);
-  font-weight: 600;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Header — floats over every route's content, with a page's own title (via
 // HeaderActionsService) in the same spot everywhere, and any page action

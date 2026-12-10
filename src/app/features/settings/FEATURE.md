@@ -89,6 +89,10 @@ area on desktop) lets a user control their personal app preferences and their se
 
 Every choice is saved immediately (no separate "Save" step) and applies right away.
 
+### Version and build info
+
+The very bottom of Settings has an "About the app" card showing which build is running, so it is visible on phones too (the sidebar that also shows it is hidden on small screens). Rows: Version, Built on (date, in the app language) and Status ("Up to date" / "Update available"). On any non-release build (dev, test, or a production build that is not exactly a tagged release) the card also shows an environment badge (DEV / TEST), the Build number and commit (with "modified" if built from uncommitted changes), how many commits there are since the last release, and the build time.
+
 ## Implementation
 
 **Public API: `index.ts`** exists as the feature boundary but exports nothing yet — no other feature consumes `settings/` today (the shell lazy-loads its routes by relative path); `settings/` itself is a heavy consumer of other features (admin, auth, cars, main, notifications).
@@ -328,3 +332,7 @@ Template-only presentation (`.st-days` in `settings.component.html/.scss`): a ha
 (`--st-border`, `--st-accent`, `--st-accent-soft`, `--hau-radius-pill`). Label and unit wrap onto their own lines on
 narrow screens; the chips never wrap. i18n keys `settings.reminders.{remind,dayShort,unit,tipDayOf,tipOne,tipMany}`.
 Model/save logic (`toggleReminderDay`, `reminderDays`) unchanged.
+
+### Version / build info
+
+`<app-build-info variant="block">` at the end of `.st-inner` (shared component `shared/component/build-info/`, see its `FEATURE.md`). Data comes from `VersionService.buildInfo`, generated at build time into `src/environments/build-info.ts` by `scripts/generate-build-info.mjs` (`buildNumber` = git commit count, `commitsSinceRelease` = commits after the latest `vX.Y.Z` tag). It is in-flow content inside the page padding, so no extra safe-area handling is needed.

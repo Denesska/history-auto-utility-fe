@@ -60,6 +60,7 @@ import { CARS_ROUTES, CarListFacade } from '@hau/features/cars';
 import { BLOG_ROUTES } from '@hau/features/blog';
 import { HAU_ROUTES } from '@hau/app.routes.const';
 import { VersionService } from '@hau/core/version.service';
+import { BuildInfoComponent } from '@hau/shared/component/build-info/build-info.component';
 import {
   CarAccessUserDto,
   CarDto,
@@ -125,6 +126,7 @@ const ICON_BASE = 'assets/icons';
     NgTemplateOutlet,
     NotificationsPanelComponent,
     ContextBadgeComponent,
+    BuildInfoComponent,
   ],
 })
 export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck {
