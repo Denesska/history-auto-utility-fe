@@ -84,7 +84,6 @@ import {
   thermometerOutline,
   carSportOutline,
   chevronDownOutline,
-  chevronForwardOutline,
   checkmarkOutline,
 } from 'ionicons/icons';
 import { combineLatest, map } from 'rxjs';
@@ -184,7 +183,6 @@ export class MaintenanceComponent
       add,
       addOutline,
       chevronDownOutline,
-      chevronForwardOutline,
       checkmarkOutline,
       waterOutline,
       shieldCheckmarkOutline,
@@ -560,40 +558,6 @@ export class MaintenanceComponent
       : labels.join(', ');
   }
 
-  /** Drops every active filter (groups + work type). */
-  clearFilters(): void {
-    this.clearGroups();
-    this.serviceTypeFilter.set(null);
-  }
-
-  hasActiveFilters(allRecords: MaintenanceRecordDto[]): boolean {
-    return this.activeGroups(allRecords).size > 0 || this.serviceTypeFilter() !== null;
-  }
-
-  /** Summary tiles are shortcuts: each one jumps to where its number comes from. */
-  onStatTile(kind: 'oil' | 'total' | 'next' | 'car', stats: { lastOilRecord: MaintenanceRecordDto | null }, carId?: number): void {
-    switch (kind) {
-      case 'oil':
-        if (stats.lastOilRecord) this.navigateToRecordDetail(stats.lastOilRecord);
-        break;
-      case 'next':
-        this.setTab('upcoming');
-        this.scrollToList();
-        break;
-      case 'total':
-        this.setTab('all');
-        this.scrollToList();
-        break;
-      case 'car':
-        if (carId != null) void this._navCtrl.navigateForward(`${CARS_ROUTES.details.fullPath}/${carId}`);
-        break;
-    }
-  }
-
-  scrollToList(): void {
-    setTimeout(() => document.getElementById('mn-records-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  }
-
   navigateToRecordDetail(rec: MaintenanceRecordDto): void {
     void this._navCtrl.navigateForward(
       `${CARS_ROUTES.details.fullPath}/${rec.car_id}/${CARS_ROUTES.istoric.path}/${rec.id}`,
@@ -633,7 +597,6 @@ export class MaintenanceComponent
       );
 
     return {
-      lastOilRecord: oilRecords[0] ?? null,
       lastOilDate: oilRecords[0]?.service_date ?? null,
       lastOilMileage: oilRecords[0]?.mileage ?? null,
       totalRecords: records.length,

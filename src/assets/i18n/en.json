@@ -890,10 +890,6 @@
       "upcoming": "Upcoming",
       "history": "History"
     },
-    "filter": {
-      "results": "{{ count }} results",
-      "clearAll": "Clear filters"
-    },
     "yearGroup": {
       "summary": "{{ count }} records · {{ total }} RON"
     },
