@@ -867,7 +867,8 @@
         "consumptionValue": "{{ value }} kWh/100km",
         "intoBattery": "Into the battery: ~{{ kwh }} kWh",
         "losses": "Charging losses: ~{{ kwh }} kWh ({{ pct }}%)"
-      }
+      },
+      "workDone": "What was changed"
     },
     "toast": {
       "createSuccess": "Record added successfully!",

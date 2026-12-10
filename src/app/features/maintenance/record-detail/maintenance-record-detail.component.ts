@@ -19,7 +19,8 @@ import { MaintenanceRecordDto } from '@hau/autogenapi/models';
 import { MaintenanceFacade } from '@hau/features/maintenance/state/maintenance.facade';
 import { CARS_ROUTES } from '@hau/features/cars';
 import { formatDate, formatMileage } from '@hau/shared/utils/formatting.util';
-import { primaryGroupOfRecord } from '@hau/shared/config/service-group.config';
+import { PLAN_ITEM_TO_GROUP, primaryGroupOfRecord, serviceGroupConfig } from '@hau/shared/config/service-group.config';
+import { PLAN_ITEM_CONFIG } from '@hau/shared/config/plan-item.catalog';
 import { serviceTypeConfig } from '@hau/features/maintenance/service-type.config';
 import { ContextFile, UploadService } from '@hau/core/upload/upload.service';
 import { HeaderActionsService } from '@hau/core/header-actions.service';
@@ -107,6 +108,7 @@ export class MaintenanceRecordDetailComponent
   editing = signal(false);
 
   readonly submitting$ = this._facade.submitting$;
+  readonly cars$ = this._facade.cars$;
 
   attachments: ContextFile[] = [];
   attachmentUrls: Record<number, string> = {};
@@ -331,6 +333,31 @@ export class MaintenanceRecordDetailComponent
   headerIcon(rec: MaintenanceRecordDto): string {
     if (rec.service_category === 'COMBUSTIBIL' && rec.energy_kwh != null) return 'flash-outline';
     return primaryGroupOfRecord(rec).icon;
+  }
+
+  /** What was changed: one entry per ticked plan item (with its service group) plus the custom jobs. */
+  workItems(rec: MaintenanceRecordDto): { key: string; label: string; icon: string; cls: string; groupLabel: string | null }[] {
+    if (rec.service_type === 'ALIMENTARE') return [];
+    const planned = (rec.plan_items ?? []).map(k => {
+      const cfg = PLAN_ITEM_CONFIG[k];
+      const grp = serviceGroupConfig(PLAN_ITEM_TO_GROUP[k] ?? 'GENERAL');
+      return {
+        key: k,
+        label: cfg ? this._transloco.translate(cfg.labelKey) : k,
+        icon: grp.icon,
+        cls: 'ri-grp--' + grp.key.toLowerCase(),
+        groupLabel: grp.labelKey as string | null,
+      };
+    });
+    const general = serviceGroupConfig('GENERAL');
+    const custom = (rec.custom_items ?? []).map(c => ({
+      key: 'custom:' + c,
+      label: c,
+      icon: general.icon,
+      cls: 'ri-grp--general',
+      groupLabel: null as string | null,
+    }));
+    return [...planned, ...custom];
   }
 
   headerIconClass(rec: MaintenanceRecordDto): string {

@@ -240,7 +240,9 @@ when the next service of each kind is due.
 
 ### Viewing a single record
 
-Opening a record from the history list shows all of its details, with the
+Opening a record from the history list shows all of its details, including a
+"What was changed" card listing every ticked job (and custom job) with its service
+group, with the
 cost shown in whatever currency it was entered in (e.g. "50 EUR") and, for a
 non-RON cost, the RON equivalent and the rate used underneath (e.g.
 "≈ 267.51 RON · BNR rate: 1 EUR = 5.3501 RON (7 Oct 2026)"), the same way a
@@ -1008,3 +1010,5 @@ The per-item interval editor in `car-maintenance-settings-panel` uses `<app-form
   but `cost_ron` stays null. Harmless (every cost-summing site falls back to
   `cost` when `cost_ron` is null, and the cost itself is always 0 here), but
   worth knowing if that creation path is ever changed to carry a real cost.
+
+- **Record detail → edit (fixed 2026-12-10):** the detail page opens `add-maintenance-panel` for editing and must pass `[cars]` and `[selectedCarId]` (from `MaintenanceFacade.cars$` / `record.car_id`); without them the panel can't resolve the car and silently hides the whole "What was changed?" block. The detail's "What was changed" card is `workItems(rec)` in `maintenance-record-detail.component.ts` (group icon per item).

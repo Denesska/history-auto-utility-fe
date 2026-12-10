@@ -867,7 +867,8 @@
         "consumptionValue": "{{ value }} кВт·ч/100 км",
         "intoBattery": "В батарею: ~{{ kwh }} кВт·ч",
         "losses": "Потери при зарядке: ~{{ kwh }} кВт·ч ({{ pct }}%)"
-      }
+      },
+      "workDone": "Что было сделано"
     },
     "toast": {
       "createSuccess": "Запись успешно добавлена!",

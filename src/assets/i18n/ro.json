@@ -1516,7 +1516,8 @@
         "consumptionValue": "{{ value }} kWh/100km",
         "intoBattery": "În baterie: ~{{ kwh }} kWh",
         "losses": "Pierderi la încărcare: ~{{ kwh }} kWh ({{ pct }}%)"
-      }
+      },
+      "workDone": "Ce s-a schimbat"
     },
     "toast": {
       "createSuccess": "Înregistrarea a fost adăugată cu succes!",

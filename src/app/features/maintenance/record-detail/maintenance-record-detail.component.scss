@@ -372,3 +372,12 @@
   font-size: 0.8rem; color: var(--hau-text-muted);
   ion-icon { font-size: 1rem; color: var(--hau-primary); }
 }
+
+.mrd-work-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.mrd-work-item { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mrd-work-icon {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 32px; height: 32px; border-radius: 50%; font-size: 1rem;
+}
+.mrd-work-name { flex: 1; min-width: 0; font-weight: 600; color: var(--hau-text); overflow-wrap: anywhere; }
+.mrd-work-group { flex-shrink: 0; font-size: 0.75rem; color: var(--hau-text-muted, var(--hau-text-secondary, inherit)); opacity: .75; }

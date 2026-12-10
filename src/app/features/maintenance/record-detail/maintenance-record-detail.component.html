@@ -77,6 +77,23 @@
         }
       </section>
 
+      @if (workItems(rec); as items) {
+        @if (items.length) {
+          <section class="mrd-card">
+            <h2 class="mrd-section-title">{{ 'maintenance.detail.workDone' | transloco }}</h2>
+            <ul class="mrd-work-list">
+              @for (it of items; track it.key) {
+                <li class="mrd-work-item">
+                  <span class="mrd-work-icon" [ngClass]="it.cls"><ion-icon [name]="it.icon"></ion-icon></span>
+                  <span class="mrd-work-name">{{ it.label }}</span>
+                  @if (it.groupLabel) { <span class="mrd-work-group">{{ it.groupLabel | transloco }}</span> }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+
       @if (rec.service_type === 'ALIMENTARE') {
         <section class="mrd-card">
           <h2 class="mrd-section-title">{{ (rec.energy_kwh != null ? 'maintenance.detail.charge.title' : 'maintenance.detail.fuel.title') | transloco }}</h2>
@@ -240,6 +257,8 @@
   @if (editing() && record) {
     <app-add-maintenance-panel
       [editRecord]="record"
+      [selectedCarId]="record.car_id"
+      [cars]="(cars$ | async) ?? []"
       [submitting]="(submitting$ | async) ?? false"
       (closed)="editing.set(false)"
       (submitted)="editing.set(false)">
