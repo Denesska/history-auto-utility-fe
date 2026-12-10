@@ -57,7 +57,7 @@
         <!-- STATS CARDS -->
         @if (stats$ | async; as stats) {
           <div class="mn-stats-grid">
-            <div class="stat-card">
+            <button type="button" class="stat-card stat-card--tap" [disabled]="!stats.lastOilRecord" (click)="onStatTile('oil', stats)">
               <div class="stat-card__icon stat-card__icon--blue">
                 <ion-icon name="water-outline"></ion-icon>
               </div>
@@ -72,10 +72,11 @@
                   <span class="stat-card__value stat-card__value--empty">—</span>
                 }
               </div>
-            </div>
+              <ion-icon name="chevron-forward-outline" class="stat-card__go" aria-hidden="true"></ion-icon>
+            </button>
 
             @if (!viewAll) {
-            <div class="stat-card">
+            <button type="button" class="stat-card stat-card--tap" (click)="onStatTile('car', stats, car.id)">
               <div class="stat-card__icon stat-card__icon--green">
                 <ion-icon name="speedometer-outline"></ion-icon>
               </div>
@@ -83,10 +84,11 @@
                 <span class="stat-card__label">{{ 'car.fields.initialMileage' | transloco }}</span>
                 <span class="stat-card__value">{{ formatMileage(car.current_mileage) }}</span>
               </div>
-            </div>
+              <ion-icon name="chevron-forward-outline" class="stat-card__go" aria-hidden="true"></ion-icon>
+            </button>
             }
 
-            <div class="stat-card">
+            <button type="button" class="stat-card stat-card--tap" (click)="onStatTile('total', stats)">
               <div class="stat-card__icon stat-card__icon--purple">
                 <ion-icon name="list-outline"></ion-icon>
               </div>
@@ -95,9 +97,10 @@
                 <span class="stat-card__value">{{ stats.totalRecords }}</span>
                 <span class="stat-card__sub">{{ 'maintenance.stats.entries' | transloco }}</span>
               </div>
-            </div>
+              <ion-icon name="chevron-forward-outline" class="stat-card__go" aria-hidden="true"></ion-icon>
+            </button>
 
-            <div class="stat-card">
+            <button type="button" class="stat-card stat-card--tap" (click)="onStatTile('next', stats)">
               <div class="stat-card__icon stat-card__icon--orange">
                 <ion-icon name="time-outline"></ion-icon>
               </div>
@@ -110,7 +113,8 @@
                   <span class="stat-card__value stat-card__value--empty">—</span>
                 }
               </div>
-            </div>
+              <ion-icon name="chevron-forward-outline" class="stat-card__go" aria-hidden="true"></ion-icon>
+            </button>
           </div>
         }
 
@@ -152,6 +156,30 @@
               <p class="mn-empty__sub">{{ 'maintenance.empty.noRecordsDesc' | transloco:{ name: viewAll ? ('maintenance.allCars' | transloco) : car.make + ' ' + car.model } }}</p>
             </div>
           } @else {
+            <!-- Phone/tablet: filters live in a sticky bar above the list so they never move while the list changes. -->
+            @let barGroups = availableGroups(allRecords);
+            @let barSel = activeGroups(allRecords);
+            @if (barGroups.length > 1) {
+              <div class="mn-filterbar" role="group" [attr.aria-label]="'maintenance.sidebar.categories' | transloco">
+                <div class="mn-filterbar__chips">
+                  @for (grp of barGroups; track grp.key) {
+                    <button type="button" class="mn-fchip" [class.mn-fchip--on]="barSel.has(grp.key)"
+                      [attr.aria-pressed]="barSel.has(grp.key)" (click)="toggleGroupMulti(grp.key)">
+                      <span class="mn-fchip__icon" [ngClass]="'ri-grp--' + grp.key.toLowerCase()"><ion-icon [name]="grp.icon"></ion-icon></span>
+                      <span class="mn-fchip__label">{{ grp.labelKey | transloco }}</span>
+                      <span class="mn-fchip__count">{{ grp.count }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+            @if (hasActiveFilters(allRecords)) {
+              <div class="mn-filter-summary" aria-live="polite">
+                <span>{{ 'maintenance.filter.results' | transloco:{ count: getFiltered(allRecords).length } }}</span>
+                <button type="button" class="mn-cat-clear" (click)="clearFilters()">{{ 'maintenance.filter.clearAll' | transloco }}</button>
+              </div>
+            }
+
             <div class="mn-content-grid">
 
               <!-- MAIN COL -->
@@ -178,7 +206,7 @@
                 }
 
                 <!-- Records list -->
-                <div class="mn-records-section">
+                <div class="mn-records-section" id="mn-records-list">
                   <div class="mn-card__header">
                     <h2 class="mn-card__title">
                       @if (activeTab() === 'upcoming') { {{ 'maintenance.recordsCard.upcoming' | transloco }} }

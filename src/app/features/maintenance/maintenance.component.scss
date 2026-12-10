@@ -61,11 +61,27 @@ ion-fab.mn-fab {
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
 
-  @media (max-width: 420px) { grid-template-columns: 1fr; }
+  // Phones: one swipeable strip (~70px) instead of a 2x2 grid that eats half the screen.
+  @media (max-width: 767.98px) {
+    display: flex;
+    overflow-x: auto;
+    gap: 8px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    margin-inline: -4px;
+    padding: 2px 4px;
+    &::-webkit-scrollbar { display: none; }
+    .stat-card { flex: 0 0 auto; width: auto; min-width: 178px; max-width: 230px; padding: 10px 12px; scroll-snap-align: start; }
+    .stat-card__icon { width: 32px; height: 32px; font-size: 1rem; }
+  }
   @media (min-width: 768px) { grid-template-columns: repeat(4, 1fr); gap: 16px; }
 }
 
 .stat-card {
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  width: 100%;
   background: var(--mn-card);
   border: 1px solid var(--mn-border);
   border-radius: var(--mn-r-lg);
@@ -75,6 +91,16 @@ ion-fab.mn-fab {
   gap: 12px;
   box-shadow: var(--mn-shadow);
 }
+.stat-card--tap {
+  cursor: pointer;
+  transition: border-color var(--hau-transition-fast), transform var(--hau-transition-fast);
+  &:hover:not(:disabled) { border-color: var(--mn-accent); }
+  &:active:not(:disabled) { transform: scale(.985); }
+  &:disabled { cursor: default; }
+  &:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: 2px; }
+}
+.stat-card__go { align-self: center; flex-shrink: 0; color: var(--mn-dim); font-size: 1rem; }
+.stat-card--tap:disabled .stat-card__go { display: none; }
 .stat-card__icon {
   flex-shrink: 0;
   width: 40px;
@@ -453,3 +479,38 @@ ion-fab.mn-fab {
   font-weight: 700;
   &--missing { background: var(--hau-surface-soft); color: var(--hau-text-muted); }
 }
+
+// ─── Sticky filter bar (below 1100px; the side panel takes over above) ───────
+.mn-filterbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0 -4px;
+  padding: 8px 4px;
+  background: var(--hau-bg, var(--mn-bg, transparent));
+  backdrop-filter: blur(10px);
+  overflow-anchor: none;
+  @media (min-width: 1100px) { display: none; }
+}
+.mn-filterbar__chips {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+.mn-fchip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px 4px 4px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid var(--mn-border); background: var(--mn-card); color: var(--mn-text);
+  font: inherit; font-size: .8rem; font-weight: 600;
+  transition: border-color var(--hau-transition-fast), background var(--hau-transition-fast);
+  &--on { border-color: var(--mn-accent); background: var(--mn-accent-s); }
+  &:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: 2px; }
+}
+.mn-fchip__icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: .9rem; }
+.mn-fchip__count { font-size: .72rem; color: var(--mn-muted); font-variant-numeric: tabular-nums; }
+.mn-fchip--on .mn-fchip__count { color: var(--mn-accent); }
+.mn-filter-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: .8rem; color: var(--mn-muted); padding: 0 4px;
+}
+// The side panel is the desktop control; below 1100px the sticky bar replaces it.
+.mn-side-col .mn-card:has(.cat-grid) { @media (max-width: 1099.98px) { display: none; } }

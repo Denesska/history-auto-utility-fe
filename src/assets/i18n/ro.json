@@ -1539,6 +1539,10 @@
       "upcoming": "Viitoare",
       "history": "Istoric"
     },
+    "filter": {
+      "results": "{{ count }} rezultate",
+      "clearAll": "Șterge filtrele"
+    },
     "yearGroup": {
       "summary": "{{ count }} intervenții · {{ total }} lei"
     },
