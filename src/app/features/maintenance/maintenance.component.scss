@@ -169,12 +169,29 @@ ion-fab.mn-fab {
   border-bottom: none !important;
 }
 
+.mn-year-header-item { list-style: none; }
 .mn-year-header {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 18px 16px 6px;
+  width: 100%;
+  padding: 14px 16px 10px;
+  background: none;
+  border: 0;
+  border-radius: var(--mn-r-md);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  &:hover { background: var(--mn-accent-s); }
+  &:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: -2px; }
 }
+.mn-year-header-chevron {
+  margin-inline-start: auto;
+  align-self: center;
+  color: var(--mn-muted);
+  transition: transform var(--hau-transition-fast);
+}
+.mn-year-header--open .mn-year-header-chevron { transform: rotate(180deg); }
 
 .mn-year-header-label {
   font-family: var(--hau-font-heading);

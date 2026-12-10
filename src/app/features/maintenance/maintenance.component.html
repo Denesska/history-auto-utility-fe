@@ -191,17 +191,25 @@
 
                   <!-- Compact list at every screen size -->
                   <ul class="mn-record-list">
+                    @let openY = activeTab() === 'history' ? expandedYear(displayRecords) : null;
                     @for (rec of displayRecords; track rec.id; let i = $index) {
                       @if (activeTab() === 'history' && isNewYearGroup(displayRecords, i)) {
                         @let yearSummaryMobile = getYearSummary(displayRecords, getYearForRecord(rec));
-                        <li class="mn-year-header">
-                          <span class="mn-year-header-label">{{ getYearForRecord(rec) }}</span>
-                          <span class="mn-year-header-meta">
-                            {{ 'maintenance.yearGroup.summary' | transloco:{ count: yearSummaryMobile.count, total: (yearSummaryMobile.total | number:'1.0-0') } }}
-                          </span>
+                        @let isOpen = openY === getYearForRecord(rec);
+                        <li class="mn-year-header-item">
+                          <button type="button" class="mn-year-header" [class.mn-year-header--open]="isOpen"
+                            [attr.aria-expanded]="isOpen" (click)="toggleYear(getYearForRecord(rec), displayRecords)">
+                            <span class="mn-year-header-label">{{ getYearForRecord(rec) }}</span>
+                            <span class="mn-year-header-meta">
+                              {{ 'maintenance.yearGroup.summary' | transloco:{ count: yearSummaryMobile.count, total: (yearSummaryMobile.total | number:'1.0-0') } }}
+                            </span>
+                            <ion-icon name="chevron-down-outline" class="mn-year-header-chevron" aria-hidden="true"></ion-icon>
+                          </button>
                         </li>
                       }
-                      <li><ng-container [ngTemplateOutlet]="recordRow" [ngTemplateOutletContext]="{ $implicit: rec }" /></li>
+                      @if (activeTab() !== 'history' || openY === getYearForRecord(rec)) {
+                        <li><ng-container [ngTemplateOutlet]="recordRow" [ngTemplateOutletContext]="{ $implicit: rec }" /></li>
+                      }
                     } @empty {
                       <li class="mn-record-empty">{{ 'maintenance.empty.noRecordsShort' | transloco }}</li>
                     }

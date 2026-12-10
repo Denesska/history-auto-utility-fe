@@ -269,6 +269,7 @@ files, each downloadable.
   "Electrical / electronics"); a record with nothing ticked shows its group name.
   After the DIY/Service chip, a record that spans more than one group shows one small
   icon per group.
+- In the History tab, records are grouped by year in an accordion: each year header (with its record count and total) can be tapped to expand/collapse, only one year is open at a time (the newest by default; opening another closes the current one; tapping the open year collapses everything). If a filter hides the open year, the newest remaining year opens. Implemented with the `openYear` signal / `expandedYear()` in `maintenance.component.ts`.
 - The group filter on the side lists only the groups that have at least one record for
   the shown car(s), each with its count as a badge on the icon, ordered from most to fewest records, and is hidden when there is a single group. If
   the last record of the selected group is deleted, the filter clears itself.

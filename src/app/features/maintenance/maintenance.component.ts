@@ -83,6 +83,7 @@ import {
   swapVerticalOutline,
   thermometerOutline,
   carSportOutline,
+  chevronDownOutline,
 } from 'ionicons/icons';
 import { combineLatest, map } from 'rxjs';
 import { toObservable } from '@angular/core/rxjs-interop';
@@ -152,6 +153,8 @@ export class MaintenanceComponent
   readonly addPanelOpen = signal(false);
   readonly editingRecord = signal<MaintenanceRecordDto | null>(null);
   readonly filterGroup = signal<ServiceGroupKey | null>(null);
+  /** History accordion: the year the user opened; undefined = default (newest year), null = all collapsed. */
+  readonly openYear = signal<number | null | undefined>(undefined);
   readonly serviceTypeFilter = signal<ServiceType | null>(null);
   readonly isScoped = signal(false);
 
@@ -171,6 +174,7 @@ export class MaintenanceComponent
       [FUEL_PUMP_ICON_NAME]: FUEL_PUMP_ICON_SRC,
       add,
       addOutline,
+      chevronDownOutline,
       waterOutline,
       shieldCheckmarkOutline,
       settingsOutline,
@@ -363,6 +367,18 @@ export class MaintenanceComponent
       this.getYearForRecord(records[index]) !==
       this.getYearForRecord(records[index - 1])
     );
+  }
+
+  /** The year currently expanded among the shown records (falls back to the newest one). */
+  expandedYear(records: MaintenanceRecordDto[]): number | null {
+    const chosen = this.openYear();
+    if (chosen === null) return null;
+    if (chosen !== undefined && records.some(r => this.getYearForRecord(r) === chosen)) return chosen;
+    return records.length ? this.getYearForRecord(records[0]) : null;
+  }
+
+  toggleYear(year: number, records: MaintenanceRecordDto[]): void {
+    this.openYear.set(this.expandedYear(records) === year ? null : year);
   }
 
   getYearSummary(
