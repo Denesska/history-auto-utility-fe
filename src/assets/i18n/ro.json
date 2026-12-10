@@ -1569,7 +1569,10 @@
     },
     "sidebar": {
       "categories": "Categorii de service",
-      "tip": "Sfat: Menține întreținerea la zi pentru performanțe optime și o valoare de revânzare mai bună."
+      "tip": "Sfat: Menține întreținerea la zi pentru performanțe optime și o valoare de revânzare mai bună.",
+      "clearFilter": "Șterge ({{ count }})",
+      "selectGroup": "Selectează {{ group }}",
+      "multiHint": "Atinge pentru filtrare. Bifează, Ctrl+click sau apăsare lungă pentru mai multe."
     },
     "priority": {
       "expired": "Expirat",

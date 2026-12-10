@@ -191,14 +191,13 @@
 
                   <!-- Compact list at every screen size -->
                   <ul class="mn-record-list">
-                    @let openY = activeTab() === 'history' ? expandedYear(displayRecords) : null;
                     @for (rec of displayRecords; track rec.id; let i = $index) {
                       @if (activeTab() === 'history' && isNewYearGroup(displayRecords, i)) {
                         @let yearSummaryMobile = getYearSummary(displayRecords, getYearForRecord(rec));
-                        @let isOpen = openY === getYearForRecord(rec);
+                        @let isOpen = isYearOpen(getYearForRecord(rec), displayRecords, allRecords);
                         <li class="mn-year-header-item">
                           <button type="button" class="mn-year-header" [class.mn-year-header--open]="isOpen"
-                            [attr.aria-expanded]="isOpen" (click)="toggleYear(getYearForRecord(rec), displayRecords)">
+                            [attr.aria-expanded]="isOpen" (click)="toggleYear(getYearForRecord(rec), displayRecords, allRecords)">
                             <span class="mn-year-header-label">{{ getYearForRecord(rec) }}</span>
                             <span class="mn-year-header-meta">
                               {{ 'maintenance.yearGroup.summary' | transloco:{ count: yearSummaryMobile.count, total: (yearSummaryMobile.total | number:'1.0-0') } }}
@@ -207,7 +206,7 @@
                           </button>
                         </li>
                       }
-                      @if (activeTab() !== 'history' || openY === getYearForRecord(rec)) {
+                      @if (activeTab() !== 'history' || isYearOpen(getYearForRecord(rec), displayRecords, allRecords)) {
                         <li><ng-container [ngTemplateOutlet]="recordRow" [ngTemplateOutletContext]="{ $implicit: rec }" /></li>
                       }
                     } @empty {
@@ -222,20 +221,42 @@
               <div class="mn-side-col">
                 @let groups = availableGroups(allRecords);
                 @if (groups.length > 1) {
-                  @let activeGrp = activeGroup(allRecords);
+                  @let selGrps = activeGroups(allRecords);
                   <div class="mn-card">
-                    <h2 class="mn-card__title mn-card__title--mb">{{ 'maintenance.sidebar.categories' | transloco }}</h2>
-                    <div class="cat-grid">
-                      @for (grp of groups; track grp.key) {
-                        <button class="cat-item" [class.active]="activeGrp === grp.key" (click)="toggleGroup(grp.key)">
-                          <div class="cat-item__icon" [ngClass]="'ri-grp--' + grp.key.toLowerCase()">
-                            <ion-icon [name]="grp.icon"></ion-icon>
-                            <span class="cat-item__count" aria-hidden="true">{{ grp.count }}</span>
-                          </div>
-                          <span class="cat-item__label">{{ grp.labelKey | transloco }}</span>
+                    <div class="mn-card__title-row">
+                      <h2 class="mn-card__title">{{ 'maintenance.sidebar.categories' | transloco }}</h2>
+                      @if (selGrps.size) {
+                        <button type="button" class="mn-cat-clear" (click)="clearGroups()">
+                          {{ 'maintenance.sidebar.clearFilter' | transloco:{ count: selGrps.size } }}
                         </button>
                       }
                     </div>
+                    <div class="cat-grid" [class.cat-grid--multi]="multiSelect()">
+                      @for (grp of groups; track grp.key) {
+                        @let isSel = selGrps.has(grp.key);
+                        <div class="cat-cell">
+                          <button type="button" class="cat-item" [class.active]="isSel" [attr.aria-pressed]="isSel"
+                            (click)="onGroupClick(grp.key, $event)"
+                            (pointerdown)="onGroupPointerDown(grp.key, $event)"
+                            (pointerup)="cancelLongPress()" (pointerleave)="cancelLongPress()"
+                            (pointercancel)="cancelLongPress()" (pointermove)="cancelLongPress()"
+                            (contextmenu)="$event.preventDefault()">
+                            <div class="cat-item__icon" [ngClass]="'ri-grp--' + grp.key.toLowerCase()">
+                              <ion-icon [name]="grp.icon"></ion-icon>
+                              <span class="cat-item__count" aria-hidden="true">{{ grp.count }}</span>
+                            </div>
+                            <span class="cat-item__label">{{ grp.labelKey | transloco }}</span>
+                          </button>
+                          <button type="button" class="cat-check" [class.cat-check--on]="isSel" role="checkbox"
+                            [attr.aria-checked]="isSel"
+                            [attr.aria-label]="'maintenance.sidebar.selectGroup' | transloco:{ group: (grp.labelKey | transloco) }"
+                            (click)="toggleGroupMulti(grp.key)">
+                            <ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>
+                          </button>
+                        </div>
+                      }
+                    </div>
+                    <p class="cat-hint">{{ 'maintenance.sidebar.multiHint' | transloco }}</p>
                   </div>
                 }
                 <p class="mn-tip">{{ 'maintenance.sidebar.tip' | transloco }}</p>

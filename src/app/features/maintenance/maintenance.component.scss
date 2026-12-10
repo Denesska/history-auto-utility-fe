@@ -320,6 +320,31 @@ ion-fab.mn-fab {
 
   @media (min-width: 1100px) { grid-template-columns: repeat(3, 1fr); }
 }
+.mn-card__title-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 16px 20px 0;
+}
+.mn-cat-clear {
+  background: none; border: 0; padding: 4px 8px; border-radius: var(--mn-r-md);
+  font: inherit; font-size: .75rem; font-weight: 600; color: var(--mn-accent); cursor: pointer;
+  &:hover { background: var(--mn-accent-s); }
+}
+.cat-cell { position: relative; display: flex; flex-direction: column; }
+.cat-cell > .cat-item { flex: 1; }
+// Checkbox in the corner (Windows-Explorer style): visible while multi-selecting, on hover for mouse users.
+.cat-check {
+  position: absolute; top: 4px; left: 4px;
+  width: 20px; height: 20px; padding: 0; display: grid; place-items: center;
+  border-radius: 6px; border: 1.5px solid var(--mn-border); background: var(--mn-card);
+  color: transparent; font-size: .8rem; cursor: pointer;
+  opacity: 0; transition: opacity var(--hau-transition-fast), background var(--hau-transition-fast);
+  &:focus-visible { opacity: 1; outline: 2px solid var(--hau-primary); }
+  &--on { opacity: 1; background: var(--hau-primary); border-color: var(--hau-primary); color: var(--ion-color-primary-contrast, #fff); }
+}
+.cat-grid--multi .cat-check { opacity: 1; }
+@media (hover: hover) { .cat-cell:hover .cat-check { opacity: 1; } }
+.cat-hint { margin: 0; padding: 0 16px 14px; font-size: .7rem; color: var(--mn-dim); text-align: center; }
+
 .cat-item {
   display: flex;
   flex-direction: column;

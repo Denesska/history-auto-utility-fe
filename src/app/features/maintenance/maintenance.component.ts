@@ -84,6 +84,7 @@ import {
   thermometerOutline,
   carSportOutline,
   chevronDownOutline,
+  checkmarkOutline,
 } from 'ionicons/icons';
 import { combineLatest, map } from 'rxjs';
 import { toObservable } from '@angular/core/rxjs-interop';
@@ -152,7 +153,14 @@ export class MaintenanceComponent
   readonly activeTab = signal<Tab>('all');
   readonly addPanelOpen = signal(false);
   readonly editingRecord = signal<MaintenanceRecordDto | null>(null);
-  readonly filterGroup = signal<ServiceGroupKey | null>(null);
+  /** Selected service groups (OR filter). */
+  readonly filterGroups = signal<ReadonlySet<ServiceGroupKey>>(new Set());
+  /** True once the user entered multi-select (long press / checkbox / Ctrl-click): taps then toggle instead of replace. */
+  readonly multiSelect = signal(false);
+  /** While a group filter is on, every year is open; these are the ones the user collapsed. */
+  readonly collapsedYears = signal<ReadonlySet<number>>(new Set());
+  private _longPressTimer?: ReturnType<typeof setTimeout>;
+  private _longPressed = false;
   /** History accordion: the year the user opened; undefined = default (newest year), null = all collapsed. */
   readonly openYear = signal<number | null | undefined>(undefined);
   readonly serviceTypeFilter = signal<ServiceType | null>(null);
@@ -175,6 +183,7 @@ export class MaintenanceComponent
       add,
       addOutline,
       chevronDownOutline,
+      checkmarkOutline,
       waterOutline,
       shieldCheckmarkOutline,
       settingsOutline,
@@ -257,7 +266,7 @@ export class MaintenanceComponent
 
   setTab(tab: Tab): void {
     this.activeTab.set(tab);
-    this.filterGroup.set(null);
+    this.clearGroups();
     this.serviceTypeFilter.set(null);
   }
 
@@ -317,8 +326,62 @@ export class MaintenanceComponent
     this._facade.deleteRecord(id);
   }
 
-  toggleGroup(key: ServiceGroupKey): void {
-    this.filterGroup.update(current => (current === key ? null : key));
+  private _setGroups(next: Set<ServiceGroupKey>): void {
+    this.filterGroups.set(next);
+    this.multiSelect.set(this.multiSelect() && next.size > 0);
+    this.collapsedYears.set(new Set());
+  }
+
+  clearGroups(): void {
+    this._setGroups(new Set());
+  }
+
+  /** Add/remove one group while keeping the others selected. */
+  toggleGroupMulti(key: ServiceGroupKey): void {
+    const next = new Set(this.filterGroups());
+    if (!next.delete(key)) next.add(key);
+    this._setGroups(next);
+    this.multiSelect.set(next.size > 0);
+  }
+
+  /** Plain tap: replaces the selection (or toggles it off); in multi-select mode or with Ctrl/Cmd/Shift it adds/removes. */
+  onGroupClick(key: ServiceGroupKey, event: MouseEvent): void {
+    if (this._longPressed) {
+      this._longPressed = false;
+      return;
+    }
+    if (this.multiSelect() || event.ctrlKey || event.metaKey || event.shiftKey) {
+      this.toggleGroupMulti(key);
+      return;
+    }
+    const cur = this.filterGroups();
+    this._setGroups(cur.size === 1 && cur.has(key) ? new Set() : new Set([key]));
+  }
+
+  /** Touch/pen long press starts multi-select (a mouse uses Ctrl-click or the checkbox instead). */
+  onGroupPointerDown(key: ServiceGroupKey, event: PointerEvent): void {
+    if (event.pointerType === 'mouse') return;
+    this.cancelLongPress();
+    this._longPressTimer = setTimeout(() => {
+      this._longPressTimer = undefined;
+      this._longPressed = true;
+      this.toggleGroupMulti(key);
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(12);
+    }, 450);
+  }
+
+  cancelLongPress(): void {
+    if (this._longPressTimer) clearTimeout(this._longPressTimer);
+    this._longPressTimer = undefined;
+  }
+
+  /** Selected groups that still have records (a deleted last record drops out of the selection). */
+  activeGroups(records: MaintenanceRecordDto[]): ReadonlySet<ServiceGroupKey> {
+    const sel = this.filterGroups();
+    if (!sel.size) return sel;
+    const present = new Set<ServiceGroupKey>();
+    for (const r of records) for (const g of groupsOfRecord(r)) present.add(g);
+    return new Set([...sel].filter(k => present.has(k)));
   }
 
   /** Groups that have at least one record, in display order, with their record counts. */
@@ -331,12 +394,6 @@ export class MaintenanceComponent
     return SERVICE_GROUPS.filter(g => counts.has(g.key))
       .map(g => ({ ...g, count: counts.get(g.key)! }))
       .sort((a, b) => b.count - a.count);
-  }
-
-  /** The selected group filter, or null when no record belongs to it any more (e.g. the last one was deleted). */
-  activeGroup(records: MaintenanceRecordDto[]): ServiceGroupKey | null {
-    const key = this.filterGroup();
-    return key && records.some(r => groupsOfRecord(r).includes(key)) ? key : null;
   }
 
   /** Group icons shown under a multi-job record (only when it spans more than one group). */
@@ -377,8 +434,20 @@ export class MaintenanceComponent
     return records.length ? this.getYearForRecord(records[0]) : null;
   }
 
-  toggleYear(year: number, records: MaintenanceRecordDto[]): void {
-    this.openYear.set(this.expandedYear(records) === year ? null : year);
+  /** History years: one open at a time, except while a group filter is on — then all are open unless collapsed. */
+  isYearOpen(year: number, shown: MaintenanceRecordDto[], all: MaintenanceRecordDto[]): boolean {
+    if (this.activeGroups(all).size) return !this.collapsedYears().has(year);
+    return this.expandedYear(shown) === year;
+  }
+
+  toggleYear(year: number, shown: MaintenanceRecordDto[], all: MaintenanceRecordDto[]): void {
+    if (this.activeGroups(all).size) {
+      const next = new Set(this.collapsedYears());
+      if (!next.delete(year)) next.add(year);
+      this.collapsedYears.set(next);
+      return;
+    }
+    this.openYear.set(this.expandedYear(shown) === year ? null : year);
   }
 
   getYearSummary(
@@ -407,8 +476,8 @@ export class MaintenanceComponent
 
   getFiltered(records: MaintenanceRecordDto[]): MaintenanceRecordDto[] {
     const now = Date.now();
-    const group = this.activeGroup(records);
-    let list = group ? records.filter(r => groupsOfRecord(r).includes(group)) : records;
+    const groups = this.activeGroups(records);
+    let list = groups.size ? records.filter(r => groupsOfRecord(r).some(g => groups.has(g))) : records;
 
     const serviceTypeFilter = this.serviceTypeFilter();
     if (serviceTypeFilter) {

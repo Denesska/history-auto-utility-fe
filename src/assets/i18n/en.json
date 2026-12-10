@@ -920,7 +920,10 @@
     },
     "sidebar": {
       "categories": "Service categories",
-      "tip": "Tip: Keep maintenance up to date for optimal performance and better resale value."
+      "tip": "Tip: Keep maintenance up to date for optimal performance and better resale value.",
+      "clearFilter": "Clear ({{ count }})",
+      "selectGroup": "Select {{ group }}",
+      "multiHint": "Tap to filter. Tick, Ctrl-click or long-press to pick several."
     },
     "priority": {
       "expired": "Expired",
