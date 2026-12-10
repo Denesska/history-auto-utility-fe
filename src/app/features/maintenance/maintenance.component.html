@@ -222,8 +222,9 @@
                         <button class="cat-item" [class.active]="activeGrp === grp.key" (click)="toggleGroup(grp.key)">
                           <div class="cat-item__icon" [ngClass]="'ri-grp--' + grp.key.toLowerCase()">
                             <ion-icon [name]="grp.icon"></ion-icon>
+                            <span class="cat-item__count" aria-hidden="true">{{ grp.count }}</span>
                           </div>
-                          <span class="cat-item__label">{{ grp.labelKey | transloco }} · {{ grp.count }}</span>
+                          <span class="cat-item__label">{{ grp.labelKey | transloco }}</span>
                         </button>
                       }
                     </div>
@@ -256,7 +257,20 @@
       <span class="mn-record-item__meta">
         <span>{{ formatDate(rec.service_date) }}</span>
         <span>{{ formatMileage(rec.mileage) }}</span>
-        <strong class="mn-record-item__cost">{{ rec.cost | number:'1.0-0' }} {{ rec.currency || 'RON' }}</strong>
+        @if (rec.missing_fields?.includes('cost')) {
+          <strong class="mn-record-item__cost" [attr.title]="'maintenance.imported.missing' | transloco">— {{ rec.currency || 'RON' }}</strong>
+          <span class="mn-est-badge mn-est-badge--missing">{{ 'maintenance.imported.missing' | transloco }}</span>
+        } @else {
+          <strong class="mn-record-item__cost">{{ rec.cost | number:'1.0-0' }} {{ rec.currency || 'RON' }}</strong>
+          @if (rec.estimated_fields?.includes('cost')) {
+            <span class="mn-est-badge">{{ 'maintenance.imported.estimated' | transloco }}</span>
+          }
+        }
+        @if (rec.energy_kwh != null && rec.estimated_fields?.includes('energy_kwh')) {
+          <span>{{ rec.energy_kwh | number:'1.0-1' }} kWh <span class="mn-est-badge">{{ 'maintenance.imported.estimated' | transloco }}</span></span>
+        } @else if (rec.missing_fields?.includes('energy_kwh')) {
+          <span>— kWh <span class="mn-est-badge mn-est-badge--missing">{{ 'maintenance.imported.missing' | transloco }}</span></span>
+        }
         @if (rec.attachmentsCount > 0) {
           <span class="mn-attach-badge"><ion-icon name="attach-outline"></ion-icon>{{ rec.attachmentsCount }}</span>
         }
@@ -266,6 +280,7 @@
       </span>
       @if (carLabelFor(rec.car_id, viewAll$ | async); as carName) { <span class="mn-record-item__car">{{ carName }}</span> }
       @if (rec.description) { <span class="mn-record-item__desc">{{ rec.description }}</span> }
+      @if (rec.import_source === 'MYBMW') { <span class="mn-record-item__car">{{ 'maintenance.imported.fromMybmw' | transloco }}</span> }
       <span class="mn-record-item__tags">
         <span class="hau-cat-chip" [ngClass]="serviceTypeConfig(rec.service_type).chipClass">
           {{ (rec.is_diy ? 'maintenance.form.performedBy.diy' : 'maintenance.form.performedBy.service') | transloco }}

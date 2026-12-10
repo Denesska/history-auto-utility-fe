@@ -1,0 +1,74 @@
+.bi {
+  padding: 20px;
+  padding-bottom: calc(20px + var(--hau-safe-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bi-intro, .bi-hint { margin: 0; font-size: 0.85rem; color: var(--hau-text-muted); }
+.bi-error { margin: 0; padding: 10px 12px; border-radius: var(--hau-radius-md); background: var(--hau-danger-soft); color: var(--hau-danger-fg); font-size: 0.85rem; }
+.bi-file {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 32px 16px; border: 2px dashed var(--hau-border-field); border-radius: var(--hau-radius-lg);
+  background: var(--hau-surface); color: var(--hau-text); font-weight: 600; cursor: pointer; text-align: center;
+  input { display: none; }
+  ion-icon { font-size: 2rem; color: var(--hau-primary); }
+  &--busy { opacity: 0.7; pointer-events: none; }
+}
+.bi-card {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px;
+  background: var(--hau-surface); border: 1px solid var(--hau-border); border-radius: var(--hau-radius-lg);
+  h3 { margin: 0; font-size: 1rem; }
+  p { margin: 0; font-size: 0.9rem; }
+  &--warn { border-color: var(--hau-warning-border); background: var(--hau-warning-bg); color: var(--hau-warning-fg); }
+}
+.bi-warn-icon { font-size: 1.8rem; }
+.bi-actions, .bi-footer { display: flex; gap: 10px; justify-content: flex-end; }
+.bi-footer {
+  position: sticky; bottom: 0; padding: 10px 0 var(--hau-safe-bottom, 0px);
+  background: var(--hau-bg);
+}
+.bi-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px;
+  border-radius: var(--hau-radius-md); border: 1px solid var(--hau-border); font-weight: 700; cursor: pointer;
+  &--primary { flex: 1; background: var(--hau-primary); border-color: var(--hau-primary); color: #fff; }
+  &--ghost { background: var(--hau-surface); color: var(--hau-text); }
+  &:disabled { opacity: 0.5; cursor: default; }
+}
+.bi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bi-sub { font-size: 0.85rem; color: var(--hau-text-muted); }
+.bi-link { background: none; border: none; color: var(--hau-primary); font-weight: 700; cursor: pointer; }
+.bi-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.bi-row {
+  display: flex; gap: 12px; align-items: flex-start; padding: 12px;
+  background: var(--hau-surface); border: 1px solid var(--hau-border); border-radius: var(--hau-radius-md); cursor: pointer;
+  &--dup { opacity: 0.55; cursor: default; }
+}
+.bi-check { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--hau-primary); flex: none; }
+.bi-row-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.bi-row-top { display: flex; justify-content: space-between; gap: 8px; strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+.bi-row-date { font-size: 0.78rem; color: var(--hau-text-muted); white-space: nowrap; }
+.bi-row-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.82rem; color: var(--hau-text-muted); }
+.bi-tag {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+  border-radius: var(--hau-radius-sm); font-size: 0.72rem; font-weight: 700;
+  &--warn { background: var(--hau-warning-soft); color: var(--hau-warning-fg); }
+  &--dup { background: var(--hau-surface-soft); color: var(--hau-text-muted); }
+}
+.bi-option {
+  display: flex; gap: 12px; padding: 12px; border: 1px solid var(--hau-border); border-radius: var(--hau-radius-md); cursor: pointer;
+  input { margin-top: 3px; accent-color: var(--hau-primary); }
+  > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+  &--on { border-color: var(--hau-primary); background: var(--hau-primary-soft); }
+}
+.bi-est-list {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem;
+  li { display: flex; justify-content: space-between; gap: 8px; }
+}
+
+.bi-toggle {
+  display: flex; align-items: center; gap: 10px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+  input { width: 20px; height: 20px; accent-color: var(--hau-primary); }
+}
+
+.bi-loss { font-size: 0.75rem; color: var(--hau-text-muted); }

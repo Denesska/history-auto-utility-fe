@@ -326,7 +326,28 @@ ion-fab.mn-fab {
   align-items: center;
   justify-content: center;
   font-size: 1.1rem;
+  position: relative;
 }
+.cat-item__count {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  background: var(--hau-primary);
+  color: var(--ion-color-primary-contrast, #fff);
+  box-shadow: 0 0 0 2px var(--mn-card);
+}
+.cat-item.active .cat-item__count { background: var(--mn-text); color: var(--mn-card); }
 .cat-item__label {
   font-size: 0.7rem;
   color: var(--mn-muted);
@@ -378,3 +399,15 @@ ion-fab.mn-fab {
 .skel-title { height: 28px; width: 200px; border-radius: 6px; }
 .skel-sub   { height: 16px; width: 300px; border-radius: 4px; margin-top: 6px; }
 .skel-stat  { height: 60px; border-radius: 8px; }
+
+.mn-est-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--hau-radius-sm);
+  background: var(--hau-warning-soft);
+  color: var(--hau-warning-fg);
+  font-size: 0.68rem;
+  font-weight: 700;
+  &--missing { background: var(--hau-surface-soft); color: var(--hau-text-muted); }
+}

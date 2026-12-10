@@ -913,3 +913,21 @@
     color: #fff;
   }
 }
+
+.amp-bmw-import {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px dashed var(--hau-border-field);
+  border-radius: var(--hau-radius-md);
+  background: var(--hau-surface);
+  color: var(--hau-primary);
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+
+  ion-icon { font-size: 1.1rem; }
+}

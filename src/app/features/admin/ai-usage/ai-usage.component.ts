@@ -14,7 +14,7 @@ import { AdminHBarItem, HBarListComponent } from '@hau/shared/component/charts/h
 import { AiSettings, AiUsage } from '../admin.model';
 
 const DAY_RANGES = [7, 30, 90];
-const KNOWN_FEATURES = ['document_extract', 'identity_extract', 'maintenance_category', 'vehicle_silhouette', 'maintenance_invoice_extract', 'journal_correct', 'journal_layout', 'journal_generate'];
+const KNOWN_FEATURES = ['document_extract', 'identity_extract', 'maintenance_category', 'vehicle_silhouette', 'maintenance_invoice_extract', 'journal_correct', 'journal_layout', 'journal_generate', 'battery_lookup'];
 const KNOWN_REASONS = ['burst', 'daily', 'monthly', 'blocked', 'global'];
 
 type TopUser = AiUsage['topUsers'][number];

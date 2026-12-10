@@ -67,6 +67,7 @@ import { IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   closeOutline,
+  cloudUploadOutline,
   createOutline,
   addOutline,
   cameraOutline,
@@ -111,6 +112,7 @@ import { PLAN_ITEM_TO_GROUP, SERVICE_GROUPS } from '@hau/shared/config/service-g
 import { buildPlanItems } from '@hau/shared/utils/plan-items.util';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { EMPTY, forkJoin, switchMap, take } from 'rxjs';
+import { BmwChargingImportPanelComponent } from '@hau/features/maintenance/bmw-import/bmw-charging-import-panel.component';
 import { FullscreenPanelComponent } from '@hau/shared/component/fullscreen-panel/fullscreen-panel.component';
 import { OverlayBackDirective } from '@hau/core/navigation/overlay-back.directive';
 import { FeatureService } from '@hau/core/features/feature.service';
@@ -170,6 +172,7 @@ interface PlanChip {
   styleUrls: ['./add-maintenance-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    BmwChargingImportPanelComponent,
     ReactiveFormsModule,
     FormsModule,
     DecimalPipe,
@@ -315,6 +318,7 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
   ) {
     addIcons({
       closeOutline,
+      cloudUploadOutline,
       createOutline,
       addOutline,
       cameraOutline,
@@ -1045,6 +1049,22 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
   get selectedCar(): CarDto | null {
     const id = Number(this.form?.get('car_id')?.value);
     return this.cars.find(c => c.id === id) ?? null;
+  }
+
+  /** MyBMW charging import is offered for plug-in capable cars, only while adding a charge. */
+  get canImportBmw(): boolean {
+    const ft = this.selectedCar?.fuel_type;
+    return !this.editRecord && this.energyMode === 'ELECTRIC' && (ft === 'ELECTRIC' || ft === 'PLUGIN_HYBRID');
+  }
+
+  bmwImportOpen = false;
+
+  onBmwImported(): void {
+    const carId = this.selectedCar?.id;
+    this.bmwImportOpen = false;
+    this._allowLeave = true;
+    if (carId != null) this._facade.refreshCarRecords(carId).pipe(take(1)).subscribe({ complete: () => this.submitted.emit(), error: () => this.submitted.emit() });
+    else this.submitted.emit();
   }
 
   get isElectricCar(): boolean {

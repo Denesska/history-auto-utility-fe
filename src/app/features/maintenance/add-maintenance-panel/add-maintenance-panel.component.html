@@ -303,6 +303,13 @@
         </div>
       </div>
 
+      @if (canImportBmw) {
+        <button type="button" class="amp-bmw-import" (click)="bmwImportOpen = true">
+          <ion-icon name="cloud-upload-outline"></ion-icon>
+          <span>{{ 'maintenance.bmwImport.entry' | transloco }}</span>
+        </button>
+      }
+
       @if (energyMode === 'ELECTRIC') {
         <div class="amp-row">
           <app-form-field
@@ -1029,3 +1036,11 @@
     </div>
   }
 </app-fullscreen-panel>
+
+@if (bmwImportOpen && selectedCar) {
+  <app-bmw-charging-import-panel
+    [car]="selectedCar"
+    (closed)="bmwImportOpen = false"
+    (imported)="onBmwImported()"
+  ></app-bmw-charging-import-panel>
+}

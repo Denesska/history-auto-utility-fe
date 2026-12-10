@@ -21,6 +21,7 @@ import { DefaultCurrencyService } from '@hau/core/currency/default-currency.serv
 import { LanguageSyncService } from '@hau/core/transloco/language-sync.service';
 import { ThemeService } from '@hau/core/theme.service';
 import { NavShareService } from '@hau/core/nav-share.service';
+import { SharedFileService } from '@hau/core/share/shared-file.service';
 import { AuthService, AUTH_ROUTES } from '@hau/features/auth';
 import { SessionContextService } from '@hau/core/session/session-context.service';
 import { DeviceContextService } from '@hau/core/device/device-context.service';
@@ -63,6 +64,7 @@ export class AppComponent implements OnInit {
     private zone: NgZone,
     private authService: AuthService,
     private navShare: NavShareService,
+    private sharedFile: SharedFileService,
     private navHistory: NavigationHistoryService,
     // Injected only to force this `providedIn: 'root'` singleton to construct (and start
     // listening for popstate/Ionic overlay events) at app startup — see its own doc comment.
@@ -96,6 +98,8 @@ export class AppComponent implements OnInit {
       this.initializeNativeAuth();
       // Receive "share to app" from Google Maps and forward it to the car's nav relay.
       this.navShare.init();
+      // Receive a shared file (MyBMW charging export) and open the charging import with it.
+      this.sharedFile.init();
     }
 
     if (Capacitor.getPlatform() === 'android') {

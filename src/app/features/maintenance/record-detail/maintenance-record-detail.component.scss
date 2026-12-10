@@ -351,3 +351,24 @@
   font-weight: 800;
   color: var(--hau-text);
 }
+
+.mrd-est-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: var(--hau-radius-sm);
+  background: var(--hau-warning-soft);
+  color: var(--hau-warning-fg);
+  font-size: 0.68rem;
+  font-weight: 700;
+  vertical-align: middle;
+  &--missing { background: var(--hau-surface-soft); color: var(--hau-text-muted); }
+}
+.mrd-import-source { margin: 10px 0 0; font-size: 0.78rem; color: var(--hau-text-muted); }
+
+.mrd-loss-line {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 10px 0 0;
+  font-size: 0.8rem; color: var(--hau-text-muted);
+  ion-icon { font-size: 1rem; color: var(--hau-primary); }
+}
