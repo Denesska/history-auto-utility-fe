@@ -883,15 +883,38 @@
       "entries": "maintenance entries",
       "nextService": "Next service",
       "inDays": "In <strong>{{ days }}</strong> days",
-      "estimated": "Est. {{ date }}"
+      "estimated": "Est. {{ date }}",
+      "energyThisMonth": "Energy this month",
+      "avgEnergy": "Avg {{ value }} kWh/100 km",
+      "avgEnergyCost": "Avg {{ value }} kWh · {{ cost }} RON /100 km"
     },
     "tabs": {
       "all": "All",
       "upcoming": "Upcoming",
       "history": "History"
     },
+    "refuel": {
+      "chargingTitle": "Charging · {{ month }}",
+      "fuelTitle": "Refueling · {{ month }}",
+      "charging": "Charging",
+      "fuel": "Refueling",
+      "sessionOne": "{{ count }} session",
+      "sessionMany": "{{ count }} sessions",
+      "kmDriven": "{{ km }} km driven",
+      "toggleAria": "Show or hide refueling and charging entries",
+      "openMonth": "Open {{ month }}",
+      "rollingHintCharging": "Average over the last ~150 km",
+      "rollingHintFuel": "Average over the last ~400 km",
+      "lossRow": "−{{ kwh }} kWh ({{ pct }}%)",
+      "lossRowKwh": "−{{ kwh }} kWh",
+      "lossMonth": "Loss {{ kwh }} kWh · {{ pct }}%",
+      "lossMonthKwh": "Loss {{ kwh }} kWh",
+      "lossHint": "Charging loss: energy from the charger that didn't reach the battery",
+      "lossNoCapacity": "Set battery capacity to see charging losses"
+    },
     "yearGroup": {
-      "summary": "{{ count }} records · {{ total }} RON"
+      "summary": "{{ count }} maintenance · {{ total }} RON",
+      "energy": "Energy {{ total }} RON"
     },
     "empty": {
       "noRecords": "No records yet",

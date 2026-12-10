@@ -84,6 +84,8 @@ import {
   thermometerOutline,
   carSportOutline,
   chevronDownOutline,
+  chevronForwardOutline,
+  cloudDownloadOutline,
   checkmarkOutline,
 } from 'ionicons/icons';
 import { combineLatest, map } from 'rxjs';
@@ -93,6 +95,47 @@ import { intlLocale } from '@hau/shared/utils/locale.util';
 import { DeviceContextService } from '@hau/core/device/device-context.service';
 
 export type Tab = 'all' | 'upcoming' | 'history';
+
+/** One calendar month of refuel/charging entries of one car, shown as a single collapsible card. */
+export interface RefuelMonth {
+  kind: 'refuel';
+  id: string;
+  year: number;
+  carId: number;
+  charging: boolean;
+  /** First day of the month (for the localized month name). */
+  month: Date;
+  /** Newest first. */
+  records: MaintenanceRecordDto[];
+  count: number;
+  cost: number;
+  currency: string;
+  /** Total kWh (charging) or litres (fuel); null when no entry carries it. */
+  amount: number | null;
+  /** Per-entry km since the previous entry and consumption, keyed by record id. */
+  deltas: ReadonlyMap<number, SessionDelta>;
+  /** Km driven: sum of the month's valid session deltas (see `monthConsumption`). */
+  km: number | null;
+  /** kWh or L per 100 km; null when not computable or implausible. */
+  consumption: number | null;
+  /** Charging losses summed over the rows that have one (kWh) and as a share of those rows' energy (%); null when no row has a value. */
+  lossKwh: number | null;
+  lossPct: number | null;
+  /** Imported SoC data is there but the car has no battery capacity, so no loss can be computed. */
+  lossNeedsCapacity: boolean;
+  imported: boolean;
+}
+export interface RecordItem {
+  kind: 'rec';
+  id: string;
+  year: number;
+  rec: MaintenanceRecordDto;
+}
+export type TimelineItem = RecordItem | RefuelMonth;
+
+import { RefuelEntry, SessionDelta, monthConsumption, overallConsumption, sessionDeltas } from '@hau/features/maintenance/refuel-consumption.util';
+
+const REFUEL_PREF_KEY = 'hau.maintenance.showRefuel.';
 
 @Component({
   selector: 'app-maintenance',
@@ -168,6 +211,11 @@ export class MaintenanceComponent
 
   readonly serviceTypeCategories = SERVICE_TYPE_CONFIG;
   readonly serviceTypeConfig = serviceTypeConfig;
+  readonly FUEL_PUMP = FUEL_PUMP_ICON_NAME;
+  /** Refuel-month cards the user expanded (collapsed by default). */
+  readonly openRollups = signal<ReadonlySet<string>>(new Set());
+  /** "Refueling" chip state per car (key = car id, or 'all'), mirrored in localStorage; shown by default. */
+  readonly refuelPrefs = signal<ReadonlyMap<string, boolean>>(new Map());
 
   constructor(
     private readonly _facade: MaintenanceFacade,
@@ -183,6 +231,8 @@ export class MaintenanceComponent
       add,
       addOutline,
       chevronDownOutline,
+      chevronForwardOutline,
+      cloudDownloadOutline,
       checkmarkOutline,
       waterOutline,
       shieldCheckmarkOutline,
@@ -403,6 +453,7 @@ export class MaintenanceComponent
   }
 
   recordIcon(rec: MaintenanceRecordDto): string {
+    if (this.isRefuel(rec) && this.isCharging(rec)) return 'flash-outline';
     return primaryGroupOfRecord(rec).icon;
   }
 
@@ -412,6 +463,155 @@ export class MaintenanceComponent
 
   toggleServiceTypeFilter(type: ServiceType): void {
     this.serviceTypeFilter.update(current => (current === type ? null : type));
+  }
+
+  // ─── Refuel / charging rollups ──────────────────────────────────────────
+
+  /** Refuel or charging entry — imports from MyBMW can carry another service_type, so the category counts too. */
+  isRefuel(rec: MaintenanceRecordDto): boolean {
+    return rec.service_type === 'ALIMENTARE' || rec.service_category === 'COMBUSTIBIL';
+  }
+
+  /** Electric car, or a plug-in hybrid entry that holds kWh and no litres. */
+  isCharging(rec: MaintenanceRecordDto): boolean {
+    const fuel = this._cars.find(c => c.id === rec.car_id)?.fuel_type;
+    if (fuel === 'ELECTRIC') return true;
+    return rec.energy_kwh != null && rec.fuel_liters == null;
+  }
+
+  refuelIcon(charging: boolean): string {
+    return charging ? 'flash-outline' : FUEL_PUMP_ICON_NAME;
+  }
+
+  refuelKey(viewAll: boolean | null, car: CarDto | null | undefined): string {
+    return viewAll || !car ? 'all' : String(car.id);
+  }
+
+  isRefuelShown(key: string): boolean {
+    const known = this.refuelPrefs().get(key);
+    if (known !== undefined) return known;
+    let shown = true;
+    try {
+      shown = localStorage.getItem(REFUEL_PREF_KEY + key) !== '0';
+    } catch { /* storage unavailable: default */ }
+    return shown;
+  }
+
+  toggleRefuel(key: string): void {
+    const next = !this.isRefuelShown(key);
+    this.refuelPrefs.update(m => new Map(m).set(key, next));
+    try {
+      localStorage.setItem(REFUEL_PREF_KEY + key, next ? '1' : '0');
+    } catch { /* storage unavailable: stays for this session */ }
+  }
+
+  toggleRollup(id: string): void {
+    const next = new Set(this.openRollups());
+    if (!next.delete(id)) next.add(id);
+    this.openRollups.set(next);
+  }
+
+  /** Records for the list, with each car's monthly refuel/charging entries folded into one card (not on the Upcoming tab). */
+  buildTimeline(records: MaintenanceRecordDto[], allRecords: MaintenanceRecordDto[] = records): TimelineItem[] {
+    const items: TimelineItem[] = [];
+    const months = new Map<string, RefuelMonth>();
+    const rollup = this.activeTab() !== 'upcoming';
+    for (const rec of records) {
+      const d = new Date(rec.service_date);
+      if (!rollup || !this.isRefuel(rec)) {
+        items.push({ kind: 'rec', id: 'r' + rec.id, year: d.getFullYear(), rec });
+        continue;
+      }
+      const charging = this.isCharging(rec);
+      const id = `m${rec.car_id}-${charging ? 'c' : 'f'}-${d.getFullYear()}-${d.getMonth()}`;
+      let m = months.get(id);
+      if (!m) {
+        m = {
+          kind: 'refuel', id, year: d.getFullYear(), carId: rec.car_id, charging,
+          month: new Date(d.getFullYear(), d.getMonth(), 1),
+          records: [], count: 0, cost: 0, currency: rec.currency || 'RON',
+          amount: null, km: null, consumption: null, lossKwh: null, lossPct: null, lossNeedsCapacity: false, deltas: new Map(), imported: false,
+        };
+        months.set(id, m);
+        items.push(m); // records arrive newest first, so this is the month's latest entry
+      }
+      m.records.push(rec);
+    }
+    if (months.size) {
+      // Consumption needs the whole series of the car, not just what the filters leave in the list.
+      const series = new Map<string, RefuelEntry[]>();
+      const deltas = new Map<string, Map<number, SessionDelta>>();
+      for (const r of allRecords) {
+        if (!this.isRefuel(r)) continue;
+        const key = `${r.car_id}-${this.isCharging(r) ? 'c' : 'f'}`;
+        (series.get(key) ?? series.set(key, []).get(key)!).push(this._toEntry(r));
+      }
+      for (const m of months.values()) {
+        this._finishMonth(m);
+        const key = `${m.carId}-${m.charging ? 'c' : 'f'}`;
+        const entries = series.get(key) ?? [];
+        if (!deltas.has(key)) deltas.set(key, sessionDeltas(entries, m.charging));
+        m.deltas = deltas.get(key)!;
+        const c = monthConsumption(entries, m.deltas as Map<number, SessionDelta>, m.month.getFullYear(), m.month.getMonth(), m.charging);
+        m.km = c.km;
+        m.consumption = c.per100;
+      }
+    }
+    return items;
+  }
+
+  private _toEntry(r: MaintenanceRecordDto): RefuelEntry {
+    return {
+      id: r.id,
+      time: new Date(r.service_date).getTime(),
+      mileage: r.mileage ?? null,
+      amount: (this.isCharging(r) ? r.energy_kwh : r.fuel_liters) ?? null,
+      cost: r.cost_ron ?? r.cost ?? null,
+    };
+  }
+
+  private _finishMonth(m: RefuelMonth): void {
+    const recs = m.records;
+    m.count = recs.length;
+    const sameCurrency = recs.every(r => (r.currency || 'RON') === m.currency);
+    m.cost = recs.reduce((sum, r) => sum + (sameCurrency ? r.cost ?? 0 : r.cost_ron ?? r.cost ?? 0), 0);
+    if (!sameCurrency) m.currency = 'RON';
+    const amounts = recs.map(r => (m.charging ? r.energy_kwh : r.fuel_liters)).filter((v): v is number => v != null);
+    m.amount = amounts.length ? amounts.reduce((a, b) => a + b, 0) : null;
+    m.imported = recs.some(r => r.import_source === 'MYBMW');
+    if (m.charging) {
+      const withLoss = recs.filter(r => r.charging_loss_kwh != null);
+      if (withLoss.length) {
+        m.lossKwh = withLoss.reduce((a, r) => a + (r.charging_loss_kwh ?? 0), 0);
+        const wall = withLoss.reduce((a, r) => a + (r.energy_kwh ?? 0), 0);
+        m.lossPct = wall > 0 ? (m.lossKwh / wall) * 100 : null;
+      } else {
+        const car = this._cars.find(c => c.id === m.carId);
+        m.lossNeedsCapacity = car?.battery_capacity_kwh == null && recs.some(r => r.soc_start != null && r.soc_end != null);
+      }
+    }
+  }
+
+  isNewTimelineYear(items: TimelineItem[], index: number): boolean {
+    return index === 0 || items[index].year !== items[index - 1].year;
+  }
+
+  refuelTitle(m: RefuelMonth): string {
+    const month = m.month.toLocaleDateString(intlLocale(), { month: 'long' });
+    return this._transloco.translate(m.charging ? 'maintenance.refuel.chargingTitle' : 'maintenance.refuel.fuelTitle', { month });
+  }
+
+  sessionsLabel(count: number): string {
+    return this._transloco.translate(count === 1 ? 'maintenance.refuel.sessionOne' : 'maintenance.refuel.sessionMany', { count });
+  }
+
+  kmDrivenLabel(km: number): string {
+    return this._transloco.translate('maintenance.refuel.kmDriven', { km: Number(km).toLocaleString() });
+  }
+
+  /** Whether the shown car is electric (single-car view only). */
+  isElectricCar(car: CarDto | null | undefined, viewAll: boolean | null): boolean {
+    return !viewAll && car?.fuel_type === 'ELECTRIC';
   }
 
   getYearForRecord(rec: MaintenanceRecordDto): number {
@@ -450,17 +650,24 @@ export class MaintenanceComponent
     this.openYear.set(this.expandedYear(shown) === year ? null : year);
   }
 
-  getYearSummary(
-    records: MaintenanceRecordDto[],
-    year: number,
-  ): { count: number; total: number } {
+  /** "3 maintenance · 1,125 RON · Energy 360 RON": refuel/charging is split out of the maintenance count and total. */
+  yearSummaryLabel(records: MaintenanceRecordDto[], year: number): string {
     const yearRecords = records.filter(r => this.getYearForRecord(r) === year);
-    return {
-      count: yearRecords.length,
-      // cost_ron (not the raw cost) so a non-RON record doesn't get added in straight —
-      // same reasoning as reports.component.ts and fleet-cost.service.ts's SQL sums.
-      total: yearRecords.reduce((sum, r) => sum + (r.cost_ron ?? r.cost ?? 0), 0),
-    };
+    // cost_ron (not the raw cost) so a non-RON record doesn't get added in straight —
+    // same reasoning as reports.component.ts and fleet-cost.service.ts's SQL sums.
+    const ron = (r: MaintenanceRecordDto) => r.cost_ron ?? r.cost ?? 0;
+    const maint = yearRecords.filter(r => !this.isRefuel(r));
+    const energy = yearRecords.filter(r => this.isRefuel(r)).reduce((sum, r) => sum + ron(r), 0);
+    const fmt = (n: number) => Math.round(n).toLocaleString(intlLocale());
+    const parts: string[] = [];
+    if (maint.length || !energy) {
+      parts.push(this._transloco.translate('maintenance.yearGroup.summary', {
+        count: maint.length,
+        total: fmt(maint.reduce((sum, r) => sum + ron(r), 0)),
+      }));
+    }
+    if (energy > 0) parts.push(this._transloco.translate('maintenance.yearGroup.energy', { total: fmt(energy) }));
+    return parts.join(' · ');
   }
 
   getUpcoming(records: MaintenanceRecordDto[]): MaintenanceRecordDto[] {
@@ -474,14 +681,17 @@ export class MaintenanceComponent
       );
   }
 
-  getFiltered(records: MaintenanceRecordDto[]): MaintenanceRecordDto[] {
+  getFiltered(records: MaintenanceRecordDto[], refuelKey = 'all'): MaintenanceRecordDto[] {
     const now = Date.now();
     const groups = this.activeGroups(records);
     let list = groups.size ? records.filter(r => groupsOfRecord(r).some(g => groups.has(g))) : records;
+    if (!this.isRefuelShown(refuelKey)) list = list.filter(r => !this.isRefuel(r));
 
     const serviceTypeFilter = this.serviceTypeFilter();
     if (serviceTypeFilter) {
-      list = list.filter(r => r.service_type === serviceTypeFilter);
+      list = list.filter(r =>
+        serviceTypeFilter === 'ALIMENTARE' ? this.isRefuel(r) : r.service_type === serviceTypeFilter && !this.isRefuel(r),
+      );
     }
 
     switch (this.activeTab()) {
@@ -551,6 +761,9 @@ export class MaintenanceComponent
       ...(rec.custom_items ?? []),
     ];
     if (!labels.length) {
+      if (this.isRefuel(rec)) {
+        return this._transloco.translate(this.isCharging(rec) ? 'maintenance.refuel.charging' : 'maintenance.refuel.fuel');
+      }
       return this._transloco.translate(primaryGroupOfRecord(rec).labelKey);
     }
     return labels.length > 2
@@ -578,6 +791,24 @@ export class MaintenanceComponent
     });
   }
 
+  /** Sum of the current calendar month's refuel/charging cost (RON). */
+  private _energyThisMonth(records: MaintenanceRecordDto[]): number {
+    const now = new Date();
+    return records
+      .filter(r => {
+        const d = new Date(r.service_date);
+        return this.isRefuel(r) && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+      })
+      .reduce((sum, r) => sum + (r.cost_ron ?? r.cost ?? 0), 0);
+  }
+
+  /** Whole-history average of a single car's charging entries (null for several cars or when hidden by the guards). */
+  private _avgCharging(records: MaintenanceRecordDto[]) {
+    const charges = records.filter(r => this.isRefuel(r) && this.isCharging(r));
+    if (!charges.length || new Set(charges.map(r => r.car_id)).size > 1) return null;
+    return overallConsumption(charges.map(r => this._toEntry(r)), true);
+  }
+
   private _computeStats(records: MaintenanceRecordDto[]) {
     const oilRecords = records
       .filter(r => r.plan_items?.includes('ENGINE_OIL'))
@@ -600,6 +831,8 @@ export class MaintenanceComponent
       lastOilDate: oilRecords[0]?.service_date ?? null,
       lastOilMileage: oilRecords[0]?.mileage ?? null,
       totalRecords: records.length,
+      energyThisMonth: this._energyThisMonth(records),
+      avgCharging: this._avgCharging(records),
       nextServiceDate: upcoming[0]?.expiry_date ?? null,
       nextServiceDays: upcoming[0]?.expiry_date
         ? Math.ceil(

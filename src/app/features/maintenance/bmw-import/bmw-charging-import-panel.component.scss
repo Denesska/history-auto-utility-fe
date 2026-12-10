@@ -25,8 +25,9 @@
 .bi-warn-icon { font-size: 1.8rem; }
 .bi-actions, .bi-footer { display: flex; gap: 10px; justify-content: flex-end; }
 .bi-footer {
-  position: sticky; bottom: 0; padding: 10px 0 var(--hau-safe-bottom, 0px);
-  background: var(--hau-bg);
+  position: sticky; bottom: 0; padding: 18px 0 var(--hau-safe-bottom, 0px);
+  // Same colour as the fullscreen panel, fading in at the top so scrolled content slides under it.
+  background: linear-gradient(to bottom, transparent, var(--hau-surface) 16px);
 }
 .bi-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px;
