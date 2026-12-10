@@ -14,6 +14,7 @@ import {
   imageOutline,
   informationCircleOutline,
 } from 'ionicons/icons';
+import { FormFieldComponent } from '@hau/shared/component/form-field/form-field.component';
 import { ImageSourcePickerComponent } from '@hau/shared/component/image-source-picker/image-source-picker.component';
 import { LoaderComponent } from '@hau/shared/component/loader/loader.component';
 import { ImageUrlPipe } from '@hau/shared/pipes/image-url.pipe';
@@ -28,6 +29,7 @@ export interface PhotoPickerItem {
   url: string; // preview URL — data: URL for a not-yet-uploaded file, server URL otherwise
   file?: File; // present only for newly selected, not-yet-uploaded files
   isDefault: boolean;
+  caption?: string; // only edited when the picker is given `captionLabelKey`
 }
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -59,17 +61,30 @@ interface PendingTile {
   templateUrl: './photo-picker.component.html',
   styleUrls: ['./photo-picker.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [LoaderComponent, ImageSourcePickerComponent, IonIcon, ImageUrlPipe, TranslocoPipe],
+  imports: [LoaderComponent, ImageSourcePickerComponent, FormFieldComponent, IonIcon, ImageUrlPipe, TranslocoPipe],
 })
 export class PhotoPickerComponent implements OnDestroy {
   @Input() photos: PhotoPickerItem[] = [];
   @Input() maxPhotos = 20;
   /** Shows a hint that photos can be dragged into nearby rich-text content (e.g. the Jurnal editor). */
   @Input() dragHint = false;
+  /** When set (a translation key), each uploaded photo gets a button under it that emits `(use)`. */
+  @Input() useLabelKey: string | null = null;
+  /** Photos for which this returns true show `usedLabelKey` instead, so the button reads as a way back. */
+  @Input() isUsed: ((photo: PhotoPickerItem) => boolean) | null = null;
+  @Input() usedLabelKey: string | null = null;
+  /** When set (a translation key), photos are listed one per row, each with a caption field. */
+  @Input() captionLabelKey: string | null = null;
+  @Input() captionPlaceholderKey: string | null = null;
 
   @Output() photosChange = new EventEmitter<PhotoPickerItem[]>();
   /** Fires with the removed item so the parent can delete it server-side if it was already persisted (has an `id`). */
   @Output() removed = new EventEmitter<PhotoPickerItem>();
+  /** The `useLabelKey` button of a photo was pressed. */
+  @Output() use = new EventEmitter<PhotoPickerItem>();
+
+  /** Enter was pressed in a photo's caption field. */
+  @Output() captionSubmit = new EventEmitter<PhotoPickerItem>();
 
   errorMessage = '';
 
@@ -143,6 +158,23 @@ export class PhotoPickerComponent implements OnDestroy {
     event.dataTransfer?.setData('text/uri-list', url);
     event.dataTransfer?.setData('text/plain', url);
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
+  }
+
+  setCaption(index: number, event: Event): void {
+    const caption = (event.target as HTMLInputElement).value;
+    this._emit(this.photos.map((p, i) => (i === index ? { ...p, caption } : p)));
+  }
+
+  submitCaption(index: number, event: Event): void {
+    event.preventDefault();
+    // Closes the phone keyboard, so the result is visible.
+    (event.target as HTMLInputElement).blur();
+    this.captionSubmit.emit(this.photos[index]);
+  }
+
+  useAction(photo: PhotoPickerItem, event: Event): void {
+    event.stopPropagation();
+    this.use.emit(photo);
   }
 
   setDefault(index: number): void {

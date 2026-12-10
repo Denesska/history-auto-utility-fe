@@ -236,3 +236,8 @@
 // The bottom-bar editor itself (slots, drag handle, Save/Cancel) is a separate component now
 // (`bottom-bar-editor-panel/`, reparented to <body> — see its own doc comment) with its own
 // stylesheet; only the collapsed preview row above stays here.
+
+// Version/build info at the very end of the page (the only place phones see it).
+.st-build-info {
+  margin-top: 8px;
+}

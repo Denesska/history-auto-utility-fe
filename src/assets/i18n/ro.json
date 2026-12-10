@@ -407,8 +407,7 @@
     "entry": {
       "pin": "Fixează",
       "unpin": "Anulează fixarea",
-      "save": "Salvează intrarea",
-      "draftSaved": "Ciorna a fost salvată"
+      "save": "Salvează intrarea"
     },
     "form": {
       "category": "Categorie",
@@ -418,13 +417,12 @@
       "cost": "Cost (RON)",
       "date": "Dată",
       "title": "Titlu",
-      "titlePlaceholder": "Dă un titlu intrării tale",
-      "vjTitlePlaceholder": "Descriere scurtă a evenimentului",
+      "titlePlaceholder": "Titlu (opțional — folosim primele cuvinte)",
+      "vjTitlePlaceholder": "Titlu (opțional — folosim primele cuvinte)",
       "tags": "Etichete",
       "tagsHint": "Apasă Enter sau virgulă pentru a adăuga o etichetă",
-      "content": "Conținut",
-      "contentPlaceholder": "Scrie povestea ta aici…",
-      "vjContentPlaceholder": "Descrie ce s-a întâmplat, ce ai observat, ce a fost înlocuit…",
+      "contentPlaceholder": "La ce te gândești?",
+      "vjContentPlaceholder": "Ce ai făcut la mașină? Câteva idei sunt de ajuns…",
       "status": "Status",
       "statusDraft": "Ciornă",
       "statusPublished": "Publicat",
@@ -432,16 +430,22 @@
       "publish": "Publică",
       "selectCategory": "Selectează categoria",
       "selectVehicle": "Selectează vehiculul",
-      "mileagePlaceholder": "ex. 184 200",
       "optionalPlaceholder": "Opțional",
-      "titleRequired": "Titlul este obligatoriu",
       "addTag": "Adaugă etichetă",
-      "notesStory": "Notițe / Poveste",
       "photos": "Fotografii",
-      "saved": "Salvat",
-      "details": "Detalii",
-      "next": "Continuă",
-      "photosOptional": "opțional"
+      "photosOptional": "opțional",
+      "preview": "Previzualizare",
+      "backToWriting": "Înapoi la scris",
+      "titleOrTextRequired": "Scrie un titlu sau măcar câteva cuvinte",
+      "detailsVehicle": "Detalii: serie, dată, km, etichete",
+      "detailsPersonal": "Detalii: dată și etichete",
+      "photosUploading": "Pozele se încarcă…",
+      "photosFailed": "Unele poze nu s-au încărcat.",
+      "retry": "Încearcă din nou",
+      "saveFailed": "Nu am putut salva. Textul tău e păstrat aici; încearcă din nou.",
+      "photoCaption": "Descriere",
+      "photoCaptionPlaceholder": "Ce se vede în poză? (opțional)",
+      "captionHint": "Descrierile se salvează singure, odată cu postarea."
     },
     "editor": {
       "bold": "Bold",
@@ -453,7 +457,20 @@
       "blockquote": "Citat",
       "link": "Link",
       "linkPrompt": "Introdu URL-ul linkului:",
-      "toolbarLabel": "Bara de instrumente a editorului"
+      "toolbarLabel": "Bara de instrumente a editorului",
+      "undo": "Anulează",
+      "redo": "Refă",
+      "photoSize": "Mărimea pozei",
+      "photoLeft": "Stânga",
+      "photoRight": "Dreapta",
+      "photoFull": "Centru",
+      "photoHalf": "Jumătate",
+      "photoRemove": "Scoate din text",
+      "insertPhoto": "Pune în text",
+      "photoInserted": "Poza a fost pusă în text",
+      "photoMove": "Mută poza",
+      "captionApplied": "Descrierea a fost aplicată",
+      "photoRemoved": "Poza a fost scoasă din text"
     },
     "vehicleCategories": {
       "repair": "Reparație",
@@ -488,7 +505,75 @@
     },
     "empty": {
       "personal": "Nu există intrări încă. Începe să scrii!",
-      "vehicle": "Nu există intrări pentru acest vehicul încă."
+      "vehicle": "Nu există intrări pentru acest vehicul încă.",
+      "filtered": "Nimic nu se potrivește cu ce cauți."
+    },
+    "readingTime": "{{minutes}} min de citit",
+    "context": {
+      "personal": "Gândurile mele",
+      "carJournal": "Jurnalul mașinii"
+    },
+    "draft": {
+      "savedLocally": "Păstrat automat pe acest dispozitiv",
+      "restored": "Ți-am recuperat textul nesalvat din {{time}}.",
+      "backToSaved": "Revino la versiunea salvată",
+      "startOver": "Începe de la zero"
+    },
+    "series": {
+      "label": "Serie",
+      "hint": "Leagă postările despre același proiect, de ex. o restaurare.",
+      "none": "Fără serie",
+      "createOption": "+ Serie nouă",
+      "newTitle": "Numele seriei",
+      "newPlaceholder": "ex. Restaurarea pragurilor",
+      "create": "Creează seria",
+      "createFailed": "Seria nu a putut fi creată.",
+      "part": "Partea {{number}}",
+      "partOf": "Partea {{number}} din {{total}}",
+      "writeNext": "Scrie partea următoare",
+      "previous": "Anterioara",
+      "next": "Următoarea"
+    },
+    "ai": {
+      "title": "Asistent IA",
+      "subtitleVehicle": "Corectează, aranjează sau scrie postarea",
+      "subtitlePersonal": "Corectează greșelile și aranjează pozele — gândurile rămân ale tale",
+      "correct": "Corectează greșelile",
+      "correctHint": "Ortografie, gramatică și diacritice, fără să-ți schimbe cuvintele",
+      "layout": "Aranjează pozele în text",
+      "layoutHint": "Pune fiecare poză lângă pasajul potrivit",
+      "layoutNoPhotos": "Adaugă poze ca să poată fi aranjate",
+      "generate": "Scrie o versiune completă",
+      "generateHint": "Din ideile și pozele tale; ține cont de postările anterioare din serie",
+      "left": "Mai ai {{day}} azi · {{week}} săptămâna aceasta",
+      "limit": {
+        "daily": "Ai folosit toate generările de azi. Revino mâine.",
+        "weekly": "Ai folosit toate generările din săptămâna aceasta. Revin luni."
+      },
+      "run": "Pregătește propunerea",
+      "working": "Lucrez la text…",
+      "privacy": "Textul și pozele sunt trimise către serviciul IA (Google Gemini) doar când apeși butonul. Nimic nu se schimbă fără acordul tău.",
+      "applied": "Propunerea IA a fost aplicată.",
+      "undo": "Revino la textul meu",
+      "errors": {
+        "uploads": "Așteaptă să se încarce toate pozele.",
+        "noCar": "Alege mai întâi mașina.",
+        "running": "O postare se generează deja. Așteaptă puțin.",
+        "notesShort": "Scrie câteva idei despre ce s-a făcut, apoi încearcă din nou.",
+        "tooLong": "Textul este prea lung pentru asistent.",
+        "nothing": "Nu e nimic de prelucrat încă: scrie ceva sau adaugă poze.",
+        "quota": "Asistentul IA e în pauză pentru moment (limită de utilizare). Poți scrie și salva ca de obicei.",
+        "unavailable": "Asistentul IA nu răspunde acum. Încearcă peste câteva minute.",
+        "generic": "Nu am putut pregăti propunerea. Încearcă din nou."
+      },
+      "preview": {
+        "title": "Propunerea asistentului",
+        "reject": "Păstrează textul meu",
+        "accept": "Folosește propunerea",
+        "hint": "Apasă ✓ ca să folosești propunerea sau ✕ ca să păstrezi textul tău. Poți edita și apoi publica.",
+        "changes": "Corecturi: {{count}}",
+        "noChanges": "Nu am găsit greșeli de corectat."
+      }
     }
   },
   "documents": {
@@ -999,6 +1084,19 @@
       "deleteAlert": {
         "fallbackName": "acest vehicul"
       },
+      "battery": {
+        "label": "Capacitate baterie (utilizabilă, kWh)",
+        "hint": "Folosită pentru a arăta cât din energie a ajuns efectiv în baterie și pierderile la încărcare.",
+        "lookup": "Caută online",
+        "use": "Folosește valoarea",
+        "multiple": "Anul corespunde mai multor versiuni de baterie — alege-o pe cea corectă sau introdu capacitatea manual.",
+        "none": "Nu am găsit un rezultat clar — introdu capacitatea manual.",
+        "sources": "Surse:",
+        "option": "{{label}} — {{usable}} kWh utilizabili{{years}}",
+        "optionWithGross": "{{label}} — {{usable}} kWh utilizabili ({{gross}} kWh brut){{years}}",
+        "unavailable": "Căutarea bateriei nu este disponibilă acum. Introdu capacitatea manual.",
+        "failed": "Nu am putut căuta capacitatea bateriei. Încearcă din nou sau introdu-o manual."
+      },
       "mileageHint": {
         "title": "Kilometrajul inițial este recomandat.",
         "desc": "Îmbunătățește urmărirea mentenanței, notificările de service și acuratețea rapoartelor. Poți continua și fără el."
@@ -1415,8 +1513,11 @@
       },
       "charge": {
         "title": "Detalii încărcare",
-        "consumptionValue": "{{ value }} kWh/100km"
-      }
+        "consumptionValue": "{{ value }} kWh/100km",
+        "intoBattery": "În baterie: ~{{ kwh }} kWh",
+        "losses": "Pierderi la încărcare: ~{{ kwh }} kWh ({{ pct }}%)"
+      },
+      "workDone": "Ce s-a schimbat"
     },
     "toast": {
       "createSuccess": "Înregistrarea a fost adăugată cu succes!",
@@ -1431,15 +1532,38 @@
       "entries": "înregistrări de întreținere",
       "nextService": "Următorul service",
       "inDays": "Peste <strong>{{ days }}</strong> zile",
-      "estimated": "Est. {{ date }}"
+      "estimated": "Est. {{ date }}",
+      "energyThisMonth": "Energie luna aceasta",
+      "avgEnergy": "Medie {{ value }} kWh/100 km",
+      "avgEnergyCost": "Medie {{ value }} kWh · {{ cost }} lei /100 km"
     },
     "tabs": {
       "all": "Toate",
       "upcoming": "Viitoare",
       "history": "Istoric"
     },
+    "refuel": {
+      "chargingTitle": "Încărcare · {{ month }}",
+      "fuelTitle": "Alimentare · {{ month }}",
+      "charging": "Încărcare",
+      "fuel": "Alimentare",
+      "sessionOne": "{{ count }} sesiune",
+      "sessionMany": "{{ count }} sesiuni",
+      "kmDriven": "{{ km }} km parcurși",
+      "toggleAria": "Afișează sau ascunde alimentările și încărcările",
+      "openMonth": "Deschide {{ month }}",
+      "rollingHintCharging": "Medie pe ultimii ~150 km",
+      "rollingHintFuel": "Medie pe ultimii ~400 km",
+      "lossRow": "−{{ kwh }} kWh ({{ pct }}%)",
+      "lossRowKwh": "−{{ kwh }} kWh",
+      "lossMonth": "Pierderi {{ kwh }} kWh · {{ pct }}%",
+      "lossMonthKwh": "Pierderi {{ kwh }} kWh",
+      "lossHint": "Pierdere la încărcare: energia de la stație care nu a ajuns în baterie",
+      "lossNoCapacity": "Setează capacitatea bateriei pentru a vedea pierderile la încărcare"
+    },
     "yearGroup": {
-      "summary": "{{ count }} intervenții · {{ total }} lei"
+      "summary": "{{ count }} întreținere · {{ total }} lei",
+      "energy": "Energie {{ total }} lei"
     },
     "empty": {
       "noRecords": "Nu există înregistrări încă",
@@ -1468,7 +1592,10 @@
     },
     "sidebar": {
       "categories": "Categorii de service",
-      "tip": "Sfat: Menține întreținerea la zi pentru performanțe optime și o valoare de revânzare mai bună."
+      "tip": "Sfat: Menține întreținerea la zi pentru performanțe optime și o valoare de revânzare mai bună.",
+      "clearFilter": "Șterge ({{ count }})",
+      "selectGroup": "Selectează {{ group }}",
+      "multiHint": "Atinge pentru filtrare. Bifează, Ctrl+click sau apăsare lungă pentru mai multe."
     },
     "priority": {
       "expired": "Expirat",
@@ -1492,7 +1619,20 @@
       "lightService": "Lumini",
       "transmissionService": "Transmisie",
       "fuel": "Combustibil",
-      "other": "Altele"
+      "other": "General"
+    },
+    "groups": {
+      "routine": "Revizie periodică",
+      "engine": "Motor",
+      "transmission": "Transmisie",
+      "brakes": "Frâne",
+      "suspension": "Suspensie și direcție",
+      "cooling": "Răcire și climă",
+      "electrical": "Electrică",
+      "body": "Caroserie",
+      "inspection": "Inspecție",
+      "fuel": "Combustibil",
+      "general": "General"
     },
     "form": {
       "title": "Adaugă întreținere",
@@ -1673,14 +1813,112 @@
       "statusNoHistory": "Fără istoric",
       "add": "Adaugă element",
       "sheetTitle": "Ce s-a schimbat?",
-      "groupFluids": "Uleiuri și lichide",
-      "groupFilters": "Filtre",
-      "groupOther": "Altele",
       "groupRepairs": "Reparații",
       "customPlaceholder": "Altă lucrare…",
       "customAdd": "Adaugă",
-      "done": "Gata"
+      "done": "Gata",
+      "summaryGroups": "Se numără la: {{groups}}",
+      "summaryPlan": "Repornește în Plan: {{items}}",
+      "searchPlaceholder": "Caută…",
+      "showAll": "Arată toate itemele (încă {{count}})",
+      "noMatch": "Niciun item potrivit. Folosește „Altă lucrare…” mai jos."
+    },
+    "imported": {
+      "estimated": "estimat",
+      "missing": "lipsă",
+      "fromMybmw": "Importat din MyBMW"
+    },
+    "bmwImport": {
+      "entry": "Importă din MyBMW",
+      "title": "Import din MyBMW",
+      "defaultDescription": "Încărcare",
+      "intro": "Importă sesiunile de încărcare exportate din aplicația MyBMW (.xlsx) pentru {{ car }}.",
+      "pickFile": "Alege fișierul .xlsx",
+      "pickHint": "Fișierul este citit doar pentru a-ți arăta o previzualizare. Nu se salvează nimic până nu confirmi.",
+      "reading": "Se citește fișierul…",
+      "share": {
+        "invalidFile": "Acest fișier nu este un export de încărcare MyBMW (.xlsx).",
+      "fileTitle": "Istoric de încărcare primit",
+      "sessions": "{{ count }} sesiuni de încărcare",
+      "carLabel": "Mașină",
+      "carPlaceholder": "Alege mașina",
+      "vinHint": "VIN …{{ suffix }}",
+      "continue": "Continuă",
+      "noCarTitle": "Nicio mașină electrică sau hibrid plug-in",
+      "noCarBody": "Nu există nicio mașină electrică sau hibrid plug-in în acest cont în care să se poată importa istoricul de încărcare.",
+      "noCarBusinessHint": "Dacă mașina ta este în contul personal, treci din contul de firmă în cel personal și partajează din nou fișierul."
+      },
+      "vin": {
+        "title": "Fișierul pare să fie de la altă mașină",
+        "body": "VIN-ul din fișier se termină în „{{ fileVin }}\", al acestei mașini în „{{ carVin }}\".",
+        "importAnyway": "Importă oricum"
+      },
+      "preview": {
+        "summary": "{{ selected }} din {{ total }} selectate",
+        "selectAll": "Selectează tot",
+        "selectNone": "Deselectează tot",
+        "selectRow": "Selectează această încărcare",
+        "skipped": "{{ count }} rânduri din fișier au fost ignorate.",
+        "alreadyImported": "Deja importată",
+        "missingKwh": "kWh lipsă în fișier",
+        "missingCost": "Cost lipsă în fișier",
+        "missingBoth": "kWh și cost lipsă în fișier",
+        "import": "Importă {{ count }} încărcări",
+        "companyExpense": "Toate încărcările sunt cheltuieli de firmă",
+        "ignoredNoEnergy": "{{ count }} încărcări fără energie au fost ignorate",
+        "rowLoss": "Pierderi ~{{ kwh }} kWh ({{ pct }}%)",
+        "lossSummary": "Pierderi totale ~{{ kwh }} kWh (medie {{ pct }}%)",
+        "lossNoCapacity": "Setează capacitatea bateriei pe mașină ca să vezi pierderile la încărcare."
+      },
+      "estimate": {
+        "title": "Unele valori lipsesc",
+        "body": "{{ count }} încărcări selectate nu au kWh și/sau cost în fișier. Ce facem?",
+        "optEstimate": "Estimează valorile lipsă",
+        "total": "Total: ≈ {{ kwh }} kWh, ≈ {{ cost }}",
+        "optLeave": "Las câmpurile goale",
+        "leaveHint": "Se importă doar ce există în fișier; valorile lipsă apar ca „—\".",
+        "capacityHint": "Capacitatea bateriei acestei mașini nu este cunoscută. Introdu-o pentru a obține estimări.",
+        "capacity": "Capacitatea bateriei",
+        "recalculate": "Calculează estimările",
+        "howToFile": "≈ {{ capacity }} kWh din priză pentru o încărcare completă (dedus din acest fișier). kWh = variația nivelului bateriei × această valoare, cost = kWh × tarif. Valorile estimate sunt marcate ca atare în Istoric.",
+        "howToCar": "≈ {{ capacity }} kWh pentru o încărcare completă (capacitatea bateriei setată pe mașină). kWh = variația nivelului bateriei × această valoare, cost = kWh × tarif. Valorile estimate sunt marcate ca atare în Istoric."
+      },
+      "toast": {
+        "done": "{{ created }} încărcări importate ({{ skipped }} existau deja)"
+      },
+      "errors": {
+        "generic": "Importul a eșuat. Încearcă din nou.",
+        "BMW_IMPORT_INVALID_FILE": "Fișierul nu pare un export de încărcări MyBMW.",
+        "BMW_IMPORT_NO_ROWS": "Nu s-au găsit sesiuni de încărcare în fișier.",
+        "BMW_IMPORT_FILE_TOO_LARGE": "Fișierul este prea mare."
+      },
+      "notes": {
+        "soc": "Nivel baterie: {{ start }}% → {{ end }}%",
+        "duration": "Durată: {{ value }}",
+        "hm": "{{ h }} h {{ m }} min",
+        "m": "{{ m }} min",
+        "tariff": "Tarif: {{ value }} {{ currency }}/kWh",
+        "address": "Locul încărcării: {{ value }}",
+        "unplugged": "Deconectat: {{ value }}"
+      }
     }
+  },
+  "buildInfo": {
+    "title": "Despre aplicație",
+    "env": {
+      "dev": "DEV",
+      "test": "TEST",
+      "prod": "PROD"
+    },
+    "labels": {
+      "version": "Versiune",
+      "build": "Build",
+      "since": "Față de release",
+      "built": "Compilat la",
+      "status": "Stare"
+    },
+    "modified": "modificat",
+    "commitsAfter": "{{ count }} commit-uri după {{ version }}"
   },
   "settings": {
     "title": "Setări",
@@ -2236,7 +2474,9 @@
         "saved": "Setările AI au fost salvate.",
         "saveError": "Nu am putut salva setările. Încearcă din nou.",
         "loadError": "Nu am putut încărca setările.",
-        "invalid": "Introdu numere valide, non-negative, în fiecare câmp."
+        "invalid": "Introdu numere valide, non-negative, în fiecare câmp.",
+        "journalDaily": "Jurnal: postări generate / zi / utilizator",
+        "journalWeekly": "Jurnal: postări generate / săptămână / utilizator"
       },
       "limit": {
         "title": "Limită utilizator",
@@ -2257,7 +2497,11 @@
         "identity_extract": "Scanare identitate",
         "maintenance_category": "Categorii mentenanță",
         "vehicle_silhouette": "Siluete vehicule",
-        "maintenance_invoice_extract": "Scanare facturi mentenanță"
+        "maintenance_invoice_extract": "Scanare facturi mentenanță",
+        "journal_correct": "Jurnal: corectare text",
+        "journal_layout": "Jurnal: aranjare poze",
+        "journal_generate": "Jurnal: generare postări",
+        "battery_lookup": "Căutare capacitate baterie"
       },
       "reasons": {
         "burst": "prea multe cereri",

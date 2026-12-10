@@ -39,6 +39,44 @@ $tile: 90px;
   margin-bottom: 12px;
 }
 
+.pp-item { display: flex; flex-direction: column; gap: 4px; width: $tile; }
+
+// One photo per row, with its caption beside it.
+.pp-grid--captions {
+  flex-direction: column;
+  align-items: stretch;
+
+  .pp-item { flex-direction: row; align-items: flex-start; gap: 10px; width: 100%; }
+  .pp-thumb { flex-shrink: 0; }
+}
+
+.pp-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+
+  app-form-field { align-self: stretch; }
+  .pp-use { padding: 2px 12px; }
+}
+
+.pp-use {
+  min-height: 32px;
+  padding: 2px 4px;
+  border: 1px solid var(--hau-border);
+  border-radius: var(--hau-radius-sm);
+  background: var(--hau-surface);
+  color: var(--hau-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.pp-use--used { color: var(--hau-text-muted); background: transparent; border-style: dashed; }
+
 // ── Thumbnails ──────────────────────────────────────────────────────────────
 .pp-thumb {
   position: relative;

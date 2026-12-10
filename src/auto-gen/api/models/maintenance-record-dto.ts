@@ -44,4 +44,17 @@ export interface MaintenanceRecordDto {
   service_date: string;
   service_type: ServiceType;
   thumbnailUrl?: string | null;
+  /** Values of this record that are estimates (e.g. imported charges): 'energy_kwh' | 'cost'. */
+  estimated_fields?: Array<string>;
+  /** Values absent from the source (imported charges), shown as "—" instead of 0. */
+  missing_fields?: Array<string>;
+  /** Where the record came from, e.g. 'MYBMW'; null for manual entries. */
+  import_source?: string | null;
+  /** Battery level at plug-in / unplug, 0..1. */
+  soc_start?: number | null;
+  soc_end?: number | null;
+  /** Energy that actually reached the battery, and the loss vs. the wall energy. */
+  battery_energy_kwh?: number | null;
+  charging_loss_kwh?: number | null;
+  charging_loss_pct?: number | null;
 }

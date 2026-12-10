@@ -18,6 +18,13 @@ export const maintenanceRoutes: Routes = [
     providers: [MaintenanceFacade, importProvidersFrom(NgxsModule.forFeature([MaintenanceState]))],
   },
   {
+    // Landing screen for a MyBMW charging export shared into the app (share sheet): picks the car,
+    // then opens the import panel. Both contexts: the backend only lists the context's own cars.
+    path: 'import-bmw',
+    data: { scope: ['personal', 'business'], feature: 'maintenance' },
+    loadComponent: () => import('./bmw-import/bmw-share-import.component').then(m => m.BmwShareImportComponent),
+  },
+  {
     path: '**',
     redirectTo: '',
   },

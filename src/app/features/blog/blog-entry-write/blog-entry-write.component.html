@@ -2,22 +2,41 @@
      slot (replacing the back button), publish in the end slot. See
      ionViewWillEnter, and HeaderActionsService for the app-wide convention.
      "Save draft" has no top-bar equivalent, so it stays inline in the footer. -->
+<!-- While the AI's proposal is on screen the same two slots mean "keep my text" / "use it". -->
 <ng-template #headerStartActionsTpl>
   <button
     class="hau-header-icon-btn"
     type="button"
     [disabled]="isSaving"
-    [attr.aria-label]="'common.cancel' | transloco"
-    (click)="cancel()">
+    [attr.aria-label]="(aiResult ? 'blog.ai.preview.reject' : 'common.cancel') | transloco"
+    (click)="aiResult ? dismissAi() : cancel()">
     <ion-icon name="close-outline"></ion-icon>
   </button>
 </ng-template>
 
 <ng-template #headerActionsTpl>
+  @if (aiResult) {
+    <button
+      class="hau-header-icon-btn hau-header-icon-btn--primary"
+      type="button"
+      [attr.aria-label]="'blog.ai.preview.accept' | transloco"
+      (click)="acceptAi()">
+      <ion-icon name="checkmark-outline"></ion-icon>
+    </button>
+  } @else {
+  <!-- Preview is a laptop tool: hidden below 1024px (global rule in this component's styles). -->
+  <button
+    class="hau-header-icon-btn journal-desktop-only"
+    type="button"
+    [attr.aria-pressed]="showPreview"
+    [attr.aria-label]="(showPreview ? 'blog.form.backToWriting' : 'blog.form.preview') | transloco"
+    (click)="showPreview = !showPreview">
+    <ion-icon [name]="showPreview ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+  </button>
   <button
     class="hau-header-icon-btn hau-header-icon-btn--primary"
     type="button"
-    [disabled]="isSaving"
+    [disabled]="isSaving || !ready"
     [attr.aria-label]="'blog.form.publish' | transloco"
     (click)="publish()">
     @if (isSaving) {
@@ -26,186 +45,187 @@
       <ion-icon name="checkmark-outline"></ion-icon>
     }
   </button>
+  }
 </ng-template>
 
 <ion-content class="write-page">
-  <div class="write-inner"
-       [class.vj-step1]="isVehicle && mobileStep === 1"
-       [class.vj-step2]="isVehicle && mobileStep === 2">
+  @if (aiResult) {
+    <app-journal-ai-preview
+      appOverlayBack
+      (overlayBackClose)="dismissAi()"
+      [result]="aiResult"
+      [cover]="coverInText ? null : coverUrl"
+      [corrected]="aiCorrected"></app-journal-ai-preview>
+  }
 
-    <!-- ── Category toggle (hidden on mobile step-2) ─────────────────── -->
-    <div class="category-toggle">
-      <button
-        type="button"
-        class="cat-btn"
-        [class.active]="activeCategory === 'PERSONAL'"
-        (click)="setCategory('PERSONAL')">
-        {{ 'blog.tabs.personal' | transloco }}
-      </button>
-      <button
-        type="button"
-        class="cat-btn"
-        [class.active]="activeCategory === 'VEHICLE'"
-        (click)="setCategory('VEHICLE')">
-        {{ 'blog.tabs.vehicle' | transloco }}
-      </button>
-    </div>
+  <!-- Hidden, not removed, under the proposal: the editor keeps its content and history. -->
+  <form class="composer" [class.composer--preview]="showPreview" [class.composer--hidden]="aiResult" [formGroup]="form" (ngSubmit)="publish()">
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
-    <!-- PERSONAL FORM                                                  -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
-    @if (!isVehicle) {
-      <form class="write-form" [formGroup]="form" (ngSubmit)="publish()">
+    @if (restored) {
+      <div class="banner" role="status">
+        <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+        <span>{{ 'blog.draft.restored' | transloco: { time: restorableTime(restored.savedAt) } }}</span>
+        <button type="button" class="banner-btn" (click)="discardRestored()">
+          {{ (isEditMode ? 'blog.draft.backToSaved' : 'blog.draft.startOver') | transloco }}
+        </button>
+        <button type="button" class="banner-btn" [attr.aria-label]="'common.close' | transloco" (click)="restored = null">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+    }
 
-        <app-form-field
-          [label]="'blog.form.date' | transloco"
-          [inputType]="InputType.Date"
-          [formControl]="form.controls.date">
-        </app-form-field>
+    @if (aiUndo) {
+      <div class="banner" role="status">
+        <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+        <span>{{ 'blog.ai.applied' | transloco }}</span>
+        <button type="button" class="banner-btn banner-btn--primary" (click)="undoAi()">
+          <ion-icon name="arrow-undo-outline"></ion-icon>{{ 'blog.ai.undo' | transloco }}
+        </button>
+        <button type="button" class="banner-btn" [attr.aria-label]="'common.close' | transloco" (click)="aiUndo = null">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+    }
 
+    <div class="composer-main">
+
+      <!-- ── Where it belongs ──────────────────────────────────────── -->
+      @if (carLocked) {
+        <div class="context-chip">
+          <ion-icon name="car-outline" aria-hidden="true"></ion-icon>
+          <span>{{ 'blog.context.carJournal' | transloco }}@if (selectedCar) { · {{ selectedCar.make }} {{ selectedCar.model }}}</span>
+        </div>
+      } @else {
+        <div class="category-toggle" role="group">
+          <button type="button" class="cat-btn" [class.active]="!isVehicle" [attr.aria-pressed]="!isVehicle" (click)="setCategory('PERSONAL')">
+            <ion-icon name="book-outline" aria-hidden="true"></ion-icon>{{ 'blog.context.personal' | transloco }}
+          </button>
+          <button type="button" class="cat-btn" [class.active]="isVehicle" [attr.aria-pressed]="isVehicle" (click)="setCategory('VEHICLE')">
+            <ion-icon name="car-outline" aria-hidden="true"></ion-icon>{{ 'blog.context.carJournal' | transloco }}
+          </button>
+        </div>
+        @if (isVehicle) {
+          <app-form-field
+            [label]="'blog.form.vehicle' | transloco"
+            [required]="true"
+            [invalid]="carMissing"
+            [error]="carMissing ? 'shared.formField.errors.required' : null">
+            <app-dropdown
+              [fullWidth]="true"
+              [options]="carOptions"
+              [placeholder]="'blog.form.selectVehicle' | transloco"
+              [value]="selectedCarId ?? ''"
+              (valueChange)="onCarChange($event)">
+            </app-dropdown>
+          </app-form-field>
+        }
+      }
+
+      @if (showPreview) {
+        <article class="write-preview">
+          @if (coverUrl && !coverInText) { <img class="write-preview-cover" [src]="coverUrl | imageUrl" alt="" /> }
+          <h1>{{ form.controls.title.value }}</h1>
+          <app-journal-article [doc]="form.controls.contentJson.value" [followLinks]="false"></app-journal-article>
+        </article>
+      }
+
+      <!-- Kept alive under the preview, so the editor never loses its cursor or undo history. -->
+      <div class="write-fields">
         <app-form-field
           [label]="'blog.form.title' | transloco"
-          [placeholder]="'blog.form.titlePlaceholder' | transloco"
-          [errorMessages]="{ required: 'blog.form.titleRequired' }"
+          [placeholder]="(isVehicle ? 'blog.form.vjTitlePlaceholder' : 'blog.form.titlePlaceholder') | transloco"
+          [required]="false"
+          [errorMessages]="{ required: 'blog.form.titleOrTextRequired' }"
           [formControl]="form.controls.title">
         </app-form-field>
 
-        <!-- Photos -->
-        <div class="step-group">
-          <label class="form-label">{{ 'blog.form.photos' | transloco }} <span class="opt">({{ 'blog.form.photosOptional' | transloco }})</span></label>
-          <app-photo-picker [(photos)]="photos" [dragHint]="true"></app-photo-picker>
-        </div>
+        <app-tiptap-editor
+          (photoDropped)="syncCaptions()"
+          [formControl]="form.controls.contentJson"
+          [placeholder]="(isVehicle ? 'blog.form.vjContentPlaceholder' : 'blog.form.contentPlaceholder') | transloco">
+        </app-tiptap-editor>
+      </div>
+    </div>
 
-        <div class="step-group">
-          <label class="form-label">{{ 'blog.form.content' | transloco }}</label>
-          <app-tiptap-editor
-            [formControl]="form.controls.contentJson"
-            [placeholder]="'blog.form.contentPlaceholder' | transloco">
-          </app-tiptap-editor>
-        </div>
+    <div class="composer-side">
 
-        <div class="step-group">
-          <label class="form-label">{{ 'blog.form.tags' | transloco }}</label>
-          <div class="tags-field">
-            @for (tag of tags; track tag.label) {
-              <span class="tag-chip tag--{{ tag.color }}">
-                {{ tag.label }}
-                <button type="button" class="tag-remove" (click)="removeTag(tag.label)">
-                  <ion-icon name="close-outline"></ion-icon>
-                </button>
-              </span>
-            }
-            <input
-              type="text"
-              class="tag-input"
-              [placeholder]="'blog.form.addTag' | transloco"
-              [value]="tagInput"
-              (input)="onTagInputChange($event)"
-              (keydown)="onTagInputKeydown($event)" />
-            <button type="button" class="tag-add-btn" (click)="addTagFromInput()">
-              <ion-icon name="add-outline"></ion-icon>
-            </button>
-          </div>
-          <span class="field-hint">{{ 'blog.form.tagsHint' | transloco }}</span>
-        </div>
+      <div class="side-block">
+        <span class="form-label">{{ 'blog.form.photos' | transloco }} <span class="opt">({{ 'blog.form.photosOptional' | transloco }})</span></span>
+        @if (photos.length) { <span class="field-hint">{{ 'blog.form.captionHint' | transloco }}</span> }
+        <app-photo-picker
+          [photos]="photos"
+          (photosChange)="onPhotosChange($event)"
+          captionLabelKey="blog.form.photoCaption"
+          captionPlaceholderKey="blog.form.photoCaptionPlaceholder"
+          useLabelKey="blog.editor.insertPhoto"
+          [isUsed]="isInText"
+          usedLabelKey="blog.editor.photoRemove"
+          (use)="toggleInText($event)"
+          (captionSubmit)="applyCaption($event)"></app-photo-picker>
+        @if (uploading) {
+          <p class="upload-status" role="status"><ion-spinner name="crescent"></ion-spinner>{{ 'blog.form.photosUploading' | transloco }}</p>
+        }
+        @if (uploadFailed) {
+          <p class="upload-status upload-status--error" role="alert">
+            {{ 'blog.form.photosFailed' | transloco }}
+            <button type="button" class="banner-btn" (click)="retryUploads()">{{ 'blog.form.retry' | transloco }}</button>
+          </p>
+        }
+      </div>
 
-        <div class="write-footer">
-          <div class="draft-status">
-            @if (draftSaved) {
-              <ion-icon name="checkmark-circle-outline" class="draft-icon"></ion-icon>
-              <span class="draft-text">{{ 'blog.entry.draftSaved' | transloco }}</span>
-            }
-          </div>
-          <div class="footer-btns">
-            <button type="button" class="btn-draft" (click)="saveDraft()" [disabled]="isSaving">{{ 'blog.form.saveDraft' | transloco }}</button>
-          </div>
-        </div>
+      <app-journal-ai-assistant
+        [isVehicle]="isVehicle"
+        [quota]="aiQuota"
+        [busy]="aiBusy"
+        [hasPhotos]="photos.length > 0"
+        [hasText]="hasText"
+        [error]="aiError"
+        (enabledChange)="onAssistantToggle($event)"
+        (run)="runAssistant($event)"></app-journal-ai-assistant>
 
-      </form>
-    }
+      <!-- ── Details ───────────────────────────────────────────────── -->
+      <section class="details" [class.details--open]="detailsOpen">
+        <button type="button" class="details-toggle" [attr.aria-expanded]="detailsOpen" (click)="detailsOpen = !detailsOpen">
+          <span>{{ (isVehicle ? 'blog.form.detailsVehicle' : 'blog.form.detailsPersonal') | transloco }}</span>
+          <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+        </button>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
-    <!-- VEHICLE JOURNAL FORM                                           -->
-    <!--                                                                -->
-    <!-- Desktop/Tablet layout (CSS order):                             -->
-    <!--   1. vj-vehicle  — vehicle card picker                         -->
-    <!--   2. vj-main     — title + category + content + photos         -->
-    <!--   3. vj-meta     — mileage+date+price | tags                   -->
-    <!--   4. vj-footer   — save draft + publish                        -->
-    <!--                                                                -->
-    <!-- Mobile step-1: vj-main (title+content+photos) + Next           -->
-    <!-- Mobile step-2: step2-topbar + vj-vehicle + vj-meta + vj-footer -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
-    @if (isVehicle) {
-      <form
-        class="vj-form"
-        [class.step-1]="mobileStep === 1"
-        [class.step-2]="mobileStep === 2"
-        [formGroup]="form"
-        (ngSubmit)="publish()">
-
-        <!-- ── Step-2 compact topbar (mobile only) ──────────────────── -->
-        <div class="step2-topbar">
-          <button type="button" class="step2-back-btn" (click)="prevMobileStep()">
-            <ion-icon name="arrow-back-outline"></ion-icon>
-            {{ 'blog.form.details' | transloco }}
-          </button>
-          @if (form.controls.title.value) {
-            <span class="step2-title">{{ form.controls.title.value }}</span>
-          }
-        </div>
-
-        <!-- ── 1. Vehicle selector ───────────────────────────────────── -->
-        <div class="vj-vehicle">
-          <label class="form-label">{{ 'blog.form.selectVehicle' | transloco }} <span class="hau-field__req">*</span></label>
-          <div class="car-picker-grid">
-            @for (car of cars; track car.id) {
-              <button
-                type="button"
-                class="car-card"
-                [class.selected]="selectedCar?.id === car.id"
-                (click)="selectCar(car)">
-                <div class="car-card-cover" [style.background]="carGradient(car.id)">
-                  @if (carPhoto(car); as photoUrl) {
-                    <img [src]="photoUrl" alt="" class="car-cover-img" />
-                  } @else {
-                    <ion-icon name="car-outline" class="car-cover-icon"></ion-icon>
-                  }
-                  @if (selectedCar?.id === car.id) {
-                    <div class="car-check">
-                      <ion-icon name="checkmark-outline"></ion-icon>
-                    </div>
-                  }
-                </div>
-                <div class="car-card-body">
-                  <div class="car-card-name">{{ carLabel(car) }}</div>
-                  <div class="car-card-plate">{{ car.license_plate }}</div>
-                  <div class="car-card-km">{{ (car.actual_mileage ?? car.current_mileage) | number }} km</div>
-                </div>
-              </button>
-            }
-          </div>
-          @if (carMissing) {
-            <span class="hau-field__error">{{ 'shared.formField.errors.required' | transloco }}</span>
-          }
-        </div>
-
-        <!-- ── 2. Title + Category + Content + Photos ────────────────── -->
-        <div class="vj-main">
-
-          <!-- Title + Category — side by side row -->
-          <div class="title-cat-row">
-            <app-form-field
-              class="title-group"
-              [label]="'blog.form.title' | transloco"
-              [placeholder]="'blog.form.vjTitlePlaceholder' | transloco"
-              [errorMessages]="{ required: 'blog.form.titleRequired' }"
-              [formControl]="form.controls.title">
+        <div class="details-body">
+          @if (isVehicle) {
+            <app-form-field [label]="'blog.series.label' | transloco" [hint]="'blog.series.hint' | transloco">
+              <app-dropdown
+                [fullWidth]="true"
+                [options]="seriesOptions"
+                [value]="creatingSeries ? 'new' : (seriesId ?? '')"
+                (valueChange)="onSeriesChange($event)">
+              </app-dropdown>
             </app-form-field>
-            <app-form-field
-              class="cat-group"
-              [label]="'blog.form.category' | transloco"
-              [control]="form.controls.vehicleCategory">
+            @if (creatingSeries) {
+              <div class="series-new">
+                <app-form-field [label]="'blog.series.newTitle' | transloco">
+                  <input
+                    type="text"
+                    maxlength="120"
+                    [placeholder]="'blog.series.newPlaceholder' | transloco"
+                    [value]="newSeriesTitle"
+                    (input)="newSeriesTitle = $any($event.target).value"
+                    (keydown.enter)="$event.preventDefault(); createSeries()" />
+                </app-form-field>
+                <button type="button" class="banner-btn banner-btn--primary" [disabled]="seriesBusy || !newSeriesTitle.trim() || selectedCarId === null" (click)="createSeries()">
+                  {{ 'blog.series.create' | transloco }}
+                </button>
+              </div>
+            }
+          }
+
+          <app-form-field
+            [label]="'blog.form.date' | transloco"
+            [inputType]="InputType.Date"
+            [formControl]="form.controls.date">
+          </app-form-field>
+
+          @if (isVehicle) {
+            <app-form-field [label]="'blog.form.category' | transloco" [control]="form.controls.vehicleCategory">
               <app-dropdown
                 [fullWidth]="true"
                 [options]="vehicleCategoryOptions"
@@ -213,56 +233,17 @@
                 (valueChange)="onVehicleCategoryChange($event)">
               </app-dropdown>
             </app-form-field>
-          </div>
 
-          <!-- Photos -->
-          <div class="step-group">
-            <label class="form-label">{{ 'blog.form.photos' | transloco }} <span class="opt">({{ 'blog.form.photosOptional' | transloco }})</span></label>
-            <app-photo-picker [(photos)]="photos" [dragHint]="true"></app-photo-picker>
-          </div>
-
-          <!-- Content / Body -->
-          <div class="step-group content-group">
-            <label class="form-label">{{ 'blog.form.notesStory' | transloco }}</label>
-            <app-tiptap-editor
-              [formControl]="form.controls.contentJson"
-              [placeholder]="'blog.form.vjContentPlaceholder' | transloco">
-            </app-tiptap-editor>
-          </div>
-
-          <!-- Mobile step-1: Next (wizard navigation — a special action; cancel
-               lives in the shared header) -->
-          <div class="step1-nav">
-            <button type="button" class="btn-next" (click)="nextMobileStep()">
-              {{ 'blog.form.next' | transloco }}
-              <ion-icon name="arrow-forward-outline"></ion-icon>
-            </button>
-          </div>
-
-        </div>
-
-        <!-- ── 3. Metadata: Mileage+Date+Price | Tags ────────────────── -->
-        <div class="vj-meta">
-          <div class="meta-grid">
-
-            <!-- Date + Mileage + Price -->
-            <div class="meta-col step-group">
-              <app-form-field
-                [label]="'blog.form.date' | transloco"
-                [inputType]="InputType.Date"
-                [formControl]="form.controls.date">
-              </app-form-field>
-
+            <div class="details-row">
               <app-form-field
                 [label]="'blog.form.mileage' | transloco"
                 [inputType]="InputType.Number"
                 inputmode="numeric"
                 [min]="0"
                 suffix="km"
-                [placeholder]="'blog.form.mileagePlaceholder' | transloco"
+                [placeholder]="'blog.form.optionalPlaceholder' | transloco"
                 [formControl]="form.controls.km">
               </app-form-field>
-
               <app-form-field
                 [label]="'blog.form.cost' | transloco"
                 [inputType]="InputType.Number"
@@ -272,66 +253,64 @@
                 [formControl]="form.controls.price">
               </app-form-field>
             </div>
+          }
 
-            <!-- Tags -->
-            <div class="meta-col step-group">
-              <label class="form-label">{{ 'blog.form.tags' | transloco }}</label>
-              <div class="tags-field">
-                @for (tag of tags; track tag.label) {
-                  <span class="tag-chip tag--{{ tag.color }}">
-                    {{ tag.label }}
-                    <button type="button" class="tag-remove" (click)="removeTag(tag.label)">
-                      <ion-icon name="close-outline"></ion-icon>
-                    </button>
-                  </span>
-                }
-                <input
-                  type="text"
-                  class="tag-input"
-                  [placeholder]="'blog.form.addTag' | transloco"
-                  [value]="tagInput"
-                  (input)="onTagInputChange($event)"
-                  (keydown)="onTagInputKeydown($event)" />
-                <button type="button" class="tag-add-btn" (click)="addTagFromInput()">
-                  <ion-icon name="add-outline"></ion-icon>
-                </button>
-              </div>
-              <span class="field-hint">{{ 'blog.form.tagsHint' | transloco }}</span>
+          <div class="side-block">
+            <span class="form-label">{{ 'blog.form.tags' | transloco }}</span>
+            <div class="tags-field">
+              @for (tag of tags; track tag.label) {
+                <span class="tag-chip tag--{{ tag.color }}">
+                  {{ tag.label }}
+                  <button type="button" class="tag-remove" [attr.aria-label]="'common.delete' | transloco" (click)="removeTag(tag.label)">
+                    <ion-icon name="close-outline"></ion-icon>
+                  </button>
+                </span>
+              }
+              <input
+                type="text"
+                class="tag-input"
+                [attr.aria-label]="'blog.form.addTag' | transloco"
+                [placeholder]="'blog.form.addTag' | transloco"
+                [value]="tagInput"
+                (input)="onTagInputChange($event)"
+                (keydown)="onTagInputKeydown($event)"
+                (blur)="addTagFromInput()" />
+              <button type="button" class="tag-add-btn" [attr.aria-label]="'blog.form.addTag' | transloco" (click)="addTagFromInput()">
+                <ion-icon name="add-outline"></ion-icon>
+              </button>
             </div>
-
+            <span class="field-hint">{{ 'blog.form.tagsHint' | transloco }}</span>
           </div>
         </div>
+      </section>
 
-        <!-- ── 4. Footer ─────────────────────────────────────────────── -->
-        <div class="vj-footer write-footer">
-          <div class="draft-status">
-            @if (draftSaved) {
-              <ion-icon name="checkmark-circle-outline" class="draft-icon"></ion-icon>
-              <span class="draft-text">{{ 'blog.form.saved' | transloco }}</span>
-            }
-          </div>
-          <div class="footer-btns">
-            <button type="button" class="btn-draft" (click)="saveDraft()" [disabled]="isSaving">{{ 'blog.form.saveDraft' | transloco }}</button>
-          </div>
+      <div class="write-footer">
+        <div class="draft-status">
+          @if (savedAt) {
+            <ion-icon name="checkmark-circle-outline" class="draft-icon"></ion-icon>
+            <span class="draft-text">{{ 'blog.draft.savedLocally' | transloco }}</span>
+          }
         </div>
+        @if (!isPublished) {
+          <button type="button" class="btn-draft" (click)="saveDraft()" [disabled]="isSaving || !ready">{{ 'blog.form.saveDraft' | transloco }}</button>
+        }
+      </div>
+    </div>
 
-      </form>
-    }
-
-  </div>
+  </form>
 
   <!-- ── Cancel confirmation overlay ─────────────────────────────── -->
   @if (showCancelConfirm) {
     <div class="confirm-overlay" appOverlayBack (overlayBackClose)="showCancelConfirm = false" (click)="showCancelConfirm = false">
       <div class="confirm-card" (click)="$event.stopPropagation()">
-        <button type="button" class="confirm-close" (click)="showCancelConfirm = false">
+        <button type="button" class="confirm-close" [attr.aria-label]="'common.close' | transloco" (click)="showCancelConfirm = false">
           <ion-icon name="close-outline"></ion-icon>
         </button>
         <h2 class="confirm-title">{{ 'blog.confirmCancel.title' | transloco }}</h2>
         <p class="confirm-body">{{ 'blog.confirmCancel.body' | transloco }}</p>
         <div class="confirm-actions">
-          <button type="button" class="confirm-btn confirm-draft" (click)="confirmSaveDraft()">
-            {{ 'blog.form.saveDraft' | transloco }}
+          <button type="button" class="confirm-btn confirm-draft" (click)="confirmSave()">
+            {{ (isPublished ? 'common.save' : 'blog.form.saveDraft') | transloco }}
           </button>
           <button type="button" class="confirm-btn confirm-discard" (click)="confirmDiscard()">
             {{ 'blog.confirmCancel.discard' | transloco }}

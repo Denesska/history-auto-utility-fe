@@ -10,6 +10,7 @@ import firebaseConfig from './firebase.json';
 
 export const environment = {
   production: false,
+  envName: 'dev' as 'dev' | 'test' | 'prod',
   apiUrl: '/api',
   imageBaseUrl: '',
   firebase: firebaseConfig,

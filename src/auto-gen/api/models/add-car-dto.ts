@@ -14,6 +14,7 @@ export interface AddCarDto {
   transmission?: 'MANUAL' | 'AUTOMATIC' | 'SEMI_AUTOMATIC';
   drivetrain?: 'FRONT' | 'REAR' | 'ALL_WHEEL' | null;
   engine_oil_viscosity?: string | null;
+  battery_capacity_kwh?: number | null;
   engine?: string;
   color?: string;
   current_mileage: number;

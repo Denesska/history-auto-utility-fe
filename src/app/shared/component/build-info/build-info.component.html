@@ -1,0 +1,107 @@
+@let info = versionService.buildInfo;
+@if (variant === 'block') {
+  <section class="bic">
+    <div class="bic__head">
+      <h2 class="bic__title">{{ 'buildInfo.title' | transloco }}</h2>
+      @if (!versionService.isRelease) {
+        <span class="bi__env bi__env--{{ versionService.envName }}">{{ 'buildInfo.env.' + versionService.envName | transloco }}</span>
+      }
+    </div>
+    <dl class="bic__list">
+      <div class="bic__row">
+        <dt>{{ 'buildInfo.labels.version' | transloco }}</dt>
+        <dd>v{{ info.version }}</dd>
+      </div>
+      @if (!versionService.isRelease) {
+        <div class="bic__row">
+          <dt>{{ 'buildInfo.labels.build' | transloco }}</dt>
+          <dd>
+            <span class="bi__mono">#{{ info.buildNumber }} · {{ info.commit }}</span>
+            @if (info.dirty) {
+              <span class="bi__dirty">{{ 'buildInfo.modified' | transloco }}</span>
+            }
+          </dd>
+        </div>
+        @if (info.lastRelease && info.commitsSinceRelease > 0) {
+          <div class="bic__row">
+            <dt>{{ 'buildInfo.labels.since' | transloco }}</dt>
+            <dd>{{ 'buildInfo.commitsAfter' | transloco: { count: '+' + info.commitsSinceRelease, version: info.lastRelease } }}</dd>
+          </div>
+        }
+      }
+      <div class="bic__row">
+        <dt>{{ 'buildInfo.labels.built' | transloco }}</dt>
+        <dd>{{ info.builtAt | localDate: (versionService.isRelease ? 'd MMM y' : 'd MMM y, HH:mm') }}</dd>
+      </div>
+      @switch (versionService.status()) {
+        @case ('up-to-date') {
+          <div class="bic__row">
+            <dt>{{ 'buildInfo.labels.status' | transloco }}</dt>
+            <dd>
+              {{ 'sidebar.version.upToDate' | transloco }}
+              <ion-icon [src]="checkIcon" class="bi__check"></ion-icon>
+            </dd>
+          </div>
+        }
+        @case ('outdated') {
+          <div class="bic__row">
+            <dt>{{ 'buildInfo.labels.status' | transloco }}</dt>
+            <dd class="bi__update">{{ 'sidebar.version.updateAvailable' | transloco }}</dd>
+          </div>
+        }
+        @default {}
+      }
+    </dl>
+  </section>
+} @else {
+  <div class="bi bi--sidebar">
+    @if (versionService.isRelease) {
+      <div class="bi__row">
+        <span>v{{ info.version }}</span>
+        <span class="bi__sep">·</span>
+        <span>{{ info.builtAt | localDate: 'd MMM y' }}</span>
+      </div>
+    } @else {
+      <div class="bi__row">
+        <span class="bi__env bi__env--{{ versionService.envName }}">{{ 'buildInfo.env.' + versionService.envName | transloco }}</span>
+        <span
+          [attr.title]="
+            info.lastRelease && info.commitsSinceRelease > 0
+              ? ('buildInfo.commitsAfter' | transloco: { count: info.commitsSinceRelease, version: info.lastRelease })
+              : null
+          "
+        >
+          v{{ info.version }}@if (info.lastRelease && info.commitsSinceRelease > 0) {
+            <span class="bi__plus"> +{{ info.commitsSinceRelease }}</span>
+          }
+        </span>
+      </div>
+      <div class="bi__row bi__row--secondary">
+        <span>{{ 'buildInfo.labels.build' | transloco }} #{{ info.buildNumber }}</span>
+        <span class="bi__sep">·</span>
+        <span class="bi__mono">{{ info.commit }}</span>
+        @if (info.dirty) {
+          <span class="bi__dirty">{{ 'buildInfo.modified' | transloco }}</span>
+        }
+      </div>
+      <div class="bi__row bi__row--secondary">
+        <span>{{ info.builtAt | localDate: 'd MMM y, HH:mm' }}</span>
+      </div>
+    }
+
+    @switch (versionService.status()) {
+      @case ('up-to-date') {
+        <div class="bi__row bi__row--status">
+          <span>{{ 'sidebar.version.upToDate' | transloco }}</span>
+          <ion-icon [src]="checkIcon" class="bi__check"></ion-icon>
+        </div>
+      }
+      @case ('outdated') {
+        <div class="bi__row bi__row--status">
+          <span class="bi__update">{{ 'sidebar.version.updateAvailable' | transloco }}</span>
+        </div>
+      }
+      @default {}
+    }
+  </div>
+}

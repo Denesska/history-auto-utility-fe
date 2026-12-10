@@ -105,12 +105,24 @@
             <button
               type="button"
               class="amp-plan-chip amp-plan-chip--add"
-              (click)="planSheetOpen = true"
+              (click)="openPlanSheet()"
             >
               <ion-icon name="add-outline"></ion-icon>
               <span>{{ 'maintenance.planItems.add' | transloco }}</span>
             </button>
           </div>
+          @if (selectedGroupsSummary) {
+            <p class="amp-plan-summary">
+              <ion-icon name="list-outline"></ion-icon>
+              <span>{{ 'maintenance.planItems.summaryGroups' | transloco: { groups: selectedGroupsSummary } }}</span>
+            </p>
+          }
+          @if (restartedPlanSummary) {
+            <p class="amp-plan-summary">
+              <ion-icon name="repeat-outline"></ion-icon>
+              <span>{{ 'maintenance.planItems.summaryPlan' | transloco: { items: restartedPlanSummary } }}</span>
+            </p>
+          }
         </div>
       }
 
@@ -290,6 +302,13 @@
           </div>
         </div>
       </div>
+
+      @if (canImportBmw) {
+        <button type="button" class="amp-bmw-import" (click)="bmwImportOpen = true">
+          <ion-icon name="cloud-upload-outline"></ion-icon>
+          <span>{{ 'maintenance.bmwImport.entry' | transloco }}</span>
+        </button>
+      }
 
       @if (energyMode === 'ELECTRIC') {
         <div class="amp-row">
@@ -781,6 +800,14 @@
         <span class="amp-plan-sheet-spacer"></span>
       </div>
       <div class="amp-part-sheet-body">
+        <input
+          class="amp-plan-custom-input amp-plan-search"
+          type="search"
+          [placeholder]="'maintenance.planItems.searchPlaceholder' | transloco"
+          [attr.aria-label]="'maintenance.planItems.searchPlaceholder' | transloco"
+          [(ngModel)]="planSearch"
+          [ngModelOptions]="{ standalone: true }"
+        />
         @for (group of planChipGroups; track group.labelKey) {
           <div class="amp-plan-group">
             <span class="amp-box-label">{{ group.labelKey | transloco }}</span>
@@ -809,6 +836,14 @@
               </button>
             }
           </div>
+        }
+        @if (!planSearch.trim() && !planShowAll && hiddenPlanItemCount > 0) {
+          <button type="button" class="amp-plan-showall" (click)="planShowAll = true">
+            {{ 'maintenance.planItems.showAll' | transloco: { count: hiddenPlanItemCount } }}
+          </button>
+        }
+        @if (planSearch.trim() && !planChipGroups.length) {
+          <p class="amp-plan-hint">{{ 'maintenance.planItems.noMatch' | transloco }}</p>
         }
         <div class="amp-plan-custom">
           <input
@@ -1001,3 +1036,11 @@
     </div>
   }
 </app-fullscreen-panel>
+
+@if (bmwImportOpen && selectedCar) {
+  <app-bmw-charging-import-panel
+    [car]="selectedCar"
+    (closed)="bmwImportOpen = false"
+    (imported)="onBmwImported()"
+  ></app-bmw-charging-import-panel>
+}

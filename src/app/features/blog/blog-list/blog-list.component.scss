@@ -30,7 +30,7 @@ ion-fab.blog-fab {
 }
 
 .blog-inner {
-  max-width: 1280px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 20px 16px 80px;
   display: flex;
@@ -42,33 +42,25 @@ ion-fab.blog-fab {
 }
 
 // ── Page header ──────────────────────────────────────────────────────
-.blog-search-row {
+// ── Search + filters ─────────────────────────────────────────────────
+.blog-toolbar {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
 }
 
-// ── Search (header position, desktop only) ───────────────────────────
 .search-wrap {
   position: relative;
   display: flex;
   align-items: center;
-}
-
-.search-wrap--header {
-  display: none;
-
-  @media (min-width: 768px) { display: flex; }
-}
-
-.search-wrap--inline {
   flex: 1;
   min-width: 0;
 
-  @media (min-width: 768px) { display: none; }
+  @media (min-width: 768px) { max-width: 360px; }
 }
 
 .search-input {
-  width: 200px;
+  width: 100%;
   padding: 8px 12px 8px 34px;
   background: var(--hau-surface);
   border: 1px solid var(--hau-border);
@@ -77,12 +69,8 @@ ion-fab.blog-fab {
   color: var(--hau-text);
   transition: border-color var(--hau-transition-fast), width var(--hau-transition-fast);
 
-  .search-wrap--inline & { width: 100%; padding-left: 32px; }
-
   &::placeholder { color: var(--hau-text-dim); }
   &:focus { outline: none; border-color: var(--hau-primary); }
-
-  @media (min-width: 1024px) { width: 240px; }
 }
 
 .search-icon {
@@ -210,15 +198,6 @@ ion-fab.blog-fab {
   &:hover { background: var(--hau-hover-bg); }
   & + & { border-top: 1px solid var(--hau-border); }
 }
-
-// ── Personal tab filters ─────────────────────────────────────────────
-.personal-filters {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 
 .filter-panel-wrap {
   position: relative;
@@ -348,4 +327,17 @@ ion-fab.blog-fab {
 }
 
 .journal-entries { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
-.journal-entries--cards { gap: 16px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+
+// The blog: the newest entry across the top, the rest as cards below it.
+.journal-entries--cards {
+  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+
+  .featured-slot { grid-column: 1 / -1; }
+}
+
+// ── Series chips ─────────────────────────────────────────────────────
+.cat-chip--series ion-icon { font-size: 0.9rem; }
+.chip-count { font-size: 0.72rem; opacity: 0.7; }
+
+.list-loading { display: flex; justify-content: center; padding: 48px 0; }

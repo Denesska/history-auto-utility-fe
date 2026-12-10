@@ -1,43 +1,76 @@
 <div class="tiptap-editor-wrap">
 
-  <!-- ── Toolbar ──────────────────────────────────────────────────── -->
+  <!-- ── Toolbar (`.tb-advanced` = desktop only) ─────────────────── -->
   <div class="tiptap-toolbar" role="toolbar" [attr.aria-label]="'blog.editor.toolbarLabel' | transloco">
 
-    <button type="button" class="tb-btn" [class.active]="isActive('bold')" (click)="toggleBold()" [attr.title]="'blog.editor.bold' | transloco">
+    <button type="button" class="tb-btn tb-advanced" (click)="undo()" [attr.title]="'blog.editor.undo' | transloco" [attr.aria-label]="'blog.editor.undo' | transloco">
+      <ion-icon name="arrow-undo-outline"></ion-icon>
+    </button>
+    <button type="button" class="tb-btn tb-advanced" (click)="redo()" [attr.title]="'blog.editor.redo' | transloco" [attr.aria-label]="'blog.editor.redo' | transloco">
+      <ion-icon name="arrow-redo-outline"></ion-icon>
+    </button>
+
+    <span class="tb-sep tb-advanced"></span>
+
+    <button type="button" class="tb-btn" [class.active]="isActive('bold')" (click)="toggleBold()" [attr.title]="'blog.editor.bold' | transloco" [attr.aria-label]="'blog.editor.bold' | transloco">
       <strong>B</strong>
     </button>
-    <button type="button" class="tb-btn tb-italic" [class.active]="isActive('italic')" (click)="toggleItalic()" [attr.title]="'blog.editor.italic' | transloco">
+    <button type="button" class="tb-btn tb-italic" [class.active]="isActive('italic')" (click)="toggleItalic()" [attr.title]="'blog.editor.italic' | transloco" [attr.aria-label]="'blog.editor.italic' | transloco">
       <em>I</em>
     </button>
 
     <span class="tb-sep"></span>
 
-    <button type="button" class="tb-btn" [class.active]="isActive('heading', {level: 2})" (click)="setHeading(2)" [attr.title]="'blog.editor.heading2' | transloco">
+    <button type="button" class="tb-btn" [class.active]="isActive('heading', {level: 2})" (click)="setHeading(2)" [attr.title]="'blog.editor.heading2' | transloco" [attr.aria-label]="'blog.editor.heading2' | transloco">
       H2
     </button>
-    <button type="button" class="tb-btn" [class.active]="isActive('heading', {level: 3})" (click)="setHeading(3)" [attr.title]="'blog.editor.heading3' | transloco">
+    <button type="button" class="tb-btn tb-advanced" [class.active]="isActive('heading', {level: 3})" (click)="setHeading(3)" [attr.title]="'blog.editor.heading3' | transloco" [attr.aria-label]="'blog.editor.heading3' | transloco">
       H3
     </button>
 
     <span class="tb-sep"></span>
 
-    <button type="button" class="tb-btn" [class.active]="isActive('bulletList')" (click)="toggleBulletList()" [attr.title]="'blog.editor.bulletList' | transloco">
+    <button type="button" class="tb-btn" [class.active]="isActive('bulletList')" (click)="toggleBulletList()" [attr.title]="'blog.editor.bulletList' | transloco" [attr.aria-label]="'blog.editor.bulletList' | transloco">
       <ion-icon name="list-outline"></ion-icon>
     </button>
-    <button type="button" class="tb-btn" [class.active]="isActive('orderedList')" (click)="toggleOrderedList()" [attr.title]="'blog.editor.orderedList' | transloco">
+    <button type="button" class="tb-btn tb-advanced" [class.active]="isActive('orderedList')" (click)="toggleOrderedList()" [attr.title]="'blog.editor.orderedList' | transloco" [attr.aria-label]="'blog.editor.orderedList' | transloco">
       <ion-icon name="list-circle-outline"></ion-icon>
     </button>
-    <button type="button" class="tb-btn" [class.active]="isActive('blockquote')" (click)="toggleBlockquote()" [attr.title]="'blog.editor.blockquote' | transloco">
-      "
+    <button type="button" class="tb-btn tb-advanced" [class.active]="isActive('blockquote')" (click)="toggleBlockquote()" [attr.title]="'blog.editor.blockquote' | transloco" [attr.aria-label]="'blog.editor.blockquote' | transloco">
+      &ldquo;
     </button>
 
-    <span class="tb-sep"></span>
+    <span class="tb-sep tb-advanced"></span>
 
-    <button type="button" class="tb-btn" [class.active]="isActive('link')" (click)="setLink()" [attr.title]="'blog.editor.link' | transloco">
+    <button type="button" class="tb-btn tb-advanced" [class.active]="isActive('link')" (click)="setLink()" [attr.title]="'blog.editor.link' | transloco" [attr.aria-label]="'blog.editor.link' | transloco">
       <ion-icon name="link-outline"></ion-icon>
     </button>
 
   </div>
+
+  <!-- ── The selected photo ──────────────────────────────────────── -->
+  @if (selectedPhoto) {
+    <div class="photo-bar">
+      <div class="photo-bar-sizes tb-advanced" role="group" [attr.aria-label]="'blog.editor.photoSize' | transloco">
+        <button type="button" class="tb-btn" [class.active]="selectedPhoto.layout === 'left'" (click)="setPhotoLayout('left')">
+          {{ 'blog.editor.photoLeft' | transloco }}
+        </button>
+        <button type="button" class="tb-btn" [class.active]="selectedPhoto.layout === 'full'" (click)="setPhotoLayout('full')">
+          {{ 'blog.editor.photoFull' | transloco }}
+        </button>
+        <button type="button" class="tb-btn" [class.active]="selectedPhoto.layout === 'right'" (click)="setPhotoLayout('right')">
+          {{ 'blog.editor.photoRight' | transloco }}
+        </button>
+        <button type="button" class="tb-btn" [class.active]="selectedPhoto.layout === 'half'" (click)="setPhotoLayout('half')">
+          {{ 'blog.editor.photoHalf' | transloco }}
+        </button>
+      </div>
+      <button type="button" class="tb-btn photo-bar-remove" (click)="removeSelectedPhoto()" [attr.aria-label]="'blog.editor.photoRemove' | transloco">
+        <ion-icon name="trash-outline"></ion-icon>
+        <span>{{ 'blog.editor.photoRemove' | transloco }}</span>
+      </button>
+    </div>
+  }
 
   <!-- ── Editor area — accepts a photo dropped from app-photo-picker ── -->
   <div

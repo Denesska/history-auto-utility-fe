@@ -24,6 +24,15 @@ export interface BlogTagDto {
 export interface BlogImageDto {
   id: number;
   url: string;
+  /** Hand-added: the author's caption. */
+  caption: string | null;
+}
+
+export interface BlogSeriesPartDto {
+  id: number;
+  title: string;
+  date: string;
+  status: BlogStatusApi;
 }
 
 export interface BlogEntryDto {
@@ -46,6 +55,11 @@ export interface BlogEntryDto {
   vehicle_category: VehicleEntryCategoryApi | null;
   km: number | null;
   price: number | null;
+  /** Hand-added, like the other series fields (api-backend.yaml is stale). */
+  series_id: number | null;
+  series_title: string | null;
+  /** Oldest first; only filled on a single entry. */
+  series_parts: BlogSeriesPartDto[] | null;
   tags: BlogTagDto[];
   images: BlogImageDto[];
   created_at: string;

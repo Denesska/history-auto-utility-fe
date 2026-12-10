@@ -1,0 +1,134 @@
+:host {
+  display: block;
+}
+
+.bi {
+  --bi-text: var(--sb-text-dim, var(--hau-text-muted));
+  --bi-accent: var(--sb-accent, var(--hau-primary));
+  --bi-success: var(--sb-success, var(--hau-success-fg));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--bi-text);
+  user-select: none;
+}
+
+.bi__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.bi__row--secondary {
+  opacity: 0.85;
+}
+
+.bi__sep {
+  opacity: 0.45;
+}
+
+.bi__plus {
+  opacity: 0.8;
+}
+
+.bi__mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.bi__dirty {
+  font-style: italic;
+  color: var(--bi-accent);
+}
+
+.bi__check {
+  font-size: 0.85rem;
+  color: var(--bi-success);
+}
+
+.bi__update {
+  color: var(--bi-accent);
+  font-weight: 600;
+}
+
+.bi__env {
+  padding: 1px 6px;
+  border-radius: var(--hau-radius-pill, 999px);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  border: 1px solid currentColor;
+  color: var(--bi-accent);
+}
+
+.bi__env--prod {
+  color: var(--bi-text);
+}
+
+// Settings "About the app" card: same surface/border/radius tokens as the other Settings cards.
+.bic {
+  --bi-text: var(--hau-text-muted);
+  --bi-accent: var(--hau-primary);
+  --bi-success: var(--hau-success-fg);
+  background: var(--hau-surface);
+  border: 1px solid var(--hau-border);
+  border-radius: var(--hau-radius-lg);
+  padding: 16px;
+  font-size: 0.85rem;
+}
+
+.bic__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.bic__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--hau-text);
+}
+
+.bic__list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bic__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 0.85rem;
+  border-top: 1px solid var(--hau-border);
+
+  &:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  dt {
+    flex: 0 0 auto;
+    color: var(--hau-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    text-align: right;
+    color: var(--hau-text);
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}

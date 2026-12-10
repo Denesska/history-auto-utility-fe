@@ -1,0 +1,72 @@
+<app-fullscreen-panel [title]="'maintenance.bmwImport.title' | transloco" (closeRequested)="close()">
+  <button fspStart type="button" class="hau-header-icon-btn" [attr.aria-label]="'common.close' | transloco" (click)="close()">
+    <ion-icon name="close-outline"></ion-icon>
+  </button>
+
+  <div class="bsi">
+    @switch (view()) {
+      @case ('loading') {
+        <div class="bsi-state">
+          <ion-spinner name="crescent"></ion-spinner>
+          <span>{{ 'maintenance.bmwImport.reading' | transloco }}</span>
+        </div>
+      }
+
+      @case ('error') {
+        <section class="bsi-card">
+          <p class="bsi-error">{{ error() }}</p>
+          <div class="bsi-actions">
+            <button type="button" class="bsi-btn bsi-btn--primary" (click)="close()">{{ 'common.close' | transloco }}</button>
+          </div>
+        </section>
+      }
+
+      @case ('empty') {
+        <section class="bsi-card">
+          <h3>{{ 'maintenance.bmwImport.share.noCarTitle' | transloco }}</h3>
+          <p>{{ 'maintenance.bmwImport.share.noCarBody' | transloco }}</p>
+          <p class="bsi-hint">{{ 'maintenance.bmwImport.share.noCarBusinessHint' | transloco }}</p>
+          <div class="bsi-actions">
+            <button type="button" class="bsi-btn bsi-btn--primary" (click)="close()">{{ 'common.close' | transloco }}</button>
+          </div>
+        </section>
+      }
+
+      @case ('choose') {
+        <section class="bsi-card">
+          <h3>{{ 'maintenance.bmwImport.share.fileTitle' | transloco }}</h3>
+          <p>{{ summary }}</p>
+
+          @if (showCarPicker) {
+            <app-form-field [label]="'maintenance.bmwImport.share.carLabel' | transloco" [control]="carControl">
+              <app-dropdown
+                [fullWidth]="true"
+                leadingIcon="car-outline"
+                [options]="carOptions()"
+                [placeholder]="'maintenance.bmwImport.share.carPlaceholder' | transloco"
+                [ariaLabel]="'maintenance.bmwImport.share.carLabel' | transloco"
+                [formControl]="carControl">
+              </app-dropdown>
+            </app-form-field>
+          } @else {
+            <p class="bsi-car"><ion-icon name="car-outline"></ion-icon> {{ selectedCarLabel }}</p>
+          }
+
+          <div class="bsi-actions">
+            <button type="button" class="bsi-btn bsi-btn--ghost" (click)="close()">{{ 'common.cancel' | transloco }}</button>
+            <button type="button" class="bsi-btn bsi-btn--primary" (click)="next()">{{ 'maintenance.bmwImport.share.continue' | transloco }}</button>
+          </div>
+        </section>
+      }
+    }
+  </div>
+</app-fullscreen-panel>
+
+@if (importCar(); as car) {
+  <app-bmw-charging-import-panel
+    [car]="car"
+    [initialFile]="file()"
+    (closed)="importCar.set(null)"
+    (imported)="onImported()"
+  ></app-bmw-charging-import-panel>
+}

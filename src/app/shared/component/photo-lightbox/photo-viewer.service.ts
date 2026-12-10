@@ -25,8 +25,8 @@ export class PhotoViewerService {
 
   private _ref?: ComponentRef<PhotoLightboxComponent>;
 
-  /** Opens the viewer on `urls[startIndex]`, with `urls` as the swipeable set. */
-  open(urls: string[], startIndex = 0, altText = 'Photo'): void {
+  /** Opens the viewer on `urls[startIndex]`, with `urls` as the swipeable set and `captions` shown under them. */
+  open(urls: string[], startIndex = 0, altText = 'Photo', captions: string[] = []): void {
     if (!urls.length) return;
     this.close();
 
@@ -35,6 +35,7 @@ export class PhotoViewerService {
     });
     ref.instance.photos = urls;
     ref.instance.altText = altText;
+    ref.instance.captions = captions;
     ref.instance.startIndex = Math.min(Math.max(startIndex, 0), urls.length - 1);
     ref.instance.closed.subscribe(() => this.close());
 

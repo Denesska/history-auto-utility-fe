@@ -77,17 +77,26 @@ when the next service of each kind is due.
   repairs, custom jobs are recorded in the history only. A record whose only
   work is custom jobs counts as a Repair expense (unless the invoice says
   otherwise).
-- **Category** says which kind of service this is (oil, brakes, tires, engine,
-  inspection, battery, filters, lights, transmission, fluids, or other). You
-  don't pick it in the form. It is used only for the history icons and filters
-  and for the cost reports, and it is filled in automatically:
-  - from the first ticked Plan item;
-  - otherwise from the first ticked repair item;
-  - otherwise "Other", or the category suggested by invoice scanning on a new
-    record.
-  - Editing a record with nothing ticked keeps its existing category.
-  - A fuel/charging entry ("Alimentare"/"Încărcare") keeps its own fuel category
-    and doesn't show the "What was changed?" section.
+- **Service groups** say which system a record concerns. You don't pick them in the
+  form: they follow from the ticked items, and one record can belong to several.
+  The groups are Routine service (engine oil, air/cabin/fuel filter, tires), Engine
+  (timing belt, engine repair), Transmission (gearbox/differential oil), Brakes
+  (brake pads, brake fluid), Suspension & steering (suspension, power steering
+  fluid), Cooling & climate (coolant, A/C), Electrical (battery, lights,
+  electrical), Body (bodywork), Inspection, Fuel and General (nothing ticked, or
+  only "Other job…"). They drive the history icons and filters.
+  - A fuel/charging entry ("Alimentare"/"Încărcare") belongs to Fuel and doesn't
+    show the "What was changed?" section.
+  - Records saved before items existed fall back to their old category.
+- **Title from the ticked items.** While the title is empty, or still the one the form
+  suggested, it follows the ticked items ("Engine oil, Air filter") and can be edited
+  freely; once you type your own title it is left alone.
+- **Summary under the chips:** "Counts under: …" (the groups the record will appear in)
+  and "Restarts in Plan: …" (the ticked items that are tracked in the Plan).
+- **Short checklist.** The "Add item" sheet first shows only the items tracked in the
+  Plan, the ones used on earlier records of this car and the ticked ones, grouped by
+  service group, with a search box that looks through every item and a "Show all
+  items" button for the rest.
 - **Expense type** is the next-to-last section of the form, with the hint "Used to group
   costs in reports — pre-filled for you". Its choices are Maintenance, Repair,
   Improvement and Passion; fuel is not offered here. Until you change it
@@ -193,9 +202,47 @@ when the next service of each kind is due.
   download them. Scanning is offered only when adding a new entry.
 - Scans count toward your AI usage limits.
 
+### Importing charges from MyBMW
+
+- For an electric or plug-in hybrid car, the charging form (adding a fuel-up/charge, in electric mode)
+  has an **Import from MyBMW** button. Import always targets the car the form is for.
+- Pick the `.xlsx` file exported from the MyBMW app. The app reads it and shows a preview; nothing is
+  saved yet. An unreadable file, a file with no charging sessions or a too-large file show a clear message.
+- If the file's VIN doesn't match the car's, a warning says so (file ends in "…1160", this car in "…XXXX")
+  with **Import anyway** / **Cancel**. It is only a warning; if you insist you are not asked again.
+- The preview lists one row per session: date/time, location, kWh, cost, mileage and battery level
+  start to end. All rows are ticked except those already imported, which are marked "Already imported"
+  and can't be ticked. Sessions that charged nothing (a plug-in without charging) are left out of the list, with a note saying how many were skipped. Rows missing kWh and/or cost in the file are flagged.
+- If any ticked row has missing values you choose: **Estimate** (preselected) or **Leave them empty**.
+  The estimates are shown next to the choice (battery level change x battery capacity = kWh, x tariff = cost).
+  If the car's battery capacity is unknown you can type it and the estimates are recalculated.
+- After importing, a message says "N charges imported (M already existed)" and the history refreshes.
+  Each imported record is titled "Charging" (the location labels from the MyBMW app, like "Home" or
+  "Work", are ignored); the list shows the charging address instead, and the record's note starts with
+  the address, then battery levels, duration, tariff and unplug time. One switch in the preview, "All
+  charges are company expenses" (off by default), marks every imported record as a company expense.
+- **Charging losses.** When the car has its battery capacity set and the file has battery levels, the preview
+  shows per charge how much energy was lost (energy from the wall minus energy that reached the battery) and a
+  total/average over the ticked rows; without the capacity a hint asks you to set it on the car. On a charging
+  record's page: "Into the battery: ~X kWh" and "Charging losses: ~Y kWh (Z%)". Shown only from real (not
+  estimated) energy; otherwise nothing is shown.
+- In History and on the record page, estimated kWh/cost carry a small "estimated" badge; values missing in
+  the file show "—" with a "missing" hint instead of 0. Imported records show "Imported from MyBMW".
+- **Export directly from MyBMW: share -> HAU.** In the MyBMW app, export "Istoric încărcare" and choose
+  HAU in the share sheet (Android "Partajează", iOS share sheet / "Open in"). HAU opens on a short screen
+  that reads the file and shows what it contains (number of sessions, period, the car named in the file).
+  If exactly one of your electric/plug-in hybrid cars matches the file's VIN it is preselected; with only
+  one such car it is preselected too; otherwise you pick the car from a list (VIN ending shown). **Continue**
+  opens the normal import preview for that car (the VIN warning still applies if you picked a car that doesn't
+  match), and after importing you land on that car's History. If the account has no electric or plug-in hybrid
+  car, a message says so (in a business session it suggests switching to the personal account). If you are
+  not logged in yet, you log in first and the import continues afterwards. Works from both account types.
+
 ### Viewing a single record
 
-Opening a record from the history list shows all of its details, with the
+Opening a record from the history list shows all of its details, including a
+"What was changed" card listing every ticked job (and custom job) with its service
+group, with the
 cost shown in whatever currency it was entered in (e.g. "50 EUR") and, for a
 non-RON cost, the RON equivalent and the rate used underneath (e.g.
 "≈ 267.51 RON · BNR rate: 1 EUR = 5.3501 RON (7 Oct 2026)"), the same way a
@@ -215,9 +262,24 @@ files, each downloadable.
   in the form.
 
 - Lists every record for a car (or across all your cars, from the general
-  Maintenance tab), grouped by year, filterable by category, with running
+  Maintenance tab), grouped by year, filterable by service group, with running
   totals. Each row shows its cost in its own currency; year/period totals and
   running totals are always in RON (see "Currency conversion" below).
+- Each row is titled with what was changed (ticked items and custom jobs, e.g.
+  "Electrical / electronics"); a record with nothing ticked shows its group name.
+  After the DIY/Service chip, a record that spans more than one group shows one small
+  icon per group.
+- **Refuel and charging rollups.** Fuel and charging entries (including those imported from MyBMW) are not listed one by one in All and History: each car's entries of one calendar month fold into a single collapsed card placed at that month's position in the timeline. The card shows an icon (a lightning bolt for charging, a fuel pump otherwise), "Charging · <month>" or "Refueling · <month>", the number of sessions, the total cost, total kWh or litres when entries carry them, the km driven in that month (highest minus lowest reading) and an "Imported from MyBMW" note when any entry came from the import. Tapping the card expands compact rows (date, km, amount, kWh or litres, an import icon for imported rows); tapping a row opens the usual edit form, and a small trash icon on the row deletes it. A month with one entry still uses the card. The Upcoming tab and the reminders list keep plain rows.
+- **Consumption per refill.** Each refill is compared with the previous refill of the same car and kind (charging or fuel): the expanded month rows show the km since then ("+41 km") and a consumption written "~27.4 kWh/100km". That figure is a rolling average ending at the row, not the single refill: partial charges and battery state of charge make one refill's kWh divided by its km meaningless (readings like 8, 45, 90 side by side). It adds up km and amounts of the previous valid rows until about 150 km (charging) or 400 km (fuel) are covered; a tooltip says so. If that much isn't available it uses what there is from 50 km up, otherwise nothing. A jump of more than 500 km (charging) or 1500 km (fuel) is treated as missing entries in between: that row still shows its km but no consumption, the rolling window never crosses it, and it is left out of every total. The month card shows the km driven (highest minus lowest odometer reading of that month, needs two readings) and the consumption: the month's amounts except the chronologically first charge (it covered driving before the month's first reading), divided by that km, after removing in-month gap rows (their km and amount) and rows without an amount; shown only when at least 50 km and plausible (electric 5-40 kWh/100 km, fuel 2-30 L/100 km). An electric car's "Energy this month" card adds a line such as "Avg 16.2 kWh · 12 RON /100 km" over the whole history; rows with missing data are skipped, not fatal. On narrow screens each row uses two lines (date and cost, then odometer, km, amount, consumption).
+- **Charging losses.** For charging entries where the server could compute it (imported SoC plus the car's battery capacity), each row shows the loss, e.g. "−1.8 kWh (12%)" (energy from the charger that never reached the battery, with a tooltip), and the month card shows "Loss 31.2 kWh · 11%" summed over the rows that have a value. When SoC data exists but the car has no battery capacity, the card shows a subtle hint to set it.
+- **Refueling chip is a toggle.** Unlike the other category chips (single-select filters), the "Refueling" chip shows or hides all refuel/charging cards. It is on by default and the choice is remembered per car on this device (separately for "All cars"). To see only refuel entries use the "Fuel" group in the side panel.
+- **Year totals are split.** Year headers read like "3 maintenance · 1,125 RON · Energy 360 RON": the maintenance count and total exclude fuel/charging, which is shown as "Energy" (omitted when zero).
+- **Electric cars.** Fuel entries of an electric car read "Charging" with a lightning icon, and the stats card "Last oil change" is replaced by "Energy this month" (charging cost of the current month). Refuel rows carry the "Refueling" category tag instead of the yellow "Service" tag.
+- In the History tab, records are grouped by year in an accordion: each year header (with its record count and total) can be tapped to expand/collapse, only one year is open at a time (the newest by default; opening another closes the current one; tapping the open year collapses everything). While a group filter is on, every year with matching records is open (the user can still collapse any); without a filter the newest year opens, and if the open year disappears the newest remaining one opens. Implemented with the `openYear` signal / `expandedYear()` in `maintenance.component.ts`.
+- **Several groups at once:** a plain tap on a group filters by it alone (tap again to clear). To pick several, tick the small checkbox in the icon's corner (always visible once multi-selecting, shown on hover for mouse users), Ctrl/Cmd/Shift-click, or long-press on touch screens; after that, taps add/remove groups. A record shows if it belongs to any selected group. A "Clear (n)" button resets. Implementation: `filterGroups` set, `multiSelect`, `onGroupClick` / `onGroupPointerDown` (450 ms, touch/pen only) / `toggleGroupMulti` in `maintenance.component.ts`.
+- The group filter on the side lists only the groups that have at least one record for
+  the shown car(s), each with its count as a badge on the icon, ordered from most to fewest records, and is hidden when there is a single group. If
+  the last record of the selected group is deleted, the filter clears itself.
 - The "last oil change" figure in history is based only on records that ticked
   Engine oil.
 
@@ -323,6 +385,24 @@ months; A/C service 24 months; ITP 12 months.
 ## Implementation
 
 **Photo/file inputs.** All four photo-adding spots in `add-maintenance-panel` and the add tile in `invoice-scan` use the shared `<app-image-source-picker>` (`shared/component/image-source-picker/`) — no hand-rolled `<input type="file">` is left in the feature. Fuel receipt/pump and odometer: `variant="split"` (`fullWidth`, `[busy]` bound to `receiptScan`/`odometerScan` status scanning|retrying), handlers `onReceiptFilesSelected`/`onOdometerFilesSelected` take the first file of the `ImageSourceSelection` and feed the unchanged `resize` -> `_scanPhoto` path; the done/scanning/failed status (thumbnail, hint, error) is a separate `.amp-capture-status` line under the picker, and the two pickers are stacked (one column) so the labels fit. Invoices (edit mode), attachments and the scan area: `variant="split"` (`fullWidth`), `[multiple]="true"`, `cameraAccept="image/*"`, `galleryAccept` = jpeg/png/webp/pdf (scan: `image/*,application/pdf`); `onInvoiceFilesSelected`/`onFilesSelected` take `event.files`. Same split look as everywhere; no host CSS constrains it.
+
+**MyBMW charging import.** Frontend: `bmw-import/bmw-charging-import-panel.component.*` (full-screen panel, reparents itself to `<body>` like `add-maintenance-panel`; steps pick -> vin -> preview -> estimate, signals for state) and `bmw-import/bmw-charging-import.service.ts` (hand-written types + `preview`/`commit` HttpClient calls, `api-backend.yaml`/generated client untouched). Entry point: button in the ELECTRIC layout of `add-maintenance-panel` (`canImportBmw`: not editing, energy mode ELECTRIC, car fuel_type ELECTRIC or PLUGIN_HYBRID); on success the panel refreshes the car's records (`refreshCarRecords`) and emits `submitted`, closing the add form. No generic file-upload component exists in `shared/`, so the .xlsx pick uses a labelled `<input type="file">` inside the panel (not a photo, so `<app-image-source-picker>` does not apply). Endpoints: `POST /maintenance-record/import/bmw-charging/preview` (multipart `file`, `car_id`, optional `battery_capacity_kwh`) and `.../commit` (JSON). Commit mapping per row: estimate chosen and estimate present -> value + field in `estimated_fields`; otherwise null + field in `missing_fields`. Record DTO gained `estimated_fields`, `missing_fields`, `import_source` (hand-edited in `auto-gen/api/models/maintenance-record-dto.ts`); list row (`maintenance.component.html`) and `record-detail` render the badges / "—" / source line. Keys: `maintenance.bmwImport.*`, `maintenance.imported.*`. Losses: record DTO fields `soc_start`/`soc_end` (0..1), `battery_energy_kwh`, `charging_loss_kwh`, `charging_loss_pct`; preview has `car_battery_capacity_kwh` (car's usable capacity, needed for losses) and per-row loss fields; preview `battery_capacity_kwh` is the estimation basis (kWh from the wall per 100%), labelled as car-sourced when it equals `car_battery_capacity_kwh`, else file-derived; commit rows send `soc_start`/`soc_end`; preview SoC values are 0..1 and shown as whole percent. The history list row shows no loss chip (would clutter it). Decisions: estimates are always explicitly marked; a VIN mismatch is a warning only; description = fixed translated "Charging" (MyBMW location label ignored; address shown in the preview and first in the notes); one top-level `is_company_expense` toggle for the whole import; notes are translated, null lines omitted. The list row shows kWh only for estimated/missing values (the row doesn't show kWh otherwise).
+
+**Share into the app (MyBMW export).** Native: Android `AndroidManifest.xml` has an extra `ACTION_SEND` intent-filter for `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` and `application/vnd.ms-excel` plus the generic `application/octet-stream` and `application/zip` in case MyBMW shares with one (deliberately NOT `*/*`); `handleSharedFileIntent` accepts the same four types. `MainActivity.handleSharedFileIntent` (cold start in `onCreate` when `savedInstanceState == null`, warm start in `onNewIntent`; the text/plain Maps path is untouched) calls `SharedFilePlugin.ingest`, a local `@CapacitorPlugin(name = "SharedFile")` registered in `MainActivity` before `super.onCreate`: copies the content URI into `cacheDir/shared/<display name>` (5 MB guard) and validates it (name ends .xlsx/.xls, or first bytes are ZIP `PK\x03\x04` / OLE `D0CF11E0`; otherwise rejected), exposes `getPendingFile()` -> `{}` | `{name, tooLarge}` | `{name, invalid}` | `{name, mimeType, base64}` (clears it once consumed) and fires a retained `sharedFile` event on warm start. iOS: `Info.plist` `CFBundleDocumentTypes` (xlsx/xls UTIs, `LSHandlerRank` Alternate) + `LSSupportsOpeningDocumentsInPlace` false; `SceneDelegate` (scene based, so not AppDelegate `open:`) feeds file URLs from `connectionOptions.urlContexts` (cold) and `openURLContexts` (warm) into `SharedFileStore` (copies to tmp, 5 MB guard); `SharedFilePlugin.swift` exposes the identical JS API; `MainViewController` (new, used by `SceneDelegate` instead of `CAPBridgeViewController`) registers it in `capacitorDidLoad`. Web: `core/share/shared-file.service.ts` (`init()` from `AppComponent`, native only) pulls on start, on resume (`appStateChange`) and on the `sharedFile` event, builds a `File`, stores it in the `pending` signal and navigates to `/main/maintenance/import-bmw`; if the auth guard bounces to login it waits for `isLoggedIn$` and the landing on `/main`, then navigates (the login flow itself ignores `returnUrl`). That route (`MAINTENANCE_ROUTES.importBmw`, scope both + feature `maintenance`) renders `bmw-import/bmw-share-import.component.*`: calls `BmwChargingImportService.identify` (`POST .../import/bmw-charging/identify`, multipart `file`; returns file VIN suffix/car label/period/row count and the context-filtered electric/PHEV cars with `matches_vin`), preselects per the rules above, uses `<app-dropdown>` when more than one car, and on Continue mounts `<app-bmw-charging-import-panel [initialFile]>` (new optional input: skips the pick step and runs the preview in `ngOnInit`; `car` input is now `Pick<CarDto,'id'|'make'|'model'>`). On `imported` it navigates to `/main/cars/details/:id/istoric`. Keys: `maintenance.bmwImport.share.*`. Limitations: needs a new Android APK / iOS build (a local plugin; invisible on the dev web build); only the two spreadsheet MIME types are registered on Android; files over 5 MB or not looking like a spreadsheet are rejected natively (same check in Swift) and the share screen shows the translated error (`share.invalidFile` / `BMW_IMPORT_FILE_TOO_LARGE`) with a Close button, no import; a zip that passes the check but is not a BMW export is rejected by `identify` (`BMW_IMPORT_INVALID_FILE` / `NO_ROWS`, shown on the same screen); on Android any app sharing a zip/octet-stream will list HAU in the share sheet; the iOS Swift files must be added to the Xcode target by hand (see `ios/IOS-HANDOFF.md`).
+
+#### Backend (import endpoints)
+
+- Module `history-auto-utility-be/src/modules/maintenance-record/`: parser `import/bmw-charging.parser.ts` (+ spec; real-sample test via `BMW_SAMPLE=<path> npx jest src/modules/maintenance-record/import`), DTOs `dto/bmw-charging-import.dto.ts`, service `previewBmwCharging`/`commitBmwCharging`, controller routes declared before `:id`; access via `carAccess.assertHasAccess` (personal/business scope inherited).
+- Parser maps columns by position A..N, not header text (the export language follows the phone). exceljs can't open the real MyBMW file (`x:`-prefixed namespace, BOM, inline strings), so a fallback strips BOM/prefixes via jszip and retries. Times are read as Europe/Bucharest. Tolerates comma/dot decimals, "~", "--" = null, 12h/24h.
+- Schema: `MaintenanceRecord.estimated_fields String[]`, `missing_fields String[]`, `import_source String?` ("MYBMW").
+- Errors: 400 `{statusCode, code, message}`, codes `BMW_IMPORT_INVALID_FILE` / `NO_ROWS` / `FILE_TOO_LARGE` (2 MB, checked in the handler).
+- Commit: max 500 rows, single transaction, ALIMENTARE + category COMBUSTIBIL, BNR conversion via `convertCost`, a null cost is stored as 0 with "cost" in `missing_fields`, `actual_mileage` synced to the max imported mileage. Duplicates are re-checked (also within the batch).
+- Estimation: capacity = median kWh/delta-SoC over rows with energy and delta-SoC >= 0.2 (client override `battery_capacity_kwh`); energy = round1(delta-SoC x capacity); cost = round2(energy x tariff), tariff = the row's or the median cost/kWh.
+- Duplicate rule: same car, ALIMENTARE with `energy_kwh` set or `import_source` MYBMW, `service_date` within +-2 min of the plug-in, mileage equal or either null.
+- Consumption: `_computeEnergyConsumption` returns no value for a link that includes a record with "energy_kwh" in `missing_fields`.
+- Sessions that charged nothing (0 kWh / 0 min, nothing missing) are dropped by the backend from the preview and counted in `ignored_no_energy`; the frontend shows a muted "N charges with no energy were skipped" line.
+
+**Known limitations:** `auto-gen/api/models/maintenance-record-dto.ts` was hand-edited (`api-backend.yaml` is stale), so regenerating the client drops the 3 new fields. A plug-in hybrid must switch the form to Electric to see the import button.
 
 **Car picker (add-maintenance-panel).** `showCarPicker` = add mode and `selectedCarId == null` (all-cars page passes null; `maintenance-form` route with no `?carId=` too). Options (`editableCarOptions`) come from the `cars` input minus SOLD and minus VIEWER-role shared cars (`BootstrapFacade.sharedCars$`); default = `NavigationPreferencesService.favoriteCarId()` if editable else first. It is bound to the existing `car_id` form control, so everything car-dependent is reactive off it: `selectedCar`/`isElectricCar`/`isHybridCar` getters, the `car_id` valueChanges handler (energyMode), `planChips`/`appliedPlanItems` (use `_selectedCar`, cache key includes car id), and `<app-invoice-scan [carId]>`. `_syncPickerCar()` re-defaults when `cars`/viewer set arrive after init and re-snapshots the unsaved-changes baseline if untouched; `car_id` is part of `_stateSignature` (form raw value), so only a user change counts.
 
@@ -456,6 +536,15 @@ Usage profiles scale only the km interval (`multiplier`); months and oil-change 
   (`main.routes.ts`'s `cars/` subtree, and `maintenance.routes.ts`'s own
   routes) — both resolve to the same global NGXS `'maintenance'` slice, they
   are not independent copies.
+- `shared/config/service-group.config.ts` (2026-12): service groups are computed, never stored.
+  `groupsOfRecord(rec)` maps `plan_items` through `PLAN_ITEM_TO_GROUP` (fuel and legacy records
+  without items fall back to `service_category`; custom-only records are General).
+  `maintenance.component.ts` uses it for the filter panel (`availableGroups`, `activeGroup`),
+  the row icon and the row title (`recordTitle`); the detail header uses `primaryGroupOfRecord`.
+  Group colours are the global `.ri-grp--*` classes in `theme/hau-design-system.scss`. No schema
+  change: `service_category` is still derived by the backend (`deriveCategoryFromItems`) and only
+  kept for fuel/legacy records, reminders and the invoice suggestion. Its `OTHER` label now reads
+  "General".
 - `service-type.config.ts` (`SERVICE_TYPE_CONFIG`, 5 values: REPAIR,
   MAINTENANCE, IMPROVEMENT, PASSION, ALIMENTARE) and
   `shared/config/maintenance-category.config.ts` (`CATEGORY_CONFIG`, the 12
@@ -896,6 +985,14 @@ The per-item interval editor in `car-maintenance-settings-panel` uses `<app-form
   holding the full-width `.amp-plan-done`. The other `amp-part-sheet`s keep their primary action in the
   navbar, so they have no below-the-fold button.
 
+### Refuel/charging rollups (2026-12-10)
+
+All client-side in `maintenance.component.ts/html/scss`, from the records the page already loads. A record is a refuel entry when `service_type === 'ALIMENTARE'` **or** `service_category === 'COMBUSTIBIL'` (`isRefuel`; MyBMW imports can carry another service_type). It is "charging" (`isCharging`) when its car's `fuel_type` is `ELECTRIC`, or it has `energy_kwh` and no `fuel_liters` (plug-in hybrids). `buildTimeline()` turns the filtered, newest-first records into `TimelineItem`s: plain `rec` items and `RefuelMonth` rollups keyed by car + charging/fuel + year-month (not on the Upcoming tab). Totals: cost in the entries' currency, or `cost_ron`/RON when currencies are mixed. Expanded state: `openRollups` signal (not persisted). The "Refueling" chip toggles `refuelPrefs` (key = car id or `all`), persisted in `localStorage` under `hau.maintenance.showRefuel.<key>` (try/catch); `getFiltered` drops refuel records when hidden. The other chips' `serviceTypeFilter` excludes refuel records. Year header text comes from `yearSummaryLabel()` (keys `maintenance.yearGroup.summary/energy`, which replaced `getYearSummary`). Stats: `energyThisMonth` in `_computeStats`, shown instead of the oil card when the selected car is ELECTRIC and not in "All cars". Keys: `maintenance.refuel.*`, `maintenance.stats.energyThisMonth`. Row delete has no confirmation (same as the swipe delete); the edit form has no delete action. Styles: `.mn-refuel*`.
+
+Consumption maths lives in `refuel-consumption.util.ts` (pure: `sortSeries`, `sessionDeltas` -> per-entry `{kmSince, per100, gap}` by record id, `per100` from `rollingConsumption`, `monthConsumption`, `overallConsumption`; constants `MIN_KM` 50, `ROLLING_KM` 150/400, gap limits 500/1500, plausible ranges). `buildTimeline(displayRecords, allRecords)` builds each car's charging/fuel series from all records (not the filtered list), computes deltas once per series and attaches them to `RefuelMonth.deltas`; the overall average only uses rows with a known non-gap delta; the month card uses `monthConsumption` (odometer span, see Functionality) (rows missing amount or cost drop out of that numerator and denominator). `_avgCharging` feeds `stats.avgCharging` (single car only; cost per 100 km uses only rows with a cost and needs 50 km). Keys `maintenance.stats.avgEnergy/avgEnergyCost`; consumption text reuses `maintenance.detail.fuel|charge.consumptionValue`. Row layout switches to two lines under 600px by CSS only (`.mn-refuel__row-main` grid).
+
+Charging losses: the list endpoints (`getAll`/`getAllByUser`, also bootstrap) already return `charging_loss_kwh/pct` and `battery_energy_kwh` (backend `computeChargingLoss`); the FE DTO had them. `_finishMonth` sums loss kWh and divides by the energy of the same rows; `lossNeedsCapacity` = no row has a loss, SoC present, car `battery_capacity_kwh` null. Keys `maintenance.refuel.loss*`. Not shown on the stats card.
+
 ### Known gaps / things not done
 
 - The viscosity picker can't be cleared once a value is set.
@@ -929,3 +1026,5 @@ The per-item interval editor in `car-maintenance-settings-panel` uses `<app-form
   but `cost_ron` stays null. Harmless (every cost-summing site falls back to
   `cost` when `cost_ron` is null, and the cost itself is always 0 here), but
   worth knowing if that creation path is ever changed to carry a real cost.
+
+- **Record detail → edit (fixed 2026-12-10):** the detail page opens `add-maintenance-panel` for editing and must pass `[cars]` and `[selectedCarId]` (from `MaintenanceFacade.cars$` / `record.car_id`); without them the panel can't resolve the car and silently hides the whole "What was changed?" block. The detail's "What was changed" card is `workItems(rec)` in `maintenance-record-detail.component.ts` (group icon per item).

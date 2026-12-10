@@ -53,6 +53,7 @@ if ($LASTEXITCODE -ne 0) {
 Push-Location $frontendRoot
 try {
     npm run generate-firebase-sw
+    npm run generate-build-info
     npm run assets:android:test
     npx ng build --configuration production
 

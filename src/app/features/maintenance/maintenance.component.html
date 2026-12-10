@@ -57,6 +57,26 @@
         <!-- STATS CARDS -->
         @if (stats$ | async; as stats) {
           <div class="mn-stats-grid">
+            @if (isElectricCar(car, viewAll)) {
+            <div class="stat-card">
+              <div class="stat-card__icon stat-card__icon--blue">
+                <ion-icon name="flash-outline"></ion-icon>
+              </div>
+              <div class="stat-card__body">
+                <span class="stat-card__label">{{ 'maintenance.stats.energyThisMonth' | transloco }}</span>
+                <span class="stat-card__value">{{ stats.energyThisMonth | number:'1.0-0' }} RON</span>
+                @if (stats.avgCharging; as avg) {
+                  <span class="stat-card__sub">
+                    @if (avg.costPer100 != null) {
+                      {{ 'maintenance.stats.avgEnergyCost' | transloco:{ value: (avg.per100 | number:'1.1-1'), cost: (avg.costPer100 | number:'1.0-0') } }}
+                    } @else {
+                      {{ 'maintenance.stats.avgEnergy' | transloco:{ value: (avg.per100 | number:'1.1-1') } }}
+                    }
+                  </span>
+                }
+              </div>
+            </div>
+            } @else {
             <div class="stat-card">
               <div class="stat-card__icon stat-card__icon--blue">
                 <ion-icon name="water-outline"></ion-icon>
@@ -73,6 +93,7 @@
                 }
               </div>
             </div>
+            }
 
             @if (!viewAll) {
             <div class="stat-card">
@@ -137,8 +158,10 @@
               type="button"
               class="hau-cat-chip mn-cat-filter-chip"
               [ngClass]="cat.chipClass"
-              [class.mn-cat-filter-chip--active]="serviceTypeFilter() === cat.value"
-              (click)="toggleServiceTypeFilter(cat.value)">
+              [class.mn-cat-filter-chip--active]="cat.value === 'ALIMENTARE' ? isRefuelShown(refuelKey(viewAll, car)) : serviceTypeFilter() === cat.value"
+              [attr.aria-pressed]="cat.value === 'ALIMENTARE' ? isRefuelShown(refuelKey(viewAll, car)) : serviceTypeFilter() === cat.value"
+              [attr.title]="cat.value === 'ALIMENTARE' ? ('maintenance.refuel.toggleAria' | transloco) : null"
+              (click)="cat.value === 'ALIMENTARE' ? toggleRefuel(refuelKey(viewAll, car)) : toggleServiceTypeFilter(cat.value)">
               {{ cat.labelKey | transloco }}
             </button>
           }
@@ -187,21 +210,30 @@
                     </h2>
                   </div>
 
-                  @let displayRecords = getFiltered(allRecords);
+                  @let displayRecords = getFiltered(allRecords, refuelKey(viewAll, car));
+                  @let timeline = buildTimeline(displayRecords, allRecords);
 
                   <!-- Compact list at every screen size -->
                   <ul class="mn-record-list">
-                    @for (rec of displayRecords; track rec.id; let i = $index) {
-                      @if (activeTab() === 'history' && isNewYearGroup(displayRecords, i)) {
-                        @let yearSummaryMobile = getYearSummary(displayRecords, getYearForRecord(rec));
-                        <li class="mn-year-header">
-                          <span class="mn-year-header-label">{{ getYearForRecord(rec) }}</span>
-                          <span class="mn-year-header-meta">
-                            {{ 'maintenance.yearGroup.summary' | transloco:{ count: yearSummaryMobile.count, total: (yearSummaryMobile.total | number:'1.0-0') } }}
-                          </span>
+                    @for (item of timeline; track item.id; let i = $index) {
+                      @if (activeTab() === 'history' && isNewTimelineYear(timeline, i)) {
+                        @let isOpen = isYearOpen(item.year, displayRecords, allRecords);
+                        <li class="mn-year-header-item">
+                          <button type="button" class="mn-year-header" [class.mn-year-header--open]="isOpen"
+                            [attr.aria-expanded]="isOpen" (click)="toggleYear(item.year, displayRecords, allRecords)">
+                            <span class="mn-year-header-label">{{ item.year }}</span>
+                            <span class="mn-year-header-meta">{{ yearSummaryLabel(displayRecords, item.year) }}</span>
+                            <ion-icon name="chevron-down-outline" class="mn-year-header-chevron" aria-hidden="true"></ion-icon>
+                          </button>
                         </li>
                       }
-                      <li><ng-container [ngTemplateOutlet]="recordRow" [ngTemplateOutletContext]="{ $implicit: rec }" /></li>
+                      @if (activeTab() !== 'history' || isYearOpen(item.year, displayRecords, allRecords)) {
+                        @if (item.kind === 'rec') {
+                          <li><ng-container [ngTemplateOutlet]="recordRow" [ngTemplateOutletContext]="{ $implicit: item.rec }" /></li>
+                        } @else {
+                          <li><ng-container [ngTemplateOutlet]="refuelCard" [ngTemplateOutletContext]="{ $implicit: item }" /></li>
+                        }
+                      }
                     } @empty {
                       <li class="mn-record-empty">{{ 'maintenance.empty.noRecordsShort' | transloco }}</li>
                     }
@@ -212,19 +244,46 @@
 
               <!-- SIDEBAR -->
               <div class="mn-side-col">
-                <div class="mn-card">
-                  <h2 class="mn-card__title mn-card__title--mb">{{ 'maintenance.sidebar.categories' | transloco }}</h2>
-                  <div class="cat-grid">
-                    @for (cat of categories; track cat.value) {
-                      <button class="cat-item" [class.active]="filterCategory() === cat.value" (click)="toggleCategory(cat.value)">
-                        <div class="cat-item__icon" [ngClass]="'ri-cat--' + cat.value.toLowerCase()">
-                          <ion-icon [name]="cat.icon"></ion-icon>
+                @let groups = availableGroups(allRecords);
+                @if (groups.length > 1) {
+                  @let selGrps = activeGroups(allRecords);
+                  <div class="mn-card">
+                    <div class="mn-card__title-row">
+                      <h2 class="mn-card__title">{{ 'maintenance.sidebar.categories' | transloco }}</h2>
+                      @if (selGrps.size) {
+                        <button type="button" class="mn-cat-clear" (click)="clearGroups()">
+                          {{ 'maintenance.sidebar.clearFilter' | transloco:{ count: selGrps.size } }}
+                        </button>
+                      }
+                    </div>
+                    <div class="cat-grid" [class.cat-grid--multi]="multiSelect()">
+                      @for (grp of groups; track grp.key) {
+                        @let isSel = selGrps.has(grp.key);
+                        <div class="cat-cell">
+                          <button type="button" class="cat-item" [class.active]="isSel" [attr.aria-pressed]="isSel"
+                            (click)="onGroupClick(grp.key, $event)"
+                            (pointerdown)="onGroupPointerDown(grp.key, $event)"
+                            (pointerup)="cancelLongPress()" (pointerleave)="cancelLongPress()"
+                            (pointercancel)="cancelLongPress()" (pointermove)="cancelLongPress()"
+                            (contextmenu)="$event.preventDefault()">
+                            <div class="cat-item__icon" [ngClass]="'ri-grp--' + grp.key.toLowerCase()">
+                              <ion-icon [name]="grp.icon"></ion-icon>
+                              <span class="cat-item__count" aria-hidden="true">{{ grp.count }}</span>
+                            </div>
+                            <span class="cat-item__label">{{ grp.labelKey | transloco }}</span>
+                          </button>
+                          <button type="button" class="cat-check" [class.cat-check--on]="isSel" role="checkbox"
+                            [attr.aria-checked]="isSel"
+                            [attr.aria-label]="'maintenance.sidebar.selectGroup' | transloco:{ group: (grp.labelKey | transloco) }"
+                            (click)="toggleGroupMulti(grp.key)">
+                            <ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>
+                          </button>
                         </div>
-                        <span class="cat-item__label">{{ cat.label | transloco }}</span>
-                      </button>
-                    }
+                      }
+                    </div>
+                    <p class="cat-hint">{{ 'maintenance.sidebar.multiHint' | transloco }}</p>
                   </div>
-                </div>
+                }
                 <p class="mn-tip">{{ 'maintenance.sidebar.tip' | transloco }}</p>
               </div>
 
@@ -246,13 +305,26 @@
   <ng-template #recordRow let-rec>
     <app-action-list-row
       [imageUrl]="rec.thumbnailUrl"
-      [icon]="getCategoryConfig(rec.service_category).icon"
+      [icon]="recordIcon(rec)"
       (action)="$event === 'view' ? navigateToRecordDetail(rec) : $event === 'edit' ? openEditPanel(rec) : deleteRecord(rec.id)">
-      <span class="mn-record-item__name">{{ getCategoryConfig(rec.service_category).label | transloco }}</span>
+      <span class="mn-record-item__name">{{ recordTitle(rec) }}</span>
       <span class="mn-record-item__meta">
         <span>{{ formatDate(rec.service_date) }}</span>
         <span>{{ formatMileage(rec.mileage) }}</span>
-        <strong class="mn-record-item__cost">{{ rec.cost | number:'1.0-0' }} {{ rec.currency || 'RON' }}</strong>
+        @if (rec.missing_fields?.includes('cost')) {
+          <strong class="mn-record-item__cost" [attr.title]="'maintenance.imported.missing' | transloco">— {{ rec.currency || 'RON' }}</strong>
+          <span class="mn-est-badge mn-est-badge--missing">{{ 'maintenance.imported.missing' | transloco }}</span>
+        } @else {
+          <strong class="mn-record-item__cost">{{ rec.cost | number:'1.0-0' }} {{ rec.currency || 'RON' }}</strong>
+          @if (rec.estimated_fields?.includes('cost')) {
+            <span class="mn-est-badge">{{ 'maintenance.imported.estimated' | transloco }}</span>
+          }
+        }
+        @if (rec.energy_kwh != null && rec.estimated_fields?.includes('energy_kwh')) {
+          <span>{{ rec.energy_kwh | number:'1.0-1' }} kWh <span class="mn-est-badge">{{ 'maintenance.imported.estimated' | transloco }}</span></span>
+        } @else if (rec.missing_fields?.includes('energy_kwh')) {
+          <span>— kWh <span class="mn-est-badge mn-est-badge--missing">{{ 'maintenance.imported.missing' | transloco }}</span></span>
+        }
         @if (rec.attachmentsCount > 0) {
           <span class="mn-attach-badge"><ion-icon name="attach-outline"></ion-icon>{{ rec.attachmentsCount }}</span>
         }
@@ -262,13 +334,89 @@
       </span>
       @if (carLabelFor(rec.car_id, viewAll$ | async); as carName) { <span class="mn-record-item__car">{{ carName }}</span> }
       @if (rec.description) { <span class="mn-record-item__desc">{{ rec.description }}</span> }
+      @if (rec.import_source === 'MYBMW') { <span class="mn-record-item__car">{{ 'maintenance.imported.fromMybmw' | transloco }}</span> }
       <span class="mn-record-item__tags">
-        <span class="hau-cat-chip" [ngClass]="serviceTypeConfig(rec.service_type).chipClass">
-          {{ (rec.is_diy ? 'maintenance.form.performedBy.diy' : 'maintenance.form.performedBy.service') | transloco }}
-        </span>
+        @if (isRefuel(rec)) {
+          <span class="hau-cat-chip" [ngClass]="serviceTypeConfig('ALIMENTARE').chipClass">
+            {{ serviceTypeConfig('ALIMENTARE').labelKey | transloco }}
+          </span>
+        } @else {
+          <span class="hau-cat-chip" [ngClass]="serviceTypeConfig(rec.service_type).chipClass">
+            {{ (rec.is_diy ? 'maintenance.form.performedBy.diy' : 'maintenance.form.performedBy.service') | transloco }}
+          </span>
+        }
+        @for (grp of recordGroups(rec); track grp.key) {
+          <span class="mn-record-item__grp" [ngClass]="'ri-grp--' + grp.key.toLowerCase()" [attr.title]="grp.labelKey | transloco">
+            <ion-icon [name]="grp.icon"></ion-icon>
+          </span>
+        }
         @if (getPriorityLabel(rec); as badge) { <span class="badge" [ngClass]="badge.css">{{ badge.label }}</span> }
       </span>
     </app-action-list-row>
+  </ng-template>
+
+  <ng-template #refuelCard let-m>
+    @let open = openRollups().has(m.id);
+    <div class="mn-refuel" [class.mn-refuel--open]="open">
+      <button type="button" class="mn-refuel__head" [attr.aria-expanded]="open"
+        [attr.aria-label]="'maintenance.refuel.openMonth' | transloco:{ month: refuelTitle(m) }"
+        (click)="toggleRollup(m.id)">
+        <span class="mn-refuel__icon"><ion-icon [name]="refuelIcon(m.charging)" aria-hidden="true"></ion-icon></span>
+        <span class="mn-refuel__info">
+          <span class="mn-record-item__name">{{ refuelTitle(m) }}</span>
+          <span class="mn-record-item__meta">
+            <span>{{ sessionsLabel(m.count) }}</span>
+            <strong class="mn-record-item__cost">{{ m.cost | number:'1.0-0' }} {{ m.currency }}</strong>
+            @if (m.amount != null) { <span>{{ m.amount | number:'1.0-1' }} {{ m.charging ? 'kWh' : 'L' }}</span> }
+            @if (m.km != null) { <span>{{ kmDrivenLabel(m.km) }}</span> }
+            @if (m.lossKwh != null) {
+              <span [attr.title]="'maintenance.refuel.lossHint' | transloco">{{ (m.lossPct != null ? 'maintenance.refuel.lossMonth' : 'maintenance.refuel.lossMonthKwh') | transloco:{ kwh: (m.lossKwh | number:'1.0-1'), pct: (m.lossPct | number:'1.0-0') } }}</span>
+            } @else if (m.lossNeedsCapacity) {
+              <span class="mn-refuel__hint">{{ 'maintenance.refuel.lossNoCapacity' | transloco }}</span>
+            }
+            @if (m.consumption != null) {
+              <span>{{ (m.charging ? 'maintenance.detail.charge.consumptionValue' : 'maintenance.detail.fuel.consumptionValue') | transloco:{ value: (m.consumption | number:'1.1-1') } }}</span>
+            }
+          </span>
+          @if (carLabelFor(m.carId, viewAll$ | async); as carName) { <span class="mn-record-item__car">{{ carName }}</span> }
+          @if (m.imported) { <span class="mn-record-item__car">{{ 'maintenance.imported.fromMybmw' | transloco }}</span> }
+        </span>
+        <ion-icon name="chevron-down-outline" class="mn-refuel__chevron" aria-hidden="true"></ion-icon>
+      </button>
+      @if (open) {
+        <ul class="mn-refuel__rows">
+          @for (rec of m.records; track rec.id) {
+            <li class="mn-refuel__row">
+              @let dl = m.deltas.get(rec.id);
+              @let amt = m.charging ? rec.energy_kwh : rec.fuel_liters;
+              <button type="button" class="mn-refuel__row-main" (click)="openEditPanel(rec)">
+                <span class="mn-refuel__cell mn-refuel__date">{{ formatDate(rec.service_date) }}</span>
+                <strong class="mn-refuel__cell mn-record-item__cost mn-refuel__cost">{{ rec.cost | number:'1.0-0' }} {{ rec.currency || 'RON' }}</strong>
+                <span class="mn-refuel__sub">
+                  <span class="mn-refuel__cell mn-refuel__odo">{{ formatMileage(rec.mileage) }}</span>
+                  @if (dl?.kmSince != null) { <span class="mn-refuel__cell mn-refuel__delta">+{{ dl!.kmSince | number:'1.0-0' }} km</span> }
+                  @if (amt != null) { <span class="mn-refuel__cell mn-refuel__amt">{{ amt | number:'1.0-1' }} {{ m.charging ? 'kWh' : 'L' }}</span> }
+                  @if (dl?.per100 != null) {
+                    <span class="mn-refuel__cell mn-refuel__cons"
+                      [attr.title]="(m.charging ? 'maintenance.refuel.rollingHintCharging' : 'maintenance.refuel.rollingHintFuel') | transloco">~{{ (m.charging ? 'maintenance.detail.charge.consumptionValue' : 'maintenance.detail.fuel.consumptionValue') | transloco:{ value: (dl!.per100 | number:'1.1-1') } }}</span>
+                  }
+                  @if (rec.charging_loss_kwh != null) {
+                    <span class="mn-refuel__cell mn-refuel__loss" [attr.title]="'maintenance.refuel.lossHint' | transloco">{{ (rec.charging_loss_pct != null ? 'maintenance.refuel.lossRow' : 'maintenance.refuel.lossRowKwh') | transloco:{ kwh: (rec.charging_loss_kwh | number:'1.0-1'), pct: (rec.charging_loss_pct | number:'1.0-0') } }}</span>
+                  }
+                  @if (rec.import_source === 'MYBMW') {
+                    <ion-icon name="cloud-download-outline" class="mn-refuel__import" [attr.title]="'maintenance.imported.fromMybmw' | transloco"></ion-icon>
+                  }
+                </span>
+                <ion-icon name="chevron-forward-outline" class="mn-refuel__go" aria-hidden="true"></ion-icon>
+              </button>
+              <button type="button" class="mn-refuel__del" [attr.aria-label]="'common.delete' | transloco" (click)="deleteRecord(rec.id)">
+                <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
   </ng-template>
 
   <!-- FAB -->

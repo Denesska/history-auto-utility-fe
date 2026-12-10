@@ -4,6 +4,7 @@
 
 export const environment = {
   production: false,
+  envName: 'dev' as 'dev' | 'test' | 'prod',
   apiUrl: 'http://localhost:3000/api',
   imageBaseUrl: 'http://localhost:3000',
   firebase: {

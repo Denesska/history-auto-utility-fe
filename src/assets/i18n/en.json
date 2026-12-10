@@ -424,8 +424,7 @@
     "entry": {
       "pin": "Pin",
       "unpin": "Unpin",
-      "save": "Save entry",
-      "draftSaved": "Draft saved"
+      "save": "Save entry"
     },
     "form": {
       "category": "Category",
@@ -434,31 +433,36 @@
       "selectVehicle": "Select vehicle",
       "entryType": "Entry type",
       "mileage": "Mileage (km)",
-      "mileagePlaceholder": "e.g. 184 200",
       "cost": "Price / Cost (RON)",
       "optionalPlaceholder": "Optional",
       "date": "Date",
       "title": "Title",
-      "titleRequired": "Title is required",
-      "titlePlaceholder": "Give your entry a title",
-      "vjTitlePlaceholder": "Brief description of the event",
+      "titlePlaceholder": "Title (optional — we use your first words)",
+      "vjTitlePlaceholder": "Title (optional — we use your first words)",
       "tags": "Tags",
       "tagsHint": "Press Enter or comma to add a tag",
       "addTag": "Add tag",
-      "content": "Content",
-      "contentPlaceholder": "Write your story here…",
-      "notesStory": "Notes / Story",
-      "vjContentPlaceholder": "Describe what happened, what you noticed, what was replaced…",
+      "contentPlaceholder": "What is on your mind?",
+      "vjContentPlaceholder": "What did you do to the car? A few notes are enough…",
       "photos": "Photos",
       "status": "Status",
       "statusDraft": "Draft",
       "statusPublished": "Published",
       "saveDraft": "Save draft",
       "publish": "Publish",
-      "saved": "Saved",
-      "details": "Details",
-      "next": "Next",
-      "photosOptional": "optional"
+      "photosOptional": "optional",
+      "preview": "Preview",
+      "backToWriting": "Back to writing",
+      "titleOrTextRequired": "Write a title or at least a few words",
+      "detailsVehicle": "Details: series, date, km, tags",
+      "detailsPersonal": "Details: date and tags",
+      "photosUploading": "Uploading photos…",
+      "photosFailed": "Some photos could not be uploaded.",
+      "retry": "Try again",
+      "saveFailed": "Could not save. Your text is still here; try again.",
+      "photoCaption": "Caption",
+      "photoCaptionPlaceholder": "What is in the photo? (optional)",
+      "captionHint": "Captions are saved by themselves, with the post."
     },
     "editor": {
       "toolbarLabel": "Editor toolbar",
@@ -470,7 +474,20 @@
       "orderedList": "Ordered list",
       "blockquote": "Blockquote",
       "link": "Link",
-      "linkPrompt": "Enter link URL:"
+      "linkPrompt": "Enter link URL:",
+      "undo": "Undo",
+      "redo": "Redo",
+      "photoSize": "Photo size",
+      "photoLeft": "Left",
+      "photoRight": "Right",
+      "photoFull": "Centre",
+      "photoHalf": "Half",
+      "photoRemove": "Remove from text",
+      "insertPhoto": "Add to text",
+      "photoInserted": "Photo added to the text",
+      "photoMove": "Move photo",
+      "captionApplied": "Caption applied",
+      "photoRemoved": "Photo removed from the text"
     },
     "vehicleCategories": {
       "repair": "Repair",
@@ -488,7 +505,75 @@
     },
     "empty": {
       "personal": "No entries yet. Start writing!",
-      "vehicle": "No entries for this vehicle yet."
+      "vehicle": "No entries for this vehicle yet.",
+      "filtered": "Nothing matches your search."
+    },
+    "readingTime": "{{minutes}} min read",
+    "context": {
+      "personal": "My thoughts",
+      "carJournal": "Car journal"
+    },
+    "draft": {
+      "savedLocally": "Kept automatically on this device",
+      "restored": "Your unsaved writing from {{time}} is back.",
+      "backToSaved": "Back to the saved version",
+      "startOver": "Start over"
+    },
+    "series": {
+      "label": "Series",
+      "hint": "Link posts about the same project, e.g. a restoration.",
+      "none": "No series",
+      "createOption": "+ New series",
+      "newTitle": "Series name",
+      "newPlaceholder": "e.g. Restoring the sills",
+      "create": "Create series",
+      "createFailed": "The series could not be created.",
+      "part": "Part {{number}}",
+      "partOf": "Part {{number}} of {{total}}",
+      "writeNext": "Write the next part",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "ai": {
+      "title": "AI assistant",
+      "subtitleVehicle": "Corrects, arranges or writes the post",
+      "subtitlePersonal": "Fixes mistakes and arranges photos — your thoughts stay yours",
+      "correct": "Fix mistakes",
+      "correctHint": "Spelling, grammar and accents, without changing your words",
+      "layout": "Arrange photos in the text",
+      "layoutHint": "Puts each photo next to the right passage",
+      "layoutNoPhotos": "Add photos to have them arranged",
+      "generate": "Write a complete version",
+      "generateHint": "From your notes and photos; follows earlier posts of the series",
+      "left": "{{day}} left today · {{week}} this week",
+      "limit": {
+        "daily": "You have used all of today’s generations. Come back tomorrow.",
+        "weekly": "You have used all of this week’s generations. They return on Monday."
+      },
+      "run": "Prepare a suggestion",
+      "working": "Working on it…",
+      "privacy": "Your text and photos are sent to the AI service (Google Gemini) only when you press the button. Nothing changes without your approval.",
+      "applied": "The AI suggestion was applied.",
+      "undo": "Back to my text",
+      "errors": {
+        "uploads": "Wait until all photos are uploaded.",
+        "noCar": "Choose the car first.",
+        "running": "A post is already being written. Please wait.",
+        "notesShort": "Write a few notes about what was done, then try again.",
+        "tooLong": "The text is too long for the assistant.",
+        "nothing": "Nothing to work on yet: write something or add photos.",
+        "quota": "The AI assistant is paused for now (usage limit). You can write and save as usual.",
+        "unavailable": "The AI assistant is not responding. Try again in a few minutes.",
+        "generic": "Could not prepare the suggestion. Try again."
+      },
+      "preview": {
+        "title": "Assistant’s suggestion",
+        "reject": "Keep my text",
+        "accept": "Use the suggestion",
+        "hint": "Press ✓ to use the suggestion or ✕ to keep your text. You can still edit before publishing.",
+        "changes": "Corrections: {{count}}",
+        "noChanges": "No mistakes found."
+      }
     }
   },
   "login": {
@@ -779,8 +864,11 @@
       },
       "charge": {
         "title": "Charging details",
-        "consumptionValue": "{{ value }} kWh/100km"
-      }
+        "consumptionValue": "{{ value }} kWh/100km",
+        "intoBattery": "Into the battery: ~{{ kwh }} kWh",
+        "losses": "Charging losses: ~{{ kwh }} kWh ({{ pct }}%)"
+      },
+      "workDone": "What was changed"
     },
     "toast": {
       "createSuccess": "Record added successfully!",
@@ -795,15 +883,38 @@
       "entries": "maintenance entries",
       "nextService": "Next service",
       "inDays": "In <strong>{{ days }}</strong> days",
-      "estimated": "Est. {{ date }}"
+      "estimated": "Est. {{ date }}",
+      "energyThisMonth": "Energy this month",
+      "avgEnergy": "Avg {{ value }} kWh/100 km",
+      "avgEnergyCost": "Avg {{ value }} kWh · {{ cost }} RON /100 km"
     },
     "tabs": {
       "all": "All",
       "upcoming": "Upcoming",
       "history": "History"
     },
+    "refuel": {
+      "chargingTitle": "Charging · {{ month }}",
+      "fuelTitle": "Refueling · {{ month }}",
+      "charging": "Charging",
+      "fuel": "Refueling",
+      "sessionOne": "{{ count }} session",
+      "sessionMany": "{{ count }} sessions",
+      "kmDriven": "{{ km }} km driven",
+      "toggleAria": "Show or hide refueling and charging entries",
+      "openMonth": "Open {{ month }}",
+      "rollingHintCharging": "Average over the last ~150 km",
+      "rollingHintFuel": "Average over the last ~400 km",
+      "lossRow": "−{{ kwh }} kWh ({{ pct }}%)",
+      "lossRowKwh": "−{{ kwh }} kWh",
+      "lossMonth": "Loss {{ kwh }} kWh · {{ pct }}%",
+      "lossMonthKwh": "Loss {{ kwh }} kWh",
+      "lossHint": "Charging loss: energy from the charger that didn't reach the battery",
+      "lossNoCapacity": "Set battery capacity to see charging losses"
+    },
     "yearGroup": {
-      "summary": "{{ count }} records · {{ total }} RON"
+      "summary": "{{ count }} maintenance · {{ total }} RON",
+      "energy": "Energy {{ total }} RON"
     },
     "empty": {
       "noRecords": "No records yet",
@@ -832,7 +943,10 @@
     },
     "sidebar": {
       "categories": "Service categories",
-      "tip": "Tip: Keep maintenance up to date for optimal performance and better resale value."
+      "tip": "Tip: Keep maintenance up to date for optimal performance and better resale value.",
+      "clearFilter": "Clear ({{ count }})",
+      "selectGroup": "Select {{ group }}",
+      "multiHint": "Tap to filter. Tick, Ctrl-click or long-press to pick several."
     },
     "priority": {
       "expired": "Expired",
@@ -856,7 +970,20 @@
       "lightService": "Lights",
       "transmissionService": "Transmission",
       "fuel": "Fuel",
-      "other": "Other"
+      "other": "General"
+    },
+    "groups": {
+      "routine": "Routine service",
+      "engine": "Engine",
+      "transmission": "Transmission",
+      "brakes": "Brakes",
+      "suspension": "Suspension & steering",
+      "cooling": "Cooling & climate",
+      "electrical": "Electrical",
+      "body": "Body",
+      "inspection": "Inspection",
+      "fuel": "Fuel",
+      "general": "General"
     },
     "form": {
       "title": "Add maintenance",
@@ -1037,13 +1164,94 @@
       "statusNoHistory": "No record yet",
       "add": "Add item",
       "sheetTitle": "What was changed?",
-      "groupFluids": "Oils & fluids",
-      "groupFilters": "Filters",
-      "groupOther": "Other",
       "groupRepairs": "Repairs",
       "customPlaceholder": "Other job…",
       "customAdd": "Add",
-      "done": "Done"
+      "done": "Done",
+      "summaryGroups": "Counts under: {{groups}}",
+      "summaryPlan": "Restarts in Plan: {{items}}",
+      "searchPlaceholder": "Search items…",
+      "showAll": "Show all items ({{count}} more)",
+      "noMatch": "No matching item. Use “Other job…” below."
+    },
+    "imported": {
+      "estimated": "estimated",
+      "missing": "missing",
+      "fromMybmw": "Imported from MyBMW"
+    },
+    "bmwImport": {
+      "entry": "Import from MyBMW",
+      "title": "Import from MyBMW",
+      "defaultDescription": "Charging",
+      "intro": "Import the charging sessions exported from the MyBMW app (.xlsx) into {{ car }}.",
+      "pickFile": "Choose the .xlsx file",
+      "pickHint": "The file is only read to show you a preview. Nothing is saved until you confirm.",
+      "reading": "Reading file…",
+      "share": {
+        "invalidFile": "This file isn't a MyBMW charging export (.xlsx).",
+      "fileTitle": "Charging history received",
+      "sessions": "{{ count }} charging sessions",
+      "carLabel": "Car",
+      "carPlaceholder": "Choose the car",
+      "vinHint": "VIN …{{ suffix }}",
+      "continue": "Continue",
+      "noCarTitle": "No electric or plug-in hybrid car",
+      "noCarBody": "There is no electric or plug-in hybrid car in this account to import the charging history into.",
+      "noCarBusinessHint": "If your car is in your personal account, switch from the business account to the personal one and share the file again."
+      },
+      "vin": {
+        "title": "This file seems to be from another car",
+        "body": "File VIN ends in \"{{ fileVin }}\", this car ends in \"{{ carVin }}\".",
+        "importAnyway": "Import anyway"
+      },
+      "preview": {
+        "summary": "{{ selected }} of {{ total }} selected",
+        "selectAll": "Select all",
+        "selectNone": "Select none",
+        "selectRow": "Select this charge",
+        "skipped": "{{ count }} rows in the file were skipped.",
+        "alreadyImported": "Already imported",
+        "missingKwh": "kWh missing in file",
+        "missingCost": "Cost missing in file",
+        "missingBoth": "kWh and cost missing in file",
+        "import": "Import {{ count }} charges",
+        "companyExpense": "All charges are company expenses",
+        "ignoredNoEnergy": "{{ count }} charge(s) with no energy were skipped",
+        "rowLoss": "Losses ~{{ kwh }} kWh ({{ pct }}%)",
+        "lossSummary": "Total losses ~{{ kwh }} kWh (avg {{ pct }}%)",
+        "lossNoCapacity": "Set the battery capacity on the car to see charging losses."
+      },
+      "estimate": {
+        "title": "Some values are missing",
+        "body": "{{ count }} selected charges have no kWh and/or cost in the file. What should we do?",
+        "optEstimate": "Estimate the missing values",
+        "total": "Total: ≈ {{ kwh }} kWh, ≈ {{ cost }}",
+        "optLeave": "Leave them empty",
+        "leaveHint": "Import only what exists in the file; missing values show as \"—\".",
+        "capacityHint": "The battery capacity of this car is not known. Enter it to get estimates.",
+        "capacity": "Battery capacity",
+        "recalculate": "Calculate estimates",
+        "howToFile": "≈ {{ capacity }} kWh from the wall per full charge (derived from this file). kWh = battery level change × this value, cost = kWh × tariff. Estimated values are marked as such in History.",
+        "howToCar": "≈ {{ capacity }} kWh per full charge (battery capacity set on the car). kWh = battery level change × this value, cost = kWh × tariff. Estimated values are marked as such in History."
+      },
+      "toast": {
+        "done": "{{ created }} charges imported ({{ skipped }} already existed)"
+      },
+      "errors": {
+        "generic": "Import failed. Please try again.",
+        "BMW_IMPORT_INVALID_FILE": "This does not look like a MyBMW charging export.",
+        "BMW_IMPORT_NO_ROWS": "No charging sessions were found in the file.",
+        "BMW_IMPORT_FILE_TOO_LARGE": "The file is too large."
+      },
+      "notes": {
+        "soc": "Battery level: {{ start }}% → {{ end }}%",
+        "duration": "Duration: {{ value }}",
+        "hm": "{{ h }} h {{ m }} min",
+        "m": "{{ m }} min",
+        "tariff": "Tariff: {{ value }} {{ currency }}/kWh",
+        "address": "Charging location: {{ value }}",
+        "unplugged": "Unplugged: {{ value }}"
+      }
     }
   },
   "cars": {
@@ -1353,6 +1561,19 @@
       },
       "deleteAlert": {
         "fallbackName": "this vehicle"
+      },
+      "battery": {
+        "label": "Battery capacity (usable, kWh)",
+        "hint": "Used to show how much energy actually reached the battery and the charging losses.",
+        "lookup": "Look up online",
+        "use": "Use this value",
+        "multiple": "The year matches several battery versions — pick the right one or enter the capacity manually.",
+        "none": "No clear result found — enter the capacity manually.",
+        "sources": "Sources:",
+        "option": "{{label}} — {{usable}} kWh usable{{years}}",
+        "optionWithGross": "{{label}} — {{usable}} kWh usable ({{gross}} kWh gross){{years}}",
+        "unavailable": "Battery lookup is unavailable right now. Enter the capacity manually.",
+        "failed": "Could not look up the battery capacity. Try again or enter it manually."
       },
       "mileageHint": {
         "title": "Initial mileage is recommended.",
@@ -1681,6 +1902,23 @@
       "keepEditing": "Stay",
       "discard": "Discard"
     }
+  },
+  "buildInfo": {
+    "title": "About the app",
+    "env": {
+      "dev": "DEV",
+      "test": "TEST",
+      "prod": "PROD"
+    },
+    "labels": {
+      "version": "Version",
+      "build": "Build",
+      "since": "Since release",
+      "built": "Built on",
+      "status": "Status"
+    },
+    "modified": "modified",
+    "commitsAfter": "{{ count }} commits after {{ version }}"
   },
   "settings": {
     "title": "Settings",
@@ -2236,7 +2474,9 @@
         "saved": "AI settings saved.",
         "saveError": "Couldn't save the settings. Try again.",
         "loadError": "Couldn't load the settings.",
-        "invalid": "Enter valid, non-negative numbers in every field."
+        "invalid": "Enter valid, non-negative numbers in every field.",
+        "journalDaily": "Journal: generated posts / day / user",
+        "journalWeekly": "Journal: generated posts / week / user"
       },
       "limit": {
         "title": "User limit",
@@ -2257,7 +2497,11 @@
         "identity_extract": "Identity scanning",
         "maintenance_category": "Maintenance categories",
         "vehicle_silhouette": "Vehicle silhouettes",
-        "maintenance_invoice_extract": "Maintenance invoice scan"
+        "maintenance_invoice_extract": "Maintenance invoice scan",
+        "journal_correct": "Journal: text correction",
+        "journal_layout": "Journal: photo layout",
+        "journal_generate": "Journal: post generation",
+        "battery_lookup": "Battery capacity lookup"
       },
       "reasons": {
         "burst": "too many requests",

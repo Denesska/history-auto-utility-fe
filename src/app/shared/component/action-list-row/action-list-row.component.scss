@@ -21,11 +21,4 @@
   flex-shrink: 0;
   padding-right: 12px;
 }
-.row-actions {
-  display: flex; padding-right: 8px;
-  button { display: grid; place-items: center; width: 40px; height: 44px; background: none; border: 0; color: var(--hau-text); cursor: pointer; }
-  ion-icon { font-size: 1.1rem; }
-  .delete { color: var(--ion-color-danger); }
-}
-@media (hover: none) and (pointer: coarse) { .row-actions { display: none; } }
 button:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: -3px; border-radius: var(--hau-radius-lg); }

@@ -1,13 +1,16 @@
 import { LocalDatePipe } from '@hau/shared/pipes/local-date.pipe';
 import { NavigationHistoryService } from '@hau/core/navigation/navigation-history.service';
 import { DecimalPipe } from '@angular/common';
-import { inject,
+import {
+  inject,
   Component,
   OnInit,
   TemplateRef,
   ViewChild,
   ChangeDetectionStrategy,
+  DestroyRef,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import {
   BreadcrumbComponent,
@@ -24,6 +27,9 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
+  addOutline,
+  arrowBackOutline,
+  arrowForwardOutline,
   createOutline,
   trashOutline,
   constructOutline,
@@ -31,11 +37,7 @@ import {
   waterOutline,
   carOutline,
 } from 'ionicons/icons';
-import { generateHTML } from '@tiptap/core';
-import StarterKit from '@tiptap/starter-kit';
-import TiptapImage from '@tiptap/extension-image';
-import TiptapLink from '@tiptap/extension-link';
-import { BlogEntryDto, BlogImageDto } from '@hau/autogenapi/models';
+import { BlogEntryDto, BlogImageDto, BlogSeriesPartDto } from '@hau/autogenapi/models';
 import { BlogFacade } from '@hau/features/blog/state/blog.facade';
 import {
   VehicleEntryCategory,
@@ -43,11 +45,12 @@ import {
 } from '@hau/features/blog/models/blog.model';
 import { ImageUrlPipe } from '@hau/shared/pipes/image-url.pipe';
 import { PhotoViewerService } from '@hau/shared/component/photo-lightbox/photo-viewer.service';
+import { LoaderComponent } from '@hau/shared/component/loader/loader.component';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { take } from 'rxjs';
+import { filter, take } from 'rxjs';
+import { JournalArticleComponent } from '../components/journal-article/journal-article.component';
+import { docImageSources, readingMinutes, toStoredSrc } from '../content/journal-content';
 
-@UntilDestroy()
 @Component({
   selector: 'app-blog-entry-view',
   templateUrl: 'blog-entry-view.component.html',
@@ -61,103 +64,46 @@ import { take } from 'rxjs';
     TranslocoPipe,
     BreadcrumbComponent,
     ImageUrlPipe,
+    LoaderComponent,
+    JournalArticleComponent,
   ],
 })
 export class BlogEntryViewComponent
   implements OnInit, ViewWillEnter, ViewWillLeave
 {
+  private readonly _destroyRef = inject(DestroyRef);
   readonly VEHICLE_ENTRY_CATEGORY_LABELS = VEHICLE_ENTRY_CATEGORY_LABELS;
 
-  entry: BlogEntryDto | null | undefined;
+  entry: BlogEntryDto | null = null;
+  loading = true;
   deleting = false;
-  renderedHtml = '';
+  /** Photos of the entry that are neither the cover nor already placed in the story. */
+  galleryImages: BlogImageDto[] = [];
+  minutes = 1;
+  coverCaption: string | null = null;
+  /** False when the author put the cover inside the story: it is not shown a second time on top. */
+  showCover = false;
 
   @ViewChild('headerActionsTpl')
   private _headerActionsTpl!: TemplateRef<unknown>;
 
   private _viewActive = false;
-
-  get categoryLabel(): string {
-    return this._transloco.translate(
-      this.entry?.category === 'VEHICLE'
-        ? 'blog.tabs.vehicle'
-        : 'blog.tabs.personal',
-    );
-  }
-
-  get contentParagraphs(): string[] {
-    return (this.entry?.content ?? '').split('\n\n').filter(Boolean);
-  }
-
-  get galleryImages(): BlogImageDto[] {
-    // Exclude the cover photo — it's already shown separately above (entry-cover).
-    const cover = this.entry?.cover_image_url;
-    return (this.entry?.images ?? []).filter(img => img.url !== cover);
-  }
-
-  /** Cover + gallery, in the same order they're displayed — what the fullscreen viewer swipes through. */
-  get allViewerPhotos(): string[] {
-    const cover = this.entry?.cover_image_url;
-    const gallery = this.galleryImages.map(img => img.url);
-    return cover ? [cover, ...gallery] : gallery;
-  }
-
-  openCoverPhoto(): void {
-    this._photoViewer.open(this.allViewerPhotos, 0, this.entry?.title ?? 'Photo');
-  }
-
-  openGalleryPhoto(index: number): void {
-    const offset = this.entry?.cover_image_url ? 1 : 0;
-    this._photoViewer.open(this.allViewerPhotos, offset + index, this.entry?.title ?? 'Photo');
-  }
-
-  /** Event delegation on `.entry-body`: tapping an inline Tiptap image opens the viewer
-   * scoped to that content's own images (in document order), independent of the gallery. */
-  onBodyClick(event: MouseEvent): void {
-    const target = event.target as HTMLElement;
-    if (target.tagName !== 'IMG') return;
-    const container = (event.currentTarget as HTMLElement) ?? target.closest('.entry-body');
-    if (!container) return;
-    const imgs = Array.from(container.querySelectorAll('img'));
-    const index = imgs.indexOf(target as HTMLImageElement);
-    if (index < 0) return;
-    const urls = imgs.map(img => img.getAttribute('src') ?? '').filter(Boolean);
-    this._photoViewer.open(urls, index, this.entry?.title ?? 'Photo');
-  }
-
-  private _renderContent(entry: BlogEntryDto): void {
-    if (entry.content_json) {
-      try {
-        this.renderedHtml = generateHTML(entry.content_json as any, [
-          StarterKit,
-          TiptapImage,
-          TiptapLink,
-        ]);
-        return;
-      } catch {
-        // fall through to plain text
-      }
-    }
-    // Legacy plain-text fallback
-    this.renderedHtml = (entry.content ?? '')
-      .split('\n\n')
-      .filter(Boolean)
-      .map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`)
-      .join('');
-  }
+  private _id = 0;
 
   private readonly _navHistory = inject(NavigationHistoryService);
   private readonly _photoViewer = inject(PhotoViewerService);
+  private readonly _route = inject(ActivatedRoute);
+  private readonly _navCtrl = inject(NavController);
+  private readonly _blogFacade = inject(BlogFacade);
+  private readonly _transloco = inject(TranslocoService);
+  private readonly _headerActions = inject(HeaderActionsService);
+  private readonly _alertCtrl = inject(AlertController);
 
-  constructor(
-    private route: ActivatedRoute,
-    private navCtrl: NavController,
-    private blogFacade: BlogFacade,
-    private readonly _transloco: TranslocoService,
-    private readonly _headerActions: HeaderActionsService,
-    private readonly _alertCtrl: AlertController,
-  ) {
+  constructor() {
     addIcons({
+      addOutline,
+      arrowBackOutline,
+      arrowForwardOutline,
       createOutline,
       trashOutline,
       constructOutline,
@@ -168,13 +114,14 @@ export class BlogEntryViewComponent
   }
 
   ngOnInit(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.blogFacade.loadEntry(id);
-    this.blogFacade.entry$.pipe(untilDestroyed(this)).subscribe(e => {
-      this.entry = e;
-      if (e) this._renderContent(e);
-      this._pushHeaderTitle();
-    });
+    this._id = Number(this._route.snapshot.paramMap.get('id'));
+    // The store holds one "current entry", shared by every cached page — only take our own.
+    this._blogFacade.entry$
+      .pipe(
+        filter((entry): entry is BlogEntryDto => entry?.id === this._id),
+        takeUntilDestroyed(this._destroyRef),
+      )
+      .subscribe(entry => this._show(entry));
   }
 
   // IonicRouteStrategy caches routed pages, so ngOnDestroy doesn't reliably
@@ -183,6 +130,18 @@ export class BlogEntryViewComponent
     this._viewActive = true;
     this._headerActions.set(this._headerActionsTpl);
     this._pushHeaderTitle();
+    // Reloaded on every visit: a new part of the series may have been written meanwhile.
+    this.loading = !this.entry;
+    this._blogFacade
+      .loadEntry(this._id)
+      .pipe(take(1), takeUntilDestroyed(this._destroyRef))
+      .subscribe({
+        next: () => (this.loading = false),
+        error: () => {
+          this.loading = false;
+          this.entry = null;
+        },
+      });
   }
 
   ionViewWillLeave(): void {
@@ -191,18 +150,86 @@ export class BlogEntryViewComponent
     this._headerActions.clearTitle();
   }
 
+  private _show(entry: BlogEntryDto): void {
+    this.entry = entry;
+    this.loading = false;
+    const placed = new Set(docImageSources(entry.content_json));
+    const cover = entry.cover_image_url;
+    this.galleryImages = entry.images.filter(img => img.url !== cover && !placed.has(toStoredSrc(img.url)));
+    this.minutes = readingMinutes(entry.content);
+    this.showCover = !!cover && !placed.has(toStoredSrc(cover));
+    this.coverCaption = entry.images.find(img => img.url === cover)?.caption ?? null;
+    this._pushHeaderTitle();
+  }
+
   private _pushHeaderTitle(): void {
     if (!this._viewActive) return;
     this._headerActions.setTitle(this.entry?.title ?? null);
   }
 
+  // ── Series ───────────────────────────────────────────────────────
+  get parts(): BlogSeriesPartDto[] {
+    return this.entry?.series_parts ?? [];
+  }
+  get partNumber(): number {
+    return this.parts.findIndex(p => p.id === this.entry?.id) + 1;
+  }
+  get previousPart(): BlogSeriesPartDto | null {
+    return this.parts[this.partNumber - 2] ?? null;
+  }
+  get nextPart(): BlogSeriesPartDto | null {
+    return this.partNumber > 0 ? (this.parts[this.partNumber] ?? null) : null;
+  }
+
+  openPart(id: number): void {
+    if (id === this.entry?.id) return;
+    void this._navCtrl.navigateForward(`/main/blog/${id}`, { animated: false });
+  }
+
+  writeNextPart(): void {
+    const entry = this.entry;
+    if (!entry?.car_id || !entry.series_id) return;
+    void this._navCtrl.navigateForward(['/main/blog/new'], {
+      queryParams: { category: 'VEHICLE', carId: entry.car_id, seriesId: entry.series_id },
+      animated: false,
+    });
+  }
+
+  // ── Photos ───────────────────────────────────────────────────────
+  /** Cover + remaining gallery, in the order they are displayed — what the viewer swipes through. */
+  private get _viewerPhotos(): string[] {
+    const cover = this.entry?.cover_image_url;
+    const gallery = this.galleryImages.map(img => img.url);
+    return cover ? [cover, ...gallery] : gallery;
+  }
+
+  private get _viewerCaptions(): string[] {
+    const captions = new Map(this.entry?.images.map(img => [img.url, img.caption ?? '']));
+    return this._viewerPhotos.map(url => captions.get(url) ?? '');
+  }
+
+  openCoverPhoto(): void {
+    this._photoViewer.open(this._viewerPhotos, 0, this.entry?.title ?? 'Photo', this._viewerCaptions);
+  }
+
+  openGalleryPhoto(index: number): void {
+    const offset = this.entry?.cover_image_url ? 1 : 0;
+    this._photoViewer.open(this._viewerPhotos, offset + index, this.entry?.title ?? 'Photo', this._viewerCaptions);
+  }
+
+  // ── Navigation + actions ─────────────────────────────────────────
   get breadcrumbItems(): BreadcrumbItem[] {
     return [
       {
         label: this._transloco.translate('blog.title'),
         action: () => this.navigateToBlog(),
       },
-      { label: this.categoryLabel, action: () => this.navigateToBlog() },
+      {
+        label: this._transloco.translate(
+          this.entry?.category === 'VEHICLE' ? 'blog.tabs.vehicle' : 'blog.tabs.personal',
+        ),
+        action: () => this.navigateToBlog(),
+      },
       { label: this.entry?.title ?? '' },
     ];
   }
@@ -213,7 +240,7 @@ export class BlogEntryViewComponent
 
   editEntry(): void {
     if (!this.entry) return;
-    void this.navCtrl.navigateForward(`/main/blog/${this.entry.id}/edit`, {
+    void this._navCtrl.navigateForward(`/main/blog/${this.entry.id}/edit`, {
       animated: false,
     });
   }
@@ -238,7 +265,7 @@ export class BlogEntryViewComponent
   private _deleteEntry(): void {
     if (!this.entry) return;
     this.deleting = true;
-    this.blogFacade
+    this._blogFacade
       .deleteEntry(this.entry.id)
       .pipe(take(1))
       .subscribe({

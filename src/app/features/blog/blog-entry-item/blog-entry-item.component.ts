@@ -15,15 +15,17 @@ import {
   SwipeAction,
   SwipeActionsComponent,
 } from '@hau/shared/component/swipe-actions/swipe-actions.component';
-import { ExpandableDetailsComponent } from '@hau/shared/component/expandable-details/expandable-details.component';
 import { ImageUrlPipe } from '@hau/shared/pipes/image-url.pipe';
-import { VEHICLE_ENTRY_CATEGORY_LABELS } from '../models/blog.model';
+import { carGradient, VEHICLE_ENTRY_CATEGORY_LABELS } from '../models/blog.model';
+import { readingMinutes } from '../content/journal-content';
 import { addIcons } from 'ionicons';
 import {
   bookOutline,
   createOutline,
   trashOutline,
+  bookmark,
   bookmarkOutline,
+  carOutline,
 } from 'ionicons/icons';
 
 @Component({
@@ -36,7 +38,6 @@ import {
     TranslocoPipe,
     ImageUrlPipe,
     SwipeActionsComponent,
-    ExpandableDetailsComponent,
   ],
   templateUrl: './blog-entry-item.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -45,15 +46,27 @@ import {
 export class BlogEntryItemComponent {
   @Input({ required: true }) entry!: BlogEntryDto;
   @Input() mode: ViewMode = 'cards';
+  /** The large card that opens the page. */
+  @Input() featured = false;
+  /** Position in its series, when it belongs to one. */
+  @Input() partNumber: number | null = null;
   @Output() action = new EventEmitter<'view' | 'edit' | 'delete' | 'pin'>();
   readonly categoryLabels = VEHICLE_ENTRY_CATEGORY_LABELS;
   get thumb(): string | null {
     return this.entry.cover_image_url ?? this.entry.images[0]?.url ?? null;
   }
+  get minutes(): number {
+    return readingMinutes(this.entry.content);
+  }
+  get placeholder(): string {
+    return this.entry.car_id != null
+      ? carGradient(this.entry.car_id)
+      : (this.entry.cover_gradient ?? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)');
+  }
   onSwipeAction(action: SwipeAction): void {
     if (action !== 'renew' && action !== 'download') this.action.emit(action);
   }
   constructor() {
-    addIcons({ bookOutline, createOutline, trashOutline, bookmarkOutline });
+    addIcons({ bookOutline, carOutline, createOutline, trashOutline, bookmark, bookmarkOutline });
   }
 }

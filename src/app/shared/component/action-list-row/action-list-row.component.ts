@@ -6,7 +6,6 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { IonIcon, IonItem } from '@ionic/angular';
-import { TranslocoPipe } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import { constructOutline, createOutline, trashOutline } from 'ionicons/icons';
 import { ImageUrlPipe } from '@hau/shared/pipes/image-url.pipe';
@@ -23,7 +22,6 @@ export type ListRowAction = SwipeAction;
   imports: [
     IonIcon,
     IonItem,
-    TranslocoPipe,
     ImageUrlPipe,
     SwipeActionsComponent,
   ],

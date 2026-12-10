@@ -7,6 +7,17 @@ to use for which UI pattern.
 
 ---
 
+## iOS work: read `ios/IOS-HANDOFF.md` first
+
+Before building, testing or changing anything for iOS (`ios/`, Capacitor iOS
+plugins, native login/deep links), read `ios/IOS-HANDOFF.md`: what was done,
+how to build (Xcode only, SPM — no CocoaPods), the test checklist and open
+issues. **After every iOS test session, add an entry to its "Test log" and any
+backend/server needs to "Requests for the server side", then push to
+`develop`** — the server-side session reads that file to pick up results.
+
+---
+
 ## Feature boundaries
 
 **Every feature under `src/app/features/<name>/` has exactly one public entry

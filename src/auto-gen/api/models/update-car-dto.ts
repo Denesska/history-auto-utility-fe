@@ -13,6 +13,7 @@ export interface UpdateCarDto {
   transmission?: 'MANUAL' | 'AUTOMATIC' | 'SEMI_AUTOMATIC' | null;
   drivetrain?: 'FRONT' | 'REAR' | 'ALL_WHEEL' | null;
   engine_oil_viscosity?: string | null;
+  battery_capacity_kwh?: number | null;
   engine?: string | null;
   color?: string | null;
   current_mileage?: number | null;

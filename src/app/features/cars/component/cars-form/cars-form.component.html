@@ -297,6 +297,63 @@
                     </app-form-field>
                   </div>
 
+                  @if (showBatteryCapacity()) {
+                    <div class="battery-block">
+                      <app-form-field
+                        [inputType]="InputType.Number"
+                        inputmode="decimal"
+                        step="0.1"
+                        [min]="1"
+                        [max]="300"
+                        suffix="kWh"
+                        [label]="'cars.form.battery.label' | transloco"
+                        [hint]="'cars.form.battery.hint' | transloco"
+                        formControlName="battery_capacity_kwh">
+                      </app-form-field>
+                      <ion-button
+                        fill="outline"
+                        size="small"
+                        type="button"
+                        [disabled]="!canLookupBattery"
+                        (click)="lookupBatteryCapacity()">
+                        @if (batteryLookupLoading) {
+                          <ion-spinner name="crescent" slot="start"></ion-spinner>
+                        } @else {
+                          <ion-icon name="search-outline" slot="start"></ion-icon>
+                        }
+                        {{ 'cars.form.battery.lookup' | transloco }}
+                      </ion-button>
+
+                      @if (batteryLookupResult; as res) {
+                        <div class="battery-suggestions">
+                          @if (res.options.length === 0) {
+                            <p class="battery-note">{{ 'cars.form.battery.none' | transloco }}</p>
+                          } @else {
+                            @if (!(res.confident && res.options.length === 1)) {
+                              <p class="battery-note">{{ 'cars.form.battery.multiple' | transloco }}</p>
+                            }
+                            @for (opt of res.options; track opt.label) {
+                              <div class="battery-option">
+                                <span class="battery-option__text">{{ batteryOptionSummary(opt) }}</span>
+                                <ion-button size="small" type="button" (click)="useBatteryOption(opt)">
+                                  {{ 'cars.form.battery.use' | transloco }}
+                                </ion-button>
+                              </div>
+                            }
+                          }
+                          @if (res.sources.length) {
+                            <p class="battery-sources">
+                              {{ 'cars.form.battery.sources' | transloco }}
+                              @for (src of res.sources; track src; let last = $last) {
+                                <a [href]="src" target="_blank" rel="noopener noreferrer">{{ sourceDomain(src) }}</a>@if (!last) {, }
+                              }
+                            </p>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+
                   <div class="form-row form-row--3 wizard-data-row--mixed">
                     <div class="mileage-field-wrap wizard-field--useful">
                       <app-form-field [inputType]="InputType.Number" inputmode="numeric" [min]="0" [max]="9999999" [label]="'cars.form.fields.initialMileage' | transloco" formControlName="current_mileage"></app-form-field>

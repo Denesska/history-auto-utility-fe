@@ -1,0 +1,194 @@
+<app-fullscreen-panel [title]="panelTitleKey | transloco" (closeRequested)="requestClose()">
+  <button fspStart type="button" class="hau-header-icon-btn" [attr.aria-label]="'common.cancel' | transloco" (click)="requestClose()">
+    <ion-icon name="close-outline"></ion-icon>
+  </button>
+
+  <div class="bi">
+    @if (error()) {
+      <p class="bi-error">{{ error() }}</p>
+    }
+
+    @switch (step()) {
+      @case ('pick') {
+        <p class="bi-intro">{{ 'maintenance.bmwImport.intro' | transloco: { car: car.make + ' ' + car.model } }}</p>
+        <label class="bi-file" [class.bi-file--busy]="busy()">
+          <input type="file" accept=".xlsx" (change)="onFileSelected($event)" [disabled]="busy()" />
+          @if (busy()) {
+            <ion-spinner name="crescent"></ion-spinner>
+            <span>{{ 'maintenance.bmwImport.reading' | transloco }}</span>
+          } @else {
+            <ion-icon name="cloud-upload-outline"></ion-icon>
+            <span>{{ 'maintenance.bmwImport.pickFile' | transloco }}</span>
+          }
+        </label>
+        <p class="bi-hint">{{ 'maintenance.bmwImport.pickHint' | transloco }}</p>
+      }
+
+      @case ('vin') {
+        <section class="bi-card bi-card--warn">
+          <ion-icon name="alert-circle-outline" class="bi-warn-icon"></ion-icon>
+          <h3>{{ 'maintenance.bmwImport.vin.title' | transloco }}</h3>
+          <p>
+            {{ 'maintenance.bmwImport.vin.body' | transloco: {
+              fileVin: preview()?.file_vin_suffix,
+              carVin: preview()?.car_vin_suffix
+            } }}
+          </p>
+          <div class="bi-actions">
+            <button type="button" class="bi-btn bi-btn--ghost" (click)="requestClose()">{{ 'common.cancel' | transloco }}</button>
+            <button type="button" class="bi-btn bi-btn--primary" (click)="continueDespiteVin()">
+              {{ 'maintenance.bmwImport.vin.importAnyway' | transloco }}
+            </button>
+          </div>
+        </section>
+      }
+
+      @case ('preview') {
+        <div class="bi-head">
+          <span class="bi-sub">
+            {{ 'maintenance.bmwImport.preview.summary' | transloco: { selected: selectedRows().length, total: rows().length } }}
+            @if (preview()?.period_label; as period) { · {{ period }} }
+          </span>
+          @if (selectableCount() > 0) {
+            <button type="button" class="bi-link" (click)="toggleAll()">
+              {{ (selectedRows().length === selectableCount() ? 'maintenance.bmwImport.preview.selectNone' : 'maintenance.bmwImport.preview.selectAll') | transloco }}
+            </button>
+          }
+        </div>
+        @if ((preview()?.skipped_rows ?? 0) > 0) {
+          <p class="bi-hint">{{ 'maintenance.bmwImport.preview.skipped' | transloco: { count: preview()?.skipped_rows } }}</p>
+        }
+
+        @if ((preview()?.ignored_no_energy ?? 0) > 0) {
+          <p class="bi-hint">{{ 'maintenance.bmwImport.preview.ignoredNoEnergy' | transloco: { count: preview()?.ignored_no_energy } }}</p>
+        }
+
+        @if (preview()?.car_battery_capacity_kwh != null) {
+          @if (lossSummary(); as ls) {
+            <p class="bi-hint">{{ 'maintenance.bmwImport.preview.lossSummary' | transloco: { kwh: (ls.loss | number: '1.0-1'), pct: (ls.pct ?? 0 | number: '1.0-0') } }}</p>
+          }
+        } @else {
+          <p class="bi-hint">{{ 'maintenance.bmwImport.preview.lossNoCapacity' | transloco }}</p>
+        }
+
+        <ul class="bi-list">
+          @for (r of rows(); track r.row_index) {
+            <li class="bi-row" [class.bi-row--dup]="r.duplicate_of_record_id != null" (click)="toggleRow(r)">
+              <input
+                type="checkbox"
+                class="bi-check"
+                [checked]="selected().has(r.row_index)"
+                [disabled]="r.duplicate_of_record_id != null"
+                [attr.aria-label]="'maintenance.bmwImport.preview.selectRow' | transloco"
+                (click)="$event.stopPropagation()"
+                (change)="toggleRow(r)" />
+              <div class="bi-row-main">
+                <div class="bi-row-top">
+                  <strong>{{ r.address || r.location_name || ('maintenance.bmwImport.defaultDescription' | transloco) }}</strong>
+                  <span class="bi-row-date">{{ formatDateTime(r.plugged_at) }}</span>
+                </div>
+                <div class="bi-row-meta">
+                  <span>
+                    @if (r.energy_kwh != null) { {{ r.energy_kwh | number: '1.0-2' }} kWh } @else { — kWh }
+                  </span>
+                  <span>
+                    @if (r.cost != null) { {{ r.cost | number: '1.0-2' }} {{ r.currency }} } @else { — {{ r.currency }} }
+                  </span>
+                  @if (r.mileage != null) { <span>{{ r.mileage | number: '1.0-0' }} km</span> }
+                  @if (r.soc_start != null && r.soc_end != null) { <span>{{ pct(r.soc_start) }}% → {{ pct(r.soc_end) }}%</span> }
+                </div>
+                @if (r.charging_loss_kwh != null) {
+                  <span class="bi-loss">{{ 'maintenance.bmwImport.preview.rowLoss' | transloco: { kwh: (r.charging_loss_kwh | number: '1.0-1'), pct: (r.charging_loss_pct ?? 0 | number: '1.0-0') } }}</span>
+                }
+                @if (r.duplicate_of_record_id != null) {
+                  <span class="bi-tag bi-tag--dup">{{ 'maintenance.bmwImport.preview.alreadyImported' | transloco }}</span>
+                } @else if (r.missing.length) {
+                  <span class="bi-tag bi-tag--warn">
+                    <ion-icon name="alert-circle-outline"></ion-icon>
+                    {{ (r.missing.length === 2 ? 'maintenance.bmwImport.preview.missingBoth' : r.missing[0] === 'energy_kwh' ? 'maintenance.bmwImport.preview.missingKwh' : 'maintenance.bmwImport.preview.missingCost') | transloco }}
+                  </span>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+
+        <label class="bi-toggle">
+          <input type="checkbox" [checked]="companyExpense()" (change)="companyExpense.set(!companyExpense())" />
+          <span>{{ 'maintenance.bmwImport.preview.companyExpense' | transloco }}</span>
+        </label>
+
+        <div class="bi-footer">
+          <button type="button" class="bi-btn bi-btn--primary" [disabled]="!selectedRows().length || busy()" (click)="next()">
+            @if (busy()) { <ion-spinner name="crescent"></ion-spinner> }
+            {{ 'maintenance.bmwImport.preview.import' | transloco: { count: selectedRows().length } }}
+          </button>
+        </div>
+      }
+
+      @case ('estimate') {
+        <section class="bi-card">
+          <h3>{{ 'maintenance.bmwImport.estimate.title' | transloco }}</h3>
+          <p class="bi-hint">{{ 'maintenance.bmwImport.estimate.body' | transloco: { count: selectedMissingRows().length } }}</p>
+
+          @if (needsCapacity()) {
+            <p class="bi-hint">{{ 'maintenance.bmwImport.estimate.capacityHint' | transloco }}</p>
+            <app-form-field
+              [label]="'maintenance.bmwImport.estimate.capacity' | transloco"
+              [inputType]="InputType.Number"
+              [min]="1"
+              step="0.1"
+              suffix="kWh"
+              [formControl]="capacityControl"></app-form-field>
+            <button type="button" class="bi-btn bi-btn--ghost" [disabled]="busy() || !capacityControl.value" (click)="recalculate()">
+              @if (busy()) { <ion-spinner name="crescent"></ion-spinner> }
+              {{ 'maintenance.bmwImport.estimate.recalculate' | transloco }}
+            </button>
+          }
+
+          <label class="bi-option" [class.bi-option--on]="choice() === 'estimate'">
+            <input type="radio" name="bi-choice" [checked]="choice() === 'estimate'" (change)="choice.set('estimate')" />
+            <div>
+              <strong>{{ 'maintenance.bmwImport.estimate.optEstimate' | transloco }}</strong>
+              <span class="bi-hint">
+                {{ (basisFromCar() ? 'maintenance.bmwImport.estimate.howToCar' : 'maintenance.bmwImport.estimate.howToFile') | transloco: { capacity: preview()?.battery_capacity_kwh ?? '?' } }}
+              </span>
+              <ul class="bi-est-list">
+                @for (r of selectedMissingRows(); track r.row_index) {
+                  <li>
+                    <span>{{ r.address || r.location_name || formatDateTime(r.plugged_at) }}</span>
+                    <span>
+                      @if (r.missing.includes('energy_kwh')) {
+                        @if (r.estimated_energy_kwh != null) { ≈ {{ r.estimated_energy_kwh | number: '1.0-1' }} kWh } @else { — kWh }
+                      }
+                      @if (r.missing.includes('cost')) {
+                        @if (r.estimated_cost != null) { ≈ {{ r.estimated_cost | number: '1.2-2' }} {{ r.currency }} } @else { — {{ r.currency }} }
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+              <span class="bi-hint">{{ 'maintenance.bmwImport.estimate.total' | transloco: { kwh: (estimateTotals().kwh | number: '1.0-1'), cost: (estimateTotals().cost | number: '1.2-2') } }}</span>
+            </div>
+          </label>
+
+          <label class="bi-option" [class.bi-option--on]="choice() === 'leave'">
+            <input type="radio" name="bi-choice" [checked]="choice() === 'leave'" (change)="choice.set('leave')" />
+            <div>
+              <strong>{{ 'maintenance.bmwImport.estimate.optLeave' | transloco }}</strong>
+              <span class="bi-hint">{{ 'maintenance.bmwImport.estimate.leaveHint' | transloco }}</span>
+            </div>
+          </label>
+        </section>
+
+        <div class="bi-footer">
+          <button type="button" class="bi-btn bi-btn--ghost" [disabled]="busy()" (click)="back()">{{ 'common.back' | transloco }}</button>
+          <button type="button" class="bi-btn bi-btn--primary" [disabled]="busy()" (click)="commit()">
+            @if (busy()) { <ion-spinner name="crescent"></ion-spinner> }
+            {{ 'maintenance.bmwImport.preview.import' | transloco: { count: selectedRows().length } }}
+          </button>
+        </div>
+      }
+    }
+  </div>
+</app-fullscreen-panel>

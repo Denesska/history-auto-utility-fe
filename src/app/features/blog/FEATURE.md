@@ -2,251 +2,152 @@
 
 ## Functionality
 
-Jurnal is a personal journal combined with a per-vehicle history log. Every
-entry is one of two types:
+Jurnal is a private journal laid out like a blog. It has two kinds of entries:
 
-- **Personal** — a general journal entry, not tied to any car.
-- **Vehicle Journal** — tied to one specific car, with extra fields for that
-  car's history (category, mileage, cost).
+- **My thoughts** — personal ideas and notes, not tied to any car.
+- **Car journal** — tied to one car, with optional category, mileage, cost and
+  **series**.
+
+Only the person who wrote an entry can see it.
 
 ### Getting to Jurnal
 
-- The bottom navigation has a **Jurnal** tab — opens the general list, where
-  you can browse your personal entries or switch to any of your cars' entries,
-  and start writing a new entry of either type.
-- From a specific car's own page, its **Jurnal** tile opens the list already
-  locked to that car (no Personal tab, no switching to another car) — the
-  quick way to log something about the car you're currently looking at.
+- The **Jurnal** menu entry opens the blog: tabs for personal thoughts and for
+  each car (owned or shared with you).
+- A car's own **Jurnal** tile opens the blog locked to that car. A new entry
+  started there belongs to that car, with nothing to choose.
 
-### Writing an entry
+### Browsing
 
-- **Title** (required) and **date** (required, defaults to today).
-  Required fields carry a red asterisk; saving (or a draft) with the title or date empty, or a vehicle entry with no car chosen, shows a red field/message and scrolls to the first problem.
-- **Photos** — upload as many as you like into a gallery; tap one to mark it
-  as the main/cover photo (the one shown everywhere the entry appears as a
-  thumbnail). No separate "cover" upload step — it's just whichever gallery
-  photo you've picked.
-- **Story/content** — a rich-text editor: bold, italic, headings, bullet and
-  numbered lists, quotes, and links. You can also drag a photo straight out of
-  the gallery above and drop it into the text at whatever point in the story
-  you want it to appear.
-- **Tags** — free-form, colored labels you type in; each distinct tag gets a
-  consistent color.
-- Vehicle Journal entries additionally have: which car it's about, a
-  **category** (Repair, Service visit, Trip, Fuel, Upgrade, Inspection,
-  Breakdown, Other), **mileage**, and **cost**.
-- On a phone, writing a Vehicle Journal entry is a 2-step flow: step 1 is the
-  title/photos/story, step 2 is picking the car and filling in the
-  mileage/cost/tags. Personal entries are always a single step.
-- An entry can be **saved as a draft** or **published**; while typing, a
-  "draft saved" indicator confirms your work isn't lost.
-- While writing, the bottom navigation is hidden to give the form the full
-  screen, and the top bar holds the entry's title plus the two actions that
-  apply to the whole form — **close** on the left and **publish** on the right,
-  both as round icon buttons — so they're reachable no matter how far you've
-  scrolled down a long entry. "Save as draft" is the one action left at the
-  bottom of the form, since it's neither of those two.
-- Closing a form with unsaved changes asks first, offering to save a draft,
-  discard, or keep editing.
+- The newest entry with a photo leads the page as a large card; the rest follow
+  as cards with cover photo, title, the first lines, date, mileage, reading time
+  and tags. Entries without a photo show as text cards. A compact list view is
+  one tap away.
+- Personal entries can be **pinned**; pinned ones sit in their own section on top.
+- Search, a tag filter and sort order; car tabs add category chips and one chip
+  per series. Choosing a series shows its parts from the first to the last.
+- Edit, pin and delete are on each card (swipe in list view on a phone).
+  Deleting asks for confirmation.
 
-### Browsing entries
+### Reading an entry
 
-- The list is split into tabs: **Personal** and one tab per car you own. This
-  switcher is only available from the general Jurnal list (bottom nav tab).
-  Arriving from a specific car's own page instead locks the view to that one
-  car — no tab switcher, no seeing or picking another car — since you already
-  told the app which car you meant by opening its Jurnal from there.
-- Personal entries can be **pinned** — pinned ones show in a featured section
-  above the rest.
-- On the Personal tab, search is always visible; tag filter and sort order
-  live behind a filter button next to the search box (tap it to open a small
-  panel with both).
-- Vehicle entries can additionally be filtered by category (chips for the
-  common ones, with a "more" option for the rest).
-- Every entry shows its cover photo as a thumbnail in the list (falling back
-  to a color gradient if it has no photo).
-- From the list, a "…" menu on each entry lets you edit, pin/unpin, or delete
-  it without opening it.
+Large cover, title, date, car, mileage, cost and reading time, then the story with
+its photos (full width, or two side by side, with optional captions), any photos
+not placed in the story, and the tags. Tapping a photo opens the fullscreen
+viewer. Links to earlier entries open them inside the app.
 
-### Viewing an entry
+An entry that belongs to a series shows "Part 2 of 5", the list of all parts,
+previous/next, and **Write the next part**.
 
-Opening an entry shows its cover photo, date, linked car (if any), draft/
-published status, category badge + mileage/cost (for vehicle entries), tags,
-the full rendered story (including any photos placed inline), and the rest of
-its photo gallery below. The cover photo, any gallery thumbnail, and any
-photo placed inline in the story can all be tapped to open the app's one
-fullscreen photo viewer (pinch/double-tap to zoom, swipe between photos) —
-tapping the cover or a gallery thumbnail lets you swipe through the whole
-entry's photos (cover + gallery, in that order); tapping an inline photo in
-the story lets you swipe through the other photos placed in the story.
+### Writing
 
-The top bar carries the two actions that apply to the entry — **edit** and
-**delete** — as round icon buttons, alongside the normal back button. Deleting
-asks for confirmation first, then returns to the list.
+- Pick **My thoughts** or **Car journal** (and the car). Write; add photos.
+- The title is optional: left empty, the first words of the text become the title.
+- Formatting on a phone: bold, italic, heading, bullet list. On a computer also:
+  undo/redo, subheading, numbered list, quote, link, a **preview** of the final
+  look and photo size (full / half).
+- Photos upload as soon as they are picked. Tap one to make it the cover. "Add to
+  text" puts it in the story and then becomes "Remove from text"; on a computer it
+  can also be dragged (dragging again moves it). A photo is in the story at most
+  once; if the cover is placed in the story it is not repeated at the top. Removing a
+  photo from the entry removes it from the story too.
+- **Captions**: every photo has an optional caption field next to it, on phone and
+  computer. It shows under the photo wherever it appears: cover, text, gallery.
+  Captions are written only by the author; the AI assistant neither writes nor
+  changes them.
+- **Details** (folded away on a phone): series, date, category, mileage, cost,
+  tags.
+- **Series**: choose an existing one for the car, or create one ("Restoring the
+  sills"). Parts are numbered by entry date.
+- What you write is kept automatically **on this device** until saved. If the app
+  closes, opening the same form brings the unsaved writing back by itself, with a notice that has a way back ("saved version" / "start over").
+- Publishing a new entry opens it. Going back to the blog lands on the tab that
+  holds it (the car's, or personal thoughts).
+- **✓** publishes; **Save draft** (hidden for already published entries) keeps it
+  as a draft. Closing with unsaved changes asks first.
+
+### AI assistant
+
+Switched on per entry. Nothing is sent until the button is pressed, and nothing
+changes until the suggestion is accepted; after accepting, one tap brings your own
+text back.
+
+| Option | My thoughts | Car journal |
+|---|---|---|
+| Fix mistakes (spelling, grammar, diacritics — words are not changed) | yes | yes |
+| Arrange photos in the text | yes | yes |
+| Write a complete version from a few notes and photos | **no** | yes, limited |
+
+- A written post uses only the notes, the entry details, the photos and the
+  car's earlier published entries. In a series it continues the story and may
+  link to earlier parts. It also suggests a title, tags and a category.
+- **Limit:** 3 written posts per day and 7 per week (weeks start Monday,
+  Romanian time). Only successful ones count. Administrators can change both
+  numbers. Corrections and photo layout don't use this allowance; they fall under
+  the app-wide AI usage budget.
 
 ## Implementation
 
-**Public API: `index.ts`** exports `BLOG_ROUTES`, `BlogFacade`, `BlogState` and `provideBlogCarPage` — `main.routes.ts` uses the facade/state to provide the NGXS feature and the car-page contribution at the composition root, and `main.component.ts` uses `BLOG_ROUTES` for navigation. The route array and the lazy-loaded pages are not exported.
+**Public API: `index.ts`** exports `BLOG_ROUTES`, `BlogFacade`, `BlogState`, `provideBlogCarPage`, `provideBlogNav`.
 
-**Car page contribution**: `blog.car-page.ts` (`provideBlogCarPage()`, see `core/car-page/FEATURE.md`) contributes the Jurnal hub tile/subnav entry, with its own live count (`BlogService.getEntries({ car_id })`, mapped to a length, `0` on error). Unlike every other car-page tab it navigates to the global `/main/blog` route (`?carId=`) rather than a route under `cars/details/:id`, so it has no `isActive` — Jurnal can never be the sidebar's "active" entry.
+**Car page contribution**: `blog.car-page.ts` (see `core/car-page/FEATURE.md`) — the Jurnal tile/subnav navigates to the global `/main/blog?carId=` route.
 
-**Feature switch:** the backend's `BlogController` is tagged `@Feature('journal')` — a business organization with that key off gets 403 `FEATURE_DISABLED` on every Jurnal endpoint. See `ACCOUNT-CONTEXT.md`, "Feature switches".
+**Feature switch:** `BlogController` is `@Feature('journal')`, so series and AI routes are covered too. See `ACCOUNT-CONTEXT.md`.
 
-**Frontend** — `history-auto-utility-fe/src/app/features/blog/`
-- `blog-list/` — the list page (tabs: Personal + one per owned car).
-- `blog-entry-write/` — create/edit form (used for both `new` and `:id/edit`).
-- `blog-entry-view/` — read-only entry view.
-- `components/tiptap-editor/` — the rich-text editor used by the write form.
-- `state/` (`blog.facade.ts`, `.actions.ts`, `.state.ts`) — NgRx-style facade wrapping the generated `BlogService` API client.
-- `models/blog.model.ts` — `BlogCategory`, `VehicleEntryCategory`, tag colors, `carGradient()` (deterministic per-car gradient for cards with no photo).
-- `blog.routes.ts` / `blog.routes.const.ts` (`BLOG_ROUTES`) — route paths.
+### Frontend — `history-auto-utility-fe/src/app/features/blog/`
 
-**Shared components (not blog-owned, but central to it)**
-- `history-auto-utility-fe/src/app/shared/component/photo-picker/` (`PhotoPickerComponent`, `PhotoPickerItem`) — the photo gallery + "pick main photo" + drag-source widget. Also used by `cars-form` for car photos. If you're touching photo upload/selection anywhere, use this instead of hand-rolling — see its own doc comment for the contract (`photos`/`photosChange`/`removed` I/O, `dragHint` input).
-- `history-auto-utility-fe/src/app/shared/component/photo-lightbox/` (`PhotoViewerService`) — the app's one fullscreen photo viewer. `blog-entry-view.component.ts` injects it directly (not through `<app-photo-carousel>`, which this feature doesn't use) and calls `.open(urls, startIndex, altText)` from three places: `openCoverPhoto()`, `openGalleryPhoto(index)` (both open the combined `allViewerPhotos` list — cover + gallery, same order as displayed), and `onBodyClick(event)` — a click-delegation handler on `.entry-body` that, when the click target is an `<img>`, collects every `<img>` currently in the rendered story (in document order) and opens the viewer scoped to just those. See `shared/component/photo-carousel/FEATURE.md` for why the service appends the viewer straight to `document.body` instead of being declared in a template.
+- `blog-list/` list page, `blog-entry-item/` card/row, `blog-entry-view/` reader, `blog-entry-write/` composer.
+- `content/journal-content.ts` — **the one Tiptap schema** (`journalExtensions()`), used by editor and reader, plus document helpers. `content/_journal-typography.scss` is the shared story look.
+- `components/tiptap-editor/` (editor), `components/journal-article/` (reader; handles photo viewer and internal links), `components/ai-assistant/` (option panel), `components/ai-preview/` (proposal).
+- `data/journal-api.service.ts` — series and assistant endpoints (hand-written). `data/journal-draft.store.ts` — localStorage autosave. `data/journal-list-focus.ts` — the composer tells the list which tab to open after a save.
+- `state/` — NGXS facade over the generated `BlogService`. The series fields in `auto-gen/api/models/*blog*` are hand-added (`api-backend.yaml` is stale).
 
-**Backend** — `history-auto-utility-be/src/modules/blog/`
-- `blog.controller.ts` — `POST /blog/images` (single-file upload, returns `{url}`, used by the write form to upload gallery photos before saving), plus standard CRUD on `/blog`.
-- `blog.service.ts` — CRUD logic; resolves relative `/uploads/blog/...` paths (or presigned URLs) on every read via `_resolveUrl`.
-- Prisma models: `BlogEntry` (title, date, content, `content_json` — Tiptap JSON —, status DRAFT/PUBLISHED, `is_pinned`, `cover_gradient`, `cover_image_url`, optional `car_id`/`vehicle_category`/`km`/`price`, `tags: BlogTag[]`, `images: BlogImage[]`), `BlogImage` (`id`, `url` — **no `is_default` column**, see "Cover photo" below), `BlogTag`.
-- On update, `images` is replaced wholesale (`deleteMany` + `create` from the full URL list the frontend sends) — there's no per-image id round-trip, the frontend always resends the complete gallery.
+**Captions.** `BlogImage.caption` is the source (API: `image_captions`, parallel to `images`; omitted = captions kept). The image node's `title` is a copy the frontend keeps in step (`withDocCaptions`, editor `setCaptions`); captions found only in old documents are adopted when the entry is edited. The AI schema has no caption field.
 
-### Routing / entry points (technical)
+**Photos in documents.** An image node stores the relative `/uploads/blog/...` path (old entries may hold absolute URLs; both work), `layout: 'full' | 'half'`, and the caption in `title`. It renders as `<figure class="hf-photo hf-photo--full|half">` — classes, not data attributes, because Angular's `innerHTML` sanitizer strips the latter.
 
-- `/main/blog` — general list; `/main/blog?carId=X` — same list component,
-  but `carId` locks it to that car only: no tab switcher, no Personal tab
-  (see `blog-list.component.ts` `isScoped`/`scopedCarId`).
-  `scopedCarId` is re-derived from the query param on every `ionViewWillEnter`
-  (`_applyScopeFromParams()`), not just in `ngOnInit` — Ionic's route-reuse
-  strategy caches this page, so re-entering via a car's Jurnal tile after
-  already having visited the unscoped list wouldn't otherwise pick up the new
-  `carId` (fixed 2026-09-08; previously it silently stayed on the unscoped
-  view with all car tabs visible).
-- The scoped view also hides the main-menu bottom tab bar and its FAB
-  (`MainComponent.isScopedBlogRoute` → `hideBottomNav`), the same way the
-  `/main/cars/details/...` screens do — being inside one car's Jurnal is not
-  a "main menu" screen.
-- **"Add entry" affordances** follow the app-wide list-screen split at 1024px
-  (see the frontend `CLAUDE.md`), with the mobile half differing by scope:
+**Composer states.** The AI proposal is a state of the composer page, not an overlay: the form is hidden (kept alive) and the shell header's two slots become dismiss / accept. An `app-fullscreen-panel` inside a routed page sits *under* the shell header, so its buttons were unreachable.
 
-  | | <1024px | ≥1024px |
-  |---|---|---|
-  | scoped to a car | `ion-fab.blog-fab` (this page's own, bottom-right) | header `+` |
-  | unscoped | the shell's centre FAB (`FabActionService`) | header `+` |
+**Layout.** One column below 1024px; writing column + 340px tool column above. Desktop-only editor controls are hidden purely by CSS (`.tb-advanced`, `.journal-desktop-only`).
 
-  So `#headerActionsTpl` is registered on **both** scopes — wrapped in
-  `.blog-header-right`, which is `display: none` below 1024px — while
-  `ion-fab.blog-fab` is behind `@if (isScoped)`. Exactly one is ever visible at
-  a given width, on either scope. All three call `addEntryFromFab()`, which
-  branches: locked to a car → a VEHICLE entry for that car, Personal tab → the
-  category-picker flow.
-  (2026-09-08: the header `+` was added, scoped-only. 2026-09-09: the scoped
-  FAB was added — until then the scoped Jurnal was the only list screen in the
-  app with no bottom-right FAB on a phone — and the header `+` was extended to
-  the unscoped view, which until then had **no** add button at all on desktop
-  once its list was non-empty, since `.hau-fab`/`.hau-bottom-tabs` are hidden
-  at ≥1024px.)
-- `addEntryFromFab()` checks `isScoped` **before** `isPersonalTab`, and
-  `newEntryFromCarTab()` prefers `scopedCarId` over `activeCarId`: `tabs` is
-  built from *owned* cars only, so a **shared** car has no tab of its own and
-  `activeCarId` resolves to `null` there. Without those two orderings, opening
-  a shared car's Jurnal and tapping add created a PERSONAL entry / navigated
-  with `carId=undefined` (fixed 2026-09-09).
-- The Personal tab's tag + sort filters live in a popover (`filter-panel`)
-  toggled by `.filter-icon-btn` (`showFilterPanel`, `toggleFilterPanel()`) —
-  not shown inline any more, to keep the search row minimal (changed
-  2026-09-08). The vehicle-tab category chips are unaffected.
-- New-entry entry points are the FAB (`FabActionService`, set in
-  `ionViewWillEnter`) and the empty-state CTA in `blog-list.component.html` —
-  all route to `/main/blog/new`, with optional `?category=` / `?carId=` query
-  params to pre-select. There is no header button anymore (removed
-  2026-09-05 — see below). The vehicle-tab floating "Intrare nouă" pill
-  (`.fab-new-entry`, shown even when the list wasn't empty) was removed
-  2026-09-08 — it duplicated the global FAB, so on a vehicle tab there were
-  two visible "add entry" affordances at once.
-- Entry row click → `/main/blog/:id` (view) → the header's edit button →
-  `/main/blog/:id/edit`.
+**Autosave.** Key `hau.journal.draft.v1.<userId>.<new-CATEGORY-carId | entry-id>`. Debounced, flushed on leave / `pagehide` / `visibilitychange`; cleared on save or discard. A stored draft newer than the entry and different from it is restored without asking; otherwise it is deleted. Autosave never pauses. The notice closes itself on the next edit. States are compared through `canonicalDoc`, so server and editor spellings of the same story are equal.
 
-### Cover photo & gallery (no separate upload)
+**Routing** — `/main/blog`, `/main/blog?carId=X` (locked; `scopedCarId` re-read on every `ionViewWillEnter`), `/main/blog/new?category=&carId=&seriesId=`, `/main/blog/:id`, `/main/blog/:id/edit`. Header `+` at ≥1024px, FAB below (shell FAB unscoped, `.blog-fab` scoped). Bottom nav is hidden on write routes (`MainComponent.isBlogWriteRoute`) and on the scoped list.
 
-There is **one** photo gallery per entry (`app-photo-picker` in the write
-form), for both Personal and Vehicle entries. Click a photo to mark it the
-main one — same interaction as car photos. There is **no separate "upload
-cover" step** anymore; `cover_image_url` is just a plain string column that
-gets set, on save, to whichever gallery photo has `isDefault: true`
-(`blog-entry-write.component.ts` `_submit()`/`_persist()`). No `BlogImage.is_default`
-column was added — matching by URL was enough and avoided a schema migration.
+The store holds one "current entry" shared by cached pages, so the reader and composer filter by their own id; the reader reloads on every enter.
 
-On load (edit mode), if `cover_image_url` doesn't match any of the entry's
-`images` (this happens for entries created before this design — the cover
-used to be uploaded through a separate button, entirely outside the gallery),
-it's folded in as its own gallery entry so it now shows up everywhere
-consistently. This is a one-time reconciliation that happens automatically
-the next time that entry is opened for editing.
+### Backend — `history-auto-utility-be/src/modules/blog/`
 
-List thumbnails (`blog-list.component.ts` `entryThumb()`) prefer
-`cover_image_url`, fall back to `images[0]`, fall back to a gradient
-(`cardBg()` — `cover_gradient` for personal entries, `carGradient(car_id)`
-for vehicle entries). Applies to every card type: pinned cards, the personal
-entry-list rows, and vehicle-tab rows.
+- `blog.controller.ts` — entries CRUD, `POST /blog/images`, `GET/POST/PUT/DELETE /blog/series[/:id]`, `GET /blog/ai/quota`, `POST /blog/ai/assist`. Series/AI routes must stay above `:id`.
+- `blog.service.ts` — `content` (plain text) and `excerpt` are derived on the server from `content_json` on every save (older rows are derived on read). On update `undefined` keeps a field, `null` clears it; a PERSONAL entry drops all car fields and the series; a series never follows an entry to another car. A single entry carries `series_parts`.
+- `blog-series.service.ts`, `blog-access.service.ts` (car and series ownership).
+- `journal-document.util.ts` — pure document logic and the safety guarantees:
+  - corrections are applied segment by segment (formatting survives) and a block is **rejected unless it is a minor edit** (`isMinorEdit`: edit distance ≤ 20% ignoring diacritics, case, punctuation). This is what keeps "fix mistakes" from writing content into personal entries.
+  - layout and generation can never drop a photo; forgotten ones are appended.
+  - generated links are kept only for entry ids that were given to the model.
+- `ai/` — `journal-ai.client.ts` (Gemini `GEMINI_MODEL`, photos downscaled to 1024px, max 12, no key = disabled, 55s timeout to stay under proxy defaults), `journal-ai.prompts.ts`, `journal-assist.service.ts`, `journal-quota.service.ts`.
+  - Generation is refused server-side unless the entry is VEHICLE with an accessible car and has at least 15 characters of notes/title.
+  - History sent to the model: the user's own PUBLISHED entries of that car dated up to the new one — the series (last 15, latest 3 in detail) or else the car's last 3 as background. Plate and VIN are never sent.
+  - Quota = successful `journal_generate` rows in `AiUsage` since local midnight / Monday; limits in `AiSettings.journal_generate_daily|weekly` (admin page). One generation at a time per user (in-memory lock).
+  - AI usage features: `journal_correct`, `journal_layout`, `journal_generate` (see `ai-usage/FEATURE.md`).
+- Prisma: `BlogEntry.series_id`, `BlogSeries` (`user_id`, `car_id`, `title`), `BlogImage`, `BlogTag`. Account export/deletion includes series.
 
-### Inserting a photo into the text
+**Cover photo.** One gallery per entry; `cover_image_url` is whichever photo is flagged on save (no `BlogImage.is_default`). Legacy covers are folded into the gallery on first edit.
 
-The Tiptap editor (`components/tiptap-editor/`) does **not** have its own
-image-upload button. Instead: drag a photo from the entry's gallery
-(`app-photo-picker`, rendered above the editor) and drop it onto the text —
-it's inserted as an inline image node at the drop position
-(`TiptapEditorComponent.onPhotoDrop`, via `editor.view.posAtCoords` +
-`insertContentAt`). The drag payload is the photo's absolute URL, carried in
-`dataTransfer` under `text/uri-list`.
+### Known gaps
 
-**Limitation:** only already-uploaded photos are draggable
-(`PhotoPickerComponent.canDrag()` — `!photo.file`). A photo just added to a
-brand-new, not-yet-saved entry only becomes draggable after that entry has
-been saved once and reopened for editing (only then does it have a stable
-server URL). This was a deliberate simplification to avoid embedding
-base64/blob previews into `content_json`.
+- Photos uploaded for an entry that is then discarded stay on disk (no orphan cleanup).
+- The autosaved draft is per device; it does not sync.
+- No screen to rename or delete a series (the API supports both).
+- Images are replaced wholesale on update; order is not preserved as a feature.
+- Gemini receives journal text and photos: the privacy policy should say so before release.
+- The parallel-generation lock assumes a single backend process.
 
-### Mobile layout notes (technical)
+## Photos in the text (editor and reader)
 
-- The bottom tab bar + FAB are hidden on the write/edit routes
-  (`/main/blog/new`, `/main/blog/:id/edit`) — see `MainComponent.hideBottomNav`
-  / `isBlogWriteRoute` in `features/main/main.component.ts`. Same reasoning as
-  the car create form: a long form doesn't need the tab bar competing for
-  space.
-- The write form's page-level actions and title are projected into the shared
-  shell header via `HeaderActionsService` — **not** rendered inline in the
-  scrollable page content. Following the app-wide convention (see "Page actions
-  live in the top bar" in the frontend `CLAUDE.md`): **close** goes in the start
-  slot via `setStart(#headerStartActionsTpl)`, which replaces the shell's back
-  button, and **publish** in the end slot via `set(#headerActionsTpl)` (a
-  `checkmark-outline` that becomes a spinner while `isSaving`). "Save as draft"
-  is the only button left in `.write-footer`, because it has no top-bar
-  equivalent; the bottom Cancel/Publish pair and the mobile step-1 Cancel were
-  removed on 2026-09-09 as duplicates of the header actions.
-- `blog-entry-view` projects **edit + delete** into the end slot and keeps the
-  shell's back button (read-only view). Delete was a stub until 2026-09-09 — the
-  trash item in its old "…" overflow menu just navigated back to the list
-  without deleting anything; it now goes through `BlogFacade.deleteEntry()`
-  behind a confirm alert (`blog.deleteAlert.*`). That overflow menu is gone,
-  along with its non-functional pin/share placeholders and the redundant
-  in-content "Înapoi" button.
-- `blog-list` projects an "add entry" button into the end slot on both scopes,
-  visible only at ≥1024px — below that the same action is a FAB. See the
-  routing notes above for the full breakdown.
-- The write form's title is re-pushed on every `form.valueChanges` tick so it
-  tracks what the user is typing.
-- Write form fields (date, title, category dropdown, mileage, cost) are `<app-form-field>`s; `_submit()` runs `revealInvalidFields(form, host, { extraInvalid: carMissing })` for both Publish and Save draft, and first switches `mobileStep` to the step that holds the first invalid field. The vehicle-picker uses the global `.hau-field__req` / `.hau-field__error` classes (`submitAttempted`). Local `.form-input`/`.field-error` CSS was removed.
-- Vehicle-journal entries get a 2-step mobile flow (`mobileStep`): step 1 is
-  title/content/photos, step 2 is vehicle picker + metadata + tags. Personal
-  entries are single-step on all breakpoints.
-
-### Known gaps / things not done
-
-- Saving a draft always navigates back to the list (`_navigateBack()`) — there's
-  no "stay and keep editing" option, so the drag-into-text flow for a brand
-  new entry requires a save-then-reopen round trip (see limitation above).
-- Backend `BlogImage` has no ordering/id-stable update path — the whole
-  `images` array is replaced on every save. Fine for the current UI (order
-  doesn't matter, only "which one is the cover" does), but don't assume you
-  can patch a single image without resending the full list.
+- Layout (`layout` attribute): `left`/`right` (text runs around the photo from 768px; centred on a phone), `full` (centred), `half`. New photos start on the right. The grip can drop a photo inside a paragraph (cut at the start of that line; rejoined if the photo leaves mid-sentence), and on a wide screen the side of the page where it is dropped picks left/centre/right.
+- Size: capped at 320px high on a phone, 420px from 768px up (halves stay 4:3). Tapping a photo opens the app's fullscreen viewer, in both editor and reader.
+- Editor only (`components/tiptap-editor/photo-node-view.ts`): an × takes the photo out of the text (it stays in the gallery); a grip moves it between blocks with mouse or finger (pointer events). With a mouse the photo itself can also be dragged.
+- Enter in a caption field inserts the photo (as the button does) or, if it is already in the text, confirms the caption; an empty caption does nothing.
+- Insert ("Pune în text"): at the cursor, splitting a paragraph after the current word; under a list or quote; at the end if the cursor was never placed in the text.
+- Fullscreen shows the photo's caption at the bottom (`PhotoViewerService.open(..., captions)`); a tap on the photo hides it with the rest of the viewer chrome, another tap brings it back.

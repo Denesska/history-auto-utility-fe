@@ -20,7 +20,7 @@ export type { YearResponseDto } from './models/year-response-dto';
 export type { CarAccessDto, CarAccessUserDto, SharedCarDto, CarAccessRole } from './models/car-access-dto';
 export type {
   BlogCategoryApi, VehicleEntryCategoryApi,
-  BlogTagDto, BlogImageDto, BlogEntryDto, VehicleCategoryDto,
+  BlogTagDto, BlogImageDto, BlogEntryDto, BlogSeriesPartDto, VehicleCategoryDto,
 } from './models/blog-entry-dto';
 export type { CreateBlogTagDto, CreateBlogEntryDto } from './models/create-blog-entry-dto';
 export type { UpdateBlogEntryDto } from './models/update-blog-entry-dto';
