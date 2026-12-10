@@ -59,6 +59,11 @@ Mark each item ✅ / ❌ / ⚠️ in the Test log, with a short note.
 6. **Keyboard** in forms (inputs not covered), **status bar** and **safe areas** (notch, home indicator), **haptics**.
 7. **Push notifications.** Probably not working yet on iOS (see open issues). Check whether permission is requested and whether the FCM/APNs token reaches the backend.
 8. General navigation, tab bar, back gestures, dark theme.
+9. **Share MyBMW charging export into HAU (new, needs the Xcode step below).** In the MyBMW app export "Istoric încărcare" (.xlsx), tap share and choose **HAU** (or "Open in" > HAU). Expected: HAU opens on "Import from MyBMW", shows the file summary (sessions, period, car), preselects the matching electric/plug-in hybrid car (or asks which one), **Continue** shows the import preview, importing lands on that car's History.
+   - Test warm (app in background) and cold (app killed), and logged out (should log in first, then continue).
+   - If HAU does not appear in the share sheet, note the file type MyBMW shares (UTI/extension) in the log.
+   - Needs a backend with the `identify` endpoint (dev has it once deployed).
+   - **Manual Xcode step (once):** `SharedFilePlugin.swift` and `MainViewController.swift` (new, in `ios/App/App/`) are not in `project.pbxproj`. In Xcode: right click the `App` group > Add Files to "App"... > select both, tick target "App". Then `SceneDelegate.swift` (already edited) compiles against them. `Info.plist` already has the document types.
 
 ---
 

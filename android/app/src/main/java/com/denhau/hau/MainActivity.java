@@ -1,6 +1,8 @@
 package com.denhau.hau;
 
 import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -34,9 +36,15 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Local Capacitor plugin (shared files, e.g. the MyBMW charging export): must be registered before super.
+        registerPlugin(SharedFilePlugin.class);
         super.onCreate(savedInstanceState);
         installNavigationInfo();
         handleSendIntent(getIntent());
+        // Only a fresh launch carries a new shared file; a recreated activity would re-deliver the old intent.
+        if (savedInstanceState == null) {
+            handleSharedFileIntent(getIntent());
+        }
     }
 
     // ── System navigation mode (3-button / 2-button / gesture) ───────────────────────────────
@@ -96,6 +104,34 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleSendIntent(intent);
+        handleSharedFileIntent(intent);
+    }
+
+    /**
+     * ACTION_SEND with a spreadsheet stream (MyBMW "Istoric încărcare" export). Copied to the app
+     * cache by SharedFilePlugin and picked up by the web layer. Text shares are left to handleSendIntent.
+     */
+    private void handleSharedFileIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) {
+            return;
+        }
+        String type = intent.getType();
+        if (!"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".equals(type)
+            && !"application/vnd.ms-excel".equals(type)
+            && !"application/octet-stream".equals(type)
+            && !"application/zip".equals(type)) {
+            return;
+        }
+        Uri uri;
+        if (Build.VERSION.SDK_INT >= 33) {
+            uri = intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
+        } else {
+            uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        }
+        if (uri == null) {
+            return;
+        }
+        SharedFilePlugin.ingest(this, uri, type);
     }
 
     private void handleSendIntent(Intent intent) {
