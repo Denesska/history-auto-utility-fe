@@ -24,6 +24,7 @@ import { NavShareService } from '@hau/core/nav-share.service';
 import { SharedFileService } from '@hau/core/share/shared-file.service';
 import { AuthService, AUTH_ROUTES } from '@hau/features/auth';
 import { SessionContextService } from '@hau/core/session/session-context.service';
+import { AppUpdateService } from '@hau/core/app-update/app-update.service';
 import { DeviceContextService } from '@hau/core/device/device-context.service';
 import { SingleCarService } from '@hau/core/navigation/single-car.service';
 import { HAU_ROUTES } from '@hau/app.routes.const';
@@ -79,6 +80,7 @@ export class AppComponent implements OnInit {
     // Injected to construct the device/environment state at startup (publishes the --hau-safe-bottom
     // family of CSS vars; see core/device/FEATURE.md).
     _deviceContext: DeviceContextService,
+    private readonly appUpdate: AppUpdateService,
   ) {
     languageSync.start();
     defaultCurrency.start();
@@ -100,6 +102,9 @@ export class AppComponent implements OnInit {
       this.navShare.init();
       // Receive a shared file (MyBMW charging export) and open the charging import with it.
       this.sharedFile.init();
+      // Store-based "update available" popup: once at startup, then on resume (throttled to 6h).
+      void this.appUpdate.check();
+      void App.addListener('resume', () => void this.appUpdate.checkThrottled());
     }
 
     if (Capacitor.getPlatform() === 'android') {

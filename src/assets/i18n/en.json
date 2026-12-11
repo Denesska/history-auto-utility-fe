@@ -4,6 +4,12 @@
     "redirecting": "Redirecting…",
     "exitConfirm": "Press back again to exit"
   },
+  "appUpdate": {
+    "title": "A new version is available",
+    "message": "A newer version of the app has been released. Some features may not work correctly until you update.",
+    "later": "Later",
+    "update": "Update"
+  },
   "common": {
     "soon": "Soon",
     "error": "Error",
