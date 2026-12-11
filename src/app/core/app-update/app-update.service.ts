@@ -12,6 +12,9 @@ import { DeviceContextService } from '../device/device-context.service';
  */
 const IOS_APP_STORE_ID = '';
 
+// TEMP (preview build only): always show the popup at startup, without asking the store. Remove before release.
+const FORCE_PREVIEW = true;
+
 const SNOOZE_KEY = 'hau.appUpdate.snooze';
 const SNOOZE_MS = 24 * 60 * 60 * 1000;
 const MIN_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -42,6 +45,10 @@ export class AppUpdateService {
   private async run(force: boolean): Promise<void> {
     if (!this.device.isNative || this.inFlight) return;
     if (!force && Date.now() - this.lastCheckAt < MIN_CHECK_INTERVAL_MS) return;
+    if (FORCE_PREVIEW) {
+      if (force) await this.showPopup('preview');
+      return;
+    }
     if (this.device.platform === 'ios' && !IOS_APP_STORE_ID) return;
 
     this.inFlight = true;
