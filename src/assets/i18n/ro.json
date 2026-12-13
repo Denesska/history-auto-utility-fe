@@ -4,6 +4,12 @@
     "redirecting": "Se redirecționează…",
     "exitConfirm": "Apasă din nou pentru a ieși"
   },
+  "appUpdate": {
+    "title": "Este disponibilă o versiune nouă",
+    "message": "A fost lansată o versiune mai nouă a aplicației. Unele funcții pot să nu funcționeze corect până nu actualizezi.",
+    "later": "Mai târziu",
+    "update": "Actualizează"
+  },
   "common": {
     "soon": "În curând",
     "error": "Eroare",
