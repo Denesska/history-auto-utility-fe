@@ -1,0 +1,330 @@
+<app-fullscreen-panel
+  [title]="(isEdit ? 'trips.expense.titleEdit' : 'trips.expense.titleNew') | transloco"
+  (closeRequested)="close()">
+  <button
+    fspStart
+    type="button"
+    class="hau-header-icon-btn"
+    [attr.aria-label]="'common.cancel' | transloco"
+    (click)="close()">
+    <ion-icon name="close-outline"></ion-icon>
+  </button>
+  <button
+    fspEnd
+    type="button"
+    class="hau-header-icon-btn hau-header-icon-btn--primary"
+    [disabled]="submitting() || scanning()"
+    [attr.aria-label]="'common.save' | transloco"
+    (click)="save()">
+    @if (submitting()) {
+      <ion-spinner name="crescent" class="header-btn-spinner"></ion-spinner>
+    } @else {
+      <ion-icon name="checkmark-outline"></ion-icon>
+    }
+  </button>
+
+  @if (errorToast(); as toastMsg) {
+    <div class="hau-panel-toast" role="alert">{{ toastMsg }}</div>
+  }
+
+  @if (draftNotice()) {
+    <div class="hau-panel-toast tep-draft-toast" role="status">{{ 'trips.draft.restored' | transloco }}</div>
+  }
+
+  <form class="tep-form" [formGroup]="form" (ngSubmit)="save()">
+    <!-- Receipt scan -->
+    <section class="tep-card tep-card--compact tep-scan">
+      <div class="tep-scan-head">
+        <ion-icon name="receipt-outline" class="tep-scan-icon"></ion-icon>
+        <div class="tep-scan-title">{{ 'trips.expense.scan.title' | transloco }}</div>
+      </div>
+      @if (scanning()) {
+        <div class="tep-scan-busy" role="status">
+          <ion-spinner name="crescent"></ion-spinner>
+          <span>{{ 'trips.expense.scan.loading' | transloco }}</span>
+        </div>
+      } @else {
+        <app-image-source-picker
+          variant="split"
+          [fullWidth]="true"
+          [disabled]="submitting()"
+          (click)="persistDraftNow()"
+          (filesSelected)="onReceiptSelected($event)" />
+      }
+      @if (scanMessage(); as msg) {
+        <div class="tep-note" [class]="'tep-note tep-note--' + msg.kind">
+          <ion-icon [name]="msg.kind === 'ok' ? 'checkmark-circle-outline' : 'alert-circle-outline'"></ion-icon>
+          <span>{{ msg.text }}</span>
+        </div>
+      }
+      @if (scanWarnings().length) {
+        <div class="tep-note tep-note--warn">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          <span>
+            {{ 'trips.expense.scan.warnings' | transloco }}
+            @for (w of scanWarnings(); track $index) {
+              <br />{{ w }}
+            }
+          </span>
+        </div>
+      }
+    </section>
+
+    <div class="tep-fields" [class.tep-fields--scanning]="scanning()">
+      <!-- Category -->
+      <section class="tep-card">
+        <app-form-field [label]="'trips.expense.fields.category' | transloco" [control]="form.controls.category">
+          @if (isScanFilled('category')) {
+            <span fieldLabelExtra class="tep-auto-tag"
+              ><ion-icon name="checkmark-circle-outline"></ion-icon>{{ 'trips.expense.scan.fromReceipt' | transloco }}</span
+            >
+          }
+          <div class="tep-cats" role="radiogroup" [attr.aria-label]="'trips.expense.fields.category' | transloco">
+            @for (c of categories; track c.value) {
+              <button
+                type="button"
+                class="tep-cat"
+                role="radio"
+                [class.tep-cat--on]="form.controls.category.value === c.value"
+                [attr.aria-checked]="form.controls.category.value === c.value"
+                [style.--cat-color]="c.colorVar"
+                [style.--cat-tint]="c.tintVar"
+                (click)="selectCategory(c.value)">
+                <span class="tep-cat-icon"><ion-icon [name]="c.icon"></ion-icon></span>
+                <span class="tep-cat-label">{{ c.labelKey | transloco }}</span>
+              </button>
+            }
+          </div>
+        </app-form-field>
+        @if (isFuel) {
+          <p class="tep-hint tep-fuellog-info">
+            <ion-icon name="link-outline" aria-hidden="true"></ion-icon>{{ 'trips.expense.fuelLog.info' | transloco }}
+          </p>
+        }
+        @if (isEdit && expense?.maintenance_record_id != null) {
+          <div class="tep-fuellog-row">
+            <span class="tep-fuellog-row__label">
+              <ion-icon name="link-outline" aria-hidden="true"></ion-icon>{{ 'trips.expense.fuelLog.inIstoric' | transloco }}
+            </span>
+            <button type="button" class="tep-fuellog-row__open" (click)="openInIstoric()">
+              {{ 'trips.expense.fuelLog.open' | transloco }}
+            </button>
+          </div>
+        }
+      </section>
+
+      <!-- Amount -->
+      <section class="tep-card">
+        <app-form-field
+          class="tep-amount"
+          [label]="'trips.expense.fields.amount' | transloco"
+          [control]="form.controls.amount"
+          inputId="tep-amount">
+          @if (isScanFilled('amount')) {
+            <span fieldLabelExtra class="tep-auto-tag"
+              ><ion-icon name="checkmark-circle-outline"></ion-icon>{{ 'trips.expense.scan.fromReceipt' | transloco }}</span
+            >
+          }
+          <input
+            id="tep-amount"
+            type="number"
+            inputmode="decimal"
+            step="0.01"
+            min="0"
+            placeholder="0.00"
+            formControlName="amount" />
+          <app-dropdown
+            fieldSuffix
+            align="right"
+            [options]="currencyOptions"
+            [ariaLabel]="'trips.expense.fields.currency' | transloco"
+            formControlName="currency">
+          </app-dropdown>
+        </app-form-field>
+        @if (convertHint) {
+          <p class="tep-hint">
+            {{ 'trips.expense.convertHint' | transloco: { currency: trip.currency } }}
+          </p>
+        }
+
+        @if (isFuel && isHybridCar) {
+          <app-segmented-control
+            [options]="[
+              { value: 'FUEL', label: 'trips.expense.fuelLog.modeFuel' | transloco },
+              { value: 'ELECTRIC', label: 'trips.expense.fuelLog.modeElectric' | transloco }
+            ]"
+            [value]="energyMode()"
+            (valueChange)="setEnergyMode($any($event))" />
+        }
+
+        @if (showKwh) {
+          <app-form-field
+            [label]="'trips.expense.fields.energyKwh' | transloco"
+            [inputType]="InputType.Number"
+            inputmode="decimal"
+            step="0.01"
+            [min]="0"
+            suffix="kWh"
+            formControlName="energy_kwh">
+          </app-form-field>
+        }
+
+        @if (showLiters) {
+          <app-form-field
+            [label]="'trips.expense.fields.fuelLiters' | transloco"
+            [inputType]="InputType.Number"
+            inputmode="decimal"
+            step="0.01"
+            [min]="0"
+            suffix="L"
+            formControlName="fuel_liters">
+            @if (isScanFilled('fuel_liters')) {
+              <span fieldLabelExtra class="tep-auto-tag"
+                ><ion-icon name="checkmark-circle-outline"></ion-icon>{{ 'trips.expense.scan.fromReceipt' | transloco }}</span
+              >
+            }
+          </app-form-field>
+        }
+      </section>
+
+      <!-- What was it for? -->
+      <section class="tep-card">
+        <app-form-field
+          [label]="'trips.expense.fields.description' | transloco"
+          [placeholder]="descriptionPlaceholder"
+          [hint]="descriptionHint"
+          [maxlength]="200"
+          formControlName="description">
+          @if (isScanFilled('description')) {
+            <span fieldLabelExtra class="tep-auto-tag"
+              ><ion-icon name="checkmark-circle-outline"></ion-icon>{{ 'trips.expense.scan.fromReceipt' | transloco }}</span
+            >
+          }
+        </app-form-field>
+      </section>
+
+      <!-- When & where -->
+      <section class="tep-card">
+        <div class="tep-row">
+          <app-form-field
+            [label]="'trips.expense.fields.date' | transloco"
+            [inputType]="InputType.Date"
+            formControlName="date">
+          </app-form-field>
+          <app-form-field
+            [label]="'trips.expense.fields.time' | transloco"
+            [inputType]="InputType.Time"
+            formControlName="time">
+          </app-form-field>
+        </div>
+        @if (!isEdit) {
+          <app-quick-chips [chips]="whenChips" (chipClick)="onWhenChip($event)" />
+        }
+
+        <app-place-field
+          [label]="'trips.expense.location.label' | transloco"
+          [placeholder]="'trips.expense.location.placeholder' | transloco"
+          [statusHint]="locationHint ?? ''"
+          [locating]="locating()"
+        [locateReason]="locateReason()"
+          [value]="placeValue"
+          [bias]="placeBias"
+          (valueChange)="onPlaceChange($event)"
+          (locate)="locate()">
+          @if (isScanFilled('location_name')) {
+            <span fieldLabelExtra class="tep-auto-tag"
+              ><ion-icon name="checkmark-circle-outline"></ion-icon>{{ 'trips.expense.scan.fromReceipt' | transloco }}</span
+            >
+          }
+        </app-place-field>
+      </section>
+
+      <!-- Details -->
+      <section class="tep-card">
+        @if (!isEdit) {
+          <button
+            type="button"
+            class="tep-summary"
+            [attr.aria-expanded]="detailsOpen()"
+            (click)="toggleDetails()">
+            <span class="tep-summary-text">
+              <span class="tep-card-title">{{ 'trips.expense.details.title' | transloco }}</span>
+              @if (!detailsOpen()) {
+                <span class="tep-summary-line">{{ summaryLine }} ·
+                  <span class="tep-summary-edit">{{ 'trips.expense.summary.edit' | transloco }}</span></span>
+              }
+            </span>
+            <ion-icon name="chevron-down-outline" class="tep-chev" [class.tep-chev--open]="detailsOpen()"></ion-icon>
+          </button>
+        } @else {
+          <h3 class="tep-card-title">{{ 'trips.expense.details.title' | transloco }}</h3>
+        }
+
+        @if (detailsOpen() || isEdit) {
+          @if (isFuel) {
+            <app-form-field
+              [label]="'trips.expense.fields.mileage' | transloco"
+              [inputType]="InputType.Number"
+              inputmode="numeric"
+              step="1"
+              [min]="0"
+              suffix="km"
+              [placeholder]="mileagePlaceholder"
+              [hint]="'trips.expense.fuelLog.mileageHint' | transloco"
+              formControlName="mileage">
+            </app-form-field>
+          }
+
+          <app-form-field [label]="'trips.expense.fields.notes' | transloco" [control]="form.controls.notes">
+            <textarea
+              formControlName="notes"
+              rows="2"
+              [placeholder]="'trips.expense.placeholders.notes' | transloco"></textarea>
+          </app-form-field>
+        }
+
+        <!-- Receipt photo -->
+        @if (photoCount) {
+          <div class="tep-hint">{{ 'trips.expense.photo.title' | transloco }}</div>
+          <div class="tep-attachments">
+            @for (p of stagedPhotos(); track p.previewUrl; let i = $index) {
+              <div class="tep-attachment-tile">
+                <img class="tep-attachment-preview" [src]="p.previewUrl" alt="" />
+                <span class="tep-attachment-name">{{ p.file.name }}</span>
+                <button
+                  type="button"
+                  class="tep-attachment-remove"
+                  [attr.aria-label]="'trips.expense.photo.remove' | transloco"
+                  (click)="removeStaged(i)">
+                  <ion-icon name="close-outline"></ion-icon>
+                </button>
+              </div>
+            }
+            @for (p of existingPhotos(); track p.file.fileId) {
+              <div class="tep-attachment-tile">
+                @if (p.url) {
+                  <img class="tep-attachment-preview" [src]="p.url" alt="" />
+                } @else {
+                  <ion-icon name="camera-outline"></ion-icon>
+                }
+                <span class="tep-attachment-name">{{ p.file.fileName }}</span>
+                <button
+                  type="button"
+                  class="tep-attachment-remove"
+                  [attr.aria-label]="'trips.expense.photo.remove' | transloco"
+                  (click)="removeExisting(p)">
+                  <ion-icon name="close-outline"></ion-icon>
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    </div>
+
+    @if (saveFailed()) {
+      <p class="tep-error" role="alert">{{ 'trips.expense.saveError' | transloco }}</p>
+    }
+
+  </form>
+</app-fullscreen-panel>

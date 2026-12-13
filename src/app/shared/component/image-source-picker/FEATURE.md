@@ -10,7 +10,7 @@ While a photo is being processed the control shows a small spinner and cannot be
 
 ## Implementation
 
-- **Only the `split` look is used app-wide** (the one from the update-km sheet: `variant="split" [fullWidth]="true"`, optional `label`/`busy`/accept inputs). `pair` and `tile` (incl. `size`, `title`, `hint`, `dropEnabled`/drop) are kept in the component but unused; do not use them in pages unless the user asks to bring them back.
+- **Only the `split` look is used app-wide** (the one from the update-km sheet: `variant="split" [fullWidth]="true"`, optional `label`/`busy`/accept inputs). `pair` and `tile` are kept but unused. Do not use other variants in pages unless asked.
 - Component: `shared/component/image-source-picker/` (`<app-image-source-picker>`, standalone, OnPush). This is the ONLY way to offer camera/gallery. Never hand-roll a hidden `<input type="file">` for photos in a page; use this component.
 - No Capacitor camera plugin: two hidden inputs, camera (`capture="environment"`, single file) and gallery (no `capture`, `multiple` optional).
 - Inputs: `variant` (`'split'` default | `'pair'` | `'tile'`), `label` (already translated, primary button text), `icon` (default `camera-outline`; for `tile` it is the header icon shown with `title`/`hint`), `iconOnly`, `disabled`, `busy`, `cameraAccept` / `galleryAccept` (default `image/*`, pass e.g. `image/*,application/pdf`), `multiple` (gallery only), `fullWidth`; `tile` only: `size` (`'sm'` ~64px | `'md'` ~96px default | `'lg'` ~170px), `title`, `hint` (already translated, shown inside the box above the halves), `dropEnabled` (default false).

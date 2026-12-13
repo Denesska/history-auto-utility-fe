@@ -248,6 +248,25 @@
     <p class="st-hint st-hint--below" [class.st-hint--disabled]="reminderDaysDisabled">{{ 'settings.reminders.hint' | transloco }}</p>
   </div>
 
+  @if (sessionContext.isPersonal()) {
+    <div class="st-card">
+      <h2 class="st-card__title">{{ 'settings.tripDiary.title' | transloco }}</h2>
+      <div class="st-options">
+        <button
+          type="button"
+          class="st-option"
+          [class.active]="tripDiary.enabled()"
+          [attr.aria-pressed]="tripDiary.enabled()"
+          (click)="toggleTripDiary()"
+        >
+          <ion-icon name="book-outline"></ion-icon>
+          {{ 'settings.tripDiary.label' | transloco }}
+        </button>
+      </div>
+      <p class="st-hint st-hint--below">{{ 'settings.tripDiary.hint' | transloco }}</p>
+    </div>
+  }
+
   <div class="st-card">
     <h2 class="st-card__title">{{ 'settings.account.title' | transloco }}</h2>
     <app-account-details class="st-account-details" (logoutClick)="logout()"></app-account-details>

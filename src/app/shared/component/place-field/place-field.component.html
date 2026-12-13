@@ -1,0 +1,36 @@
+<app-form-field [label]="label">
+  <ng-content select="[fieldLabelExtra]" ngProjectAs="[fieldLabelExtra]" />
+  @if (hasCoords) {
+    <span fieldLabelExtra class="pf-onmap">
+      <ion-icon name="location-outline"></ion-icon>{{ 'shared.placeField.onMap' | transloco }}
+    </span>
+  }
+  <app-autocomplete
+    [remote]="true"
+    [freeText]="true"
+    [text]="name"
+    [value]="name || null"
+    [options]="search.options()"
+    [loading]="search.loading()"
+    [placeholder]="placeholder"
+    [ariaLabel]="label"
+    (searchChange)="onText($event)"
+    (valueChange)="onPick($event)">
+  </app-autocomplete>
+</app-form-field>
+@if (locateReason && !statusHint) {
+  <div class="pf-error" role="alert">
+    <p>{{ 'shared.placeField.locate.' + locateReason | transloco }}</p>
+    @if (locateReason === 'denied-permanently' && isNative) {
+      <button type="button" class="pf-settings" (click)="openSettings()">
+        <ion-icon name="settings-outline"></ion-icon>{{ 'shared.placeField.locate.openSettings' | transloco }}
+      </button>
+    }
+  </div>
+} @else if (statusHint) {
+  <p class="pf-hint">{{ statusHint }}</p>
+} @else if (showPickHint) {
+  <p class="pf-hint">{{ 'shared.placeField.pickHint' | transloco }}</p>
+}
+<app-quick-chips [chips]="chips" (chipClick)="onChip($event)" />
+<ng-container #mapHost />

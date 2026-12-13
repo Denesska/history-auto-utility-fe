@@ -1,0 +1,102 @@
+<ion-content class="tl-page">
+  <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- "New trip" renders into the shared shell header's end slot (desktop) — see ionViewWillEnter.
+       Outside the @if below so the ViewChild exists by the time ionViewWillEnter runs. -->
+  <ng-template #headerActionsTpl>
+    <button
+      class="hau-header-icon-btn hau-header-icon-btn--primary tl-add-btn"
+      [attr.aria-label]="'trips.newTrip' | transloco"
+      (click)="openCreate()">
+      <ion-icon name="add-outline"></ion-icon>
+    </button>
+  </ng-template>
+
+  <div class="tl-inner">
+    <p class="hau-page-subtitle tl-subtitle">{{ 'trips.subtitle' | transloco }}</p>
+
+    @if (loading()) {
+      @for (_ of [1, 2, 3]; track $index) {
+        <div class="tl-skeleton"><ion-skeleton-text animated></ion-skeleton-text></div>
+      }
+    } @else if (loadFailed() && trips().length === 0) {
+      <div class="tl-empty">
+        <div class="tl-empty__icon tl-empty__icon--error"><ion-icon name="alert-circle-outline"></ion-icon></div>
+        <h2 class="tl-empty__title">{{ 'trips.loadError' | transloco }}</h2>
+        <button type="button" class="tl-empty__btn" (click)="load()">{{ 'trips.retry' | transloco }}</button>
+      </div>
+    } @else if (cards().length === 0) {
+      <div class="tl-empty">
+        <div class="tl-empty__icon"><ion-icon name="map-outline"></ion-icon></div>
+        <h2 class="tl-empty__title">{{ 'trips.empty.title' | transloco }}</h2>
+        <p class="tl-empty__sub">{{ 'trips.empty.subtitle' | transloco }}</p>
+        <button type="button" class="tl-empty__btn" (click)="openCreate()">
+          <ion-icon name="add-outline"></ion-icon>
+          {{ 'trips.empty.cta' | transloco }}
+        </button>
+      </div>
+    } @else {
+      <div class="tl-list">
+        @for (card of cards(); track card.trip.id) {
+          <app-action-list-row icon="map-outline" (action)="onRowAction($event, card.trip)">
+            <span class="tl-card__head">
+              <span class="tl-card__name">{{ card.trip.name }}</span>
+              @if (card.ongoing) {
+                <span class="tl-badge tl-badge--ongoing">{{ 'trips.ongoing' | transloco }}</span>
+              }
+              @if (card.finished) {
+                <span class="tl-badge tl-badge--finished">{{ 'trips.detail.finished' | transloco }}</span>
+              }
+            </span>
+            <span class="tl-card__meta">
+              @if (card.trip.destination) {
+                <span>{{ card.trip.destination }}</span>
+                <span class="tl-card__dot" aria-hidden="true">·</span>
+              }
+              <span>{{ card.dateRange }}</span>
+            </span>
+            <span class="tl-card__money">
+              <strong class="tl-card__total hau-number">{{ card.total }}</strong>
+              <span class="tl-card__count">
+                {{ 'trips.expenseCount' | transloco: { count: card.trip.summary?.expense_count ?? 0 } }}
+              </span>
+              @if (card.budgetPercent !== null) {
+                <span class="tl-chip" [class.tl-chip--warn]="card.budgetState === 'warn'" [class.tl-chip--over]="card.budgetState === 'over'">
+                  <ion-icon name="wallet-outline" aria-hidden="true"></ion-icon>
+                  {{ 'trips.budgetUsed' | transloco: { percent: card.budgetPercent } }}
+                </span>
+              }
+            </span>
+            @if (card.segments.length) {
+              <span class="tl-bar" aria-hidden="true">
+                @for (seg of card.segments; track seg.labelKey) {
+                  <span class="tl-bar__seg" [style.background]="seg.colorVar" [style.width.%]="seg.percent"></span>
+                }
+              </span>
+            }
+          </app-action-list-row>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- FAB (phone). From 1024px the header "+" takes over; while the shell tab bar shows its own "+", this is redundant. -->
+  @if (!loading() && !formOpen() && !device.pageFabHidden()) {
+    <ion-fab class="tl-fab" slot="fixed" vertical="bottom" horizontal="end">
+      <ion-fab-button (click)="openCreate()" [attr.aria-label]="'trips.newTrip' | transloco">
+        <ion-icon name="add"></ion-icon>
+      </ion-fab-button>
+    </ion-fab>
+  }
+
+  @if (formOpen()) {
+    <app-trip-form
+      [carId]="carId"
+      [trip]="editingTrip()"
+      (closed)="onFormClosed()"
+      (saved)="onFormSaved($event)">
+    </app-trip-form>
+  }
+</ion-content>

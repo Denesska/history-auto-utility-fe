@@ -879,6 +879,17 @@
     flex-shrink: 0;
   }
 
+  // A page asked for a stretching end slot (HeaderActionsService.set(tpl, { stretch: true })):
+  // on phones the content fills the row right of the back arrow.
+  @media (max-width: 767.98px) {
+    .hau-header-end-actions--stretch {
+      // High grow so it wins over the toolbar's own (empty) content slot, which is flex: 1.
+      flex: 1000 1 auto;
+      min-width: 0;
+      margin-inline-start: 8px;
+    }
+  }
+
 }
 
 // A page's own title, projected in via HeaderActionsService.setTitle() — same

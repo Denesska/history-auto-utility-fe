@@ -151,3 +151,4 @@ The store holds one "current entry" shared by cached pages, so the reader and co
 - Enter in a caption field inserts the photo (as the button does) or, if it is already in the text, confirms the caption; an empty caption does nothing.
 - Insert ("Pune în text"): at the cursor, splitting a paragraph after the current word; under a list or quote; at the end if the cursor was never placed in the text.
 - Fullscreen shows the photo's caption at the bottom (`PhotoViewerService.open(..., captions)`); a tap on the photo hides it with the rest of the viewer chrome, another tap brings it back.
+- **Trip stories**: the Trips feature (`features/trips`, backend `src/modules/trip-story/`) creates DRAFT entries of category VEHICLE / TRIP from an AI-written story (shares `JournalQuotaService`, photos copied into `uploads/blog`); the user then edits and publishes them in the normal editor.

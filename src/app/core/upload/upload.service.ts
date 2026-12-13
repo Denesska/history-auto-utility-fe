@@ -2,8 +2,16 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { from, Observable, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { shrinkImageIfLarge } from '@hau/shared/utils/image-resize.util';
 
-export type UploadContextType = 'car' | 'maintenance' | 'maintenance_invoice' | 'document' | 'inspection' | 'journal';
+export type UploadContextType = 'car' | 'maintenance' | 'maintenance_invoice' | 'document' | 'inspection' | 'journal' | 'trip_expense' | 'trip_moment';
+
+/** Client-side shrink applied right before upload, per context (long edge px, JPEG quality). */
+const UPLOAD_SHRINK: Partial<Record<UploadContextType, { maxDimension: number; quality: number }>> = {
+  trip_moment: { maxDimension: 2560, quality: 0.85 },
+  // Receipts stay sharp enough to read; the AI scan sends its own smaller copy.
+  trip_expense: { maxDimension: 2400, quality: 0.9 },
+};
 
 export interface UploadResult {
   fileId: number;
@@ -45,11 +53,15 @@ export class UploadService {
    * Returns the fileId and fileKey on success.
    */
   uploadFile(file: File, contextType: UploadContextType, contextId?: number): Observable<UploadResult> {
-    return this._requestUploadUrl(file, contextType, contextId).pipe(
-      switchMap(({ fileId, fileKey, uploadUrl }) =>
-        from(this._putToR2(uploadUrl, file)).pipe(
-          switchMap(() => this._confirmUpload(fileId)),
-          switchMap(confirmed => [{ fileId: confirmed.fileId, fileKey }] as UploadResult[]),
+    return from(this._prepare(file, contextType)).pipe(
+      switchMap(prepared =>
+        this._requestUploadUrl(prepared, contextType, contextId).pipe(
+          switchMap(({ fileId, fileKey, uploadUrl }) =>
+            from(this._putToR2(uploadUrl, prepared)).pipe(
+              switchMap(() => this._confirmUpload(fileId)),
+              switchMap(confirmed => [{ fileId: confirmed.fileId, fileKey }] as UploadResult[]),
+            ),
+          ),
         ),
       ),
     );
@@ -72,6 +84,12 @@ export class UploadService {
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────
+
+  /** Shrinks big photos for the contexts that opt in (no-op when already small or not decodable). */
+  private _prepare(file: File, contextType: UploadContextType): Promise<File> {
+    const cfg = UPLOAD_SHRINK[contextType];
+    return cfg ? shrinkImageIfLarge(file, cfg.maxDimension, cfg.quality) : Promise.resolve(file);
+  }
 
   private _requestUploadUrl(
     file: File,

@@ -103,6 +103,15 @@ Format per session (newest at the top):
 
 _No test session recorded yet._
 
+### Pending device check: location permission feedback (new plugin `capacitor-native-settings`)
+
+- `npx cap sync ios` (and `android`) is needed: new plugin `capacitor-native-settings` 8.x. On device: deny location for HAU, tap "Use my current location" in a trip expense/memory -> "Location permission is off for HAU." + "Open settings" must open HAU's page in iOS Settings; also check the iOS case where the permission prompt is shown only once (after "Don't Allow" the OS never re-prompts) and Location Services switched off globally ("Location is turned off on your phone").
+
+### Pending device check: trip expense location (new plugin)
+
+- New plugin `@capacitor/geolocation` (8.x) was added for the Trips expense panel; `npx cap sync ios` is needed before building.
+- New `Info.plist` key `NSLocationWhenInUseUsageDescription` ("Used to pre-fill the place and currency of trip expenses."). To verify on device: opening "Add expense" in a trip asks for location permission once; denying it leaves the form usable (empty location field with a quiet hint).
+
 ---
 
 ## 6. Requests for the server side

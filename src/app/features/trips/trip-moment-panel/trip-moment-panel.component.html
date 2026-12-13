@@ -1,0 +1,194 @@
+<app-fullscreen-panel
+  [title]="(isEdit ? 'trips.moment.titleEdit' : 'trips.moment.titleNew') | transloco"
+  (closeRequested)="close()">
+  <button
+    fspStart
+    type="button"
+    class="hau-header-icon-btn"
+    [attr.aria-label]="'common.cancel' | transloco"
+    (click)="close()">
+    <ion-icon name="close-outline"></ion-icon>
+  </button>
+  <button
+    fspEnd
+    type="button"
+    class="hau-header-icon-btn hau-header-icon-btn--primary"
+    [disabled]="submitting()"
+    [attr.aria-label]="'common.save' | transloco"
+    (click)="save()">
+    @if (submitting()) {
+      <ion-spinner name="crescent" class="header-btn-spinner"></ion-spinner>
+    } @else {
+      <ion-icon name="checkmark-outline"></ion-icon>
+    }
+  </button>
+
+  @if (draftNotice()) {
+    <div class="hau-panel-toast tmp-draft-toast" role="status">{{ 'trips.draft.restored' | transloco }}</div>
+  }
+
+  <form class="tmp-form" [formGroup]="form" (ngSubmit)="save()">
+    <!-- Photos (same look as the Istoric attachments card) -->
+    <section class="tmp-card tmp-sec-photos">
+      <h3 class="tmp-card-title">{{ 'trips.moment.photos.title' | transloco }}</h3>
+      <div class="tmp-attachments">
+        @for (p of existingPhotos(); track p.file.fileId) {
+          <div class="tmp-attachment-tile">
+            @if (p.url) {
+              <img class="tmp-attachment-preview" [src]="p.thumbUrl ?? p.url" alt="" loading="lazy" decoding="async" />
+            } @else {
+              <ion-icon name="camera-outline"></ion-icon>
+            }
+            <span class="tmp-attachment-name">{{ p.file.fileName }}</span>
+            <button
+              type="button"
+              class="tmp-attachment-remove"
+              [attr.aria-label]="'trips.moment.photos.remove' | transloco"
+              (click)="removeExisting(p)">
+              <ion-icon name="close-outline"></ion-icon>
+            </button>
+          </div>
+        }
+        @for (p of stagedPhotos(); track p.previewUrl; let i = $index) {
+          <div class="tmp-attachment-tile">
+            <img class="tmp-attachment-preview" [src]="p.previewUrl" alt="" />
+            <span class="tmp-attachment-name">{{ p.file.name }}</span>
+            <button
+              type="button"
+              class="tmp-attachment-remove"
+              [attr.aria-label]="'trips.moment.photos.remove' | transloco"
+              (click)="removeStaged(i)">
+              <ion-icon name="close-outline"></ion-icon>
+            </button>
+          </div>
+        }
+        <app-image-source-picker
+          variant="split"
+          [fullWidth]="true"
+          [multiple]="true"
+          cameraAccept="image/*"
+          galleryAccept="image/*"
+          [disabled]="submitting()"
+          (click)="persistDraftNow()"
+          (filesSelected)="onPhotosSelected($event)" />
+      </div>
+    </section>
+
+    <!-- Comment -->
+    <section class="tmp-card tmp-sec-text">
+      <app-form-field [label]="'trips.moment.fields.comment' | transloco" [control]="form.controls.text">
+        <textarea
+          class="tmp-text"
+          formControlName="text"
+          rows="3"
+          maxlength="2000"
+          [placeholder]="textPlaceholderKey | transloco"></textarea>
+      </app-form-field>
+    </section>
+
+    <!-- Rating (always visible, optional) -->
+    <section class="tmp-card tmp-sec-rating" [class.tmp-card--rating]="linkedExpense">
+      <h3 class="tmp-card-title">{{ ratingPromptKey | transloco }}</h3>
+      <div class="tmp-stars" role="radiogroup" [attr.aria-label]="'trips.moment.rating.label' | transloco">
+        @for (n of stars; track n) {
+          <button
+            type="button"
+            class="tmp-star"
+            role="radio"
+            [attr.aria-checked]="rating() === n"
+            [attr.aria-label]="n + ' / 5'"
+            (click)="setRating(n)">
+            <ion-icon [name]="rating() !== null && n <= rating()! ? 'star' : 'star-outline'"></ion-icon>
+          </button>
+        }
+      </div>
+    </section>
+
+    <!-- When -->
+    <section class="tmp-card tmp-sec-when">
+      <div class="tmp-row">
+        <app-form-field
+          [label]="'trips.moment.fields.date' | transloco"
+          [inputType]="InputType.Date"
+          formControlName="date">
+        </app-form-field>
+        <app-form-field
+          [label]="'trips.moment.fields.time' | transloco"
+          [inputType]="InputType.Time"
+          formControlName="time">
+        </app-form-field>
+      </div>
+      @if (!isEdit) {
+        <app-quick-chips [chips]="whenChips" (chipClick)="onWhenChip($event)" />
+      }
+    </section>
+
+    <!-- Location -->
+    <section class="tmp-card tmp-sec-loc">
+      <h3 class="tmp-card-title">
+        <ion-icon name="location-outline"></ion-icon>{{ 'trips.moment.location.title' | transloco }}
+      </h3>
+      <app-place-field
+        [label]="'trips.moment.location.label' | transloco"
+        [placeholder]="'trips.moment.location.placeholder' | transloco"
+        [statusHint]="locationHint ?? ''"
+        [locating]="locating()"
+        [locateReason]="locateReason()"
+        [value]="placeValue"
+        [bias]="placeBias"
+        (valueChange)="onPlaceChange($event)"
+        (locate)="locate()">
+        @if (fromPhoto().place) {
+          <span fieldLabelExtra class="tmp-auto-tag"
+            ><ion-icon name="checkmark-circle-outline"></ion-icon>{{ 'trips.moment.fromPhoto' | transloco }}</span
+          >
+        }
+      </app-place-field>
+    </section>
+
+    <!-- Linked expense -->
+    @if (showChip) {
+      @if (linkedExpense; as le) {
+        <section class="tmp-card tmp-link tmp-sec-link">
+          <span
+            class="tmp-link-icon"
+            [style.--cat-color]="linkedCategory?.colorVar"
+            [style.--cat-tint]="linkedCategory?.tintVar">
+            <ion-icon [name]="linkedCategory?.icon ?? 'link-outline'"></ion-icon>
+          </span>
+          <span class="tmp-link-text">
+            <span class="tmp-link-title">{{ le.description }}</span>
+            <span class="tmp-link-sub">{{ expenseLabel(le) }}</span>
+          </span>
+          @if (isEdit) {
+            <button type="button" class="tmp-link-unlink" (click)="unlink()">
+              {{ 'trips.moment.link.unlink' | transloco }}
+            </button>
+          }
+        </section>
+      }
+    }
+    @if (showPicker) {
+      <section class="tmp-card tmp-sec-link">
+        <div class="tmp-hint">{{ 'trips.moment.link.label' | transloco }}</div>
+        <app-dropdown
+          [options]="expenseOptions"
+          [value]="linkedId() ?? ''"
+          [fullWidth]="true"
+          leadingIcon="link-outline"
+          [ariaLabel]="'trips.moment.link.label' | transloco"
+          (valueChange)="onLinkChange($event)">
+        </app-dropdown>
+      </section>
+    }
+
+    @if (emptyError()) {
+      <p class="tmp-error" role="alert">{{ 'trips.moment.emptyError' | transloco }}</p>
+    }
+
+    @if (saveFailed()) {
+      <p class="tmp-error" role="alert">{{ 'trips.moment.saveError' | transloco }}</p>
+    }
+
+  </form>
+</app-fullscreen-panel>

@@ -47,7 +47,7 @@
     [cdkConnectedOverlayOrigin]="origin"
     [cdkConnectedOverlayOpen]="open"
     [cdkConnectedOverlayPositions]="positions"
-    [cdkConnectedOverlayMinWidth]="triggerWidth"
+    [cdkConnectedOverlayMinWidth]="triggerWidth()"
     [cdkConnectedOverlayViewportMargin]="viewportMargin()"
     [cdkConnectedOverlayPush]="true">
     <ul class="dd-panel" appOverlayBack (overlayBackClose)="_setOpen(false)">

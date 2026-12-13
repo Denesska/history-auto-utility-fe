@@ -1,0 +1,189 @@
+import { intlLocale } from '@hau/shared/utils/locale.util';
+import { Trip } from './trips.model';
+
+/** 'YYYY-MM-DD' part of an ISO date(-time) string. Dates are stored as calendar days, so no time-zone math. */
+export function isoDay(iso: string | null | undefined): string {
+  return iso ? iso.slice(0, 10) : '';
+}
+
+export function todayIsoDay(): string {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function dayToDate(day: string): Date {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** `15 Aug 2026`-style, in the active UI language. */
+export function formatTripDay(iso: string | null | undefined): string {
+  const day = isoDay(iso);
+  if (!day) return '—';
+  return dayToDate(day).toLocaleDateString(intlLocale(), {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+/** "15 Aug 2026 – 22 Aug 2026", or just the start when the trip has no end date. */
+export function formatTripDateRange(trip: Pick<Trip, 'start_date' | 'end_date'>): string {
+  const start = formatTripDay(trip.start_date);
+  return trip.end_date ? `${start} – ${formatTripDay(trip.end_date)}` : start;
+}
+
+/** True when today falls within start..end (or end is null and the trip already started). */
+export function isTripOngoing(trip: Pick<Trip, 'start_date' | 'end_date'>): boolean {
+  const today = todayIsoDay();
+  const start = isoDay(trip.start_date);
+  const end = isoDay(trip.end_date);
+  return start <= today && (!end || today <= end);
+}
+
+/** Current local time as 'HH:mm'. */
+export function nowTimeString(): string {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Local calendar day ('YYYY-MM-DD') of a full ISO datetime such as `spent_at`. */
+export function localDayOf(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** ISO datetime to send for a date + optional 'HH:mm': no time = that local day at 12:00 (and the time flag false). */
+export function toIsoWithOptionalTime(date: string, time: string | null | undefined): { iso: string; timeKnown: boolean } {
+  const t = (time ?? '').trim();
+  return { iso: new Date(`${date}T${t || '12:00'}`).toISOString(), timeKnown: !!t };
+}
+
+/** Localised 'HH:mm' of an ISO datetime, or '' when the time is unknown. */
+export function formatTripTime(iso: string, timeKnown: boolean | null | undefined): string {
+  return timeKnown === false
+    ? ''
+    : new Date(iso).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' });
+}
+
+/** Sort key inside a day (newest first when sorted descending): timed items first, untimed after. */
+export function compareWithinDay(a: { at: number; timeKnown: boolean }, b: { at: number; timeKnown: boolean }): number {
+  if (a.timeKnown !== b.timeKnown) return a.timeKnown ? -1 : 1;
+  return b.at - a.at;
+}
+
+/**
+ * Day to offer as a "same day as last expense" shortcut when the user is adding an expense after the fact:
+ * only for finished trips or when today is outside start..end. The last expense's day wins, else the trip's
+ * last day. `null` when the trip is ongoing or the day would just be today.
+ */
+export function catchUpDay(
+  trip: Pick<Trip, 'start_date' | 'end_date' | 'finished_at' | 'expenses'>,
+): { day: string; fromExpense: boolean } | null {
+  if (!trip.finished_at && isTripOngoing(trip)) return null;
+  const last = (trip.expenses ?? []).reduce<string | null>((a, e) => (!a || e.spent_at > a ? e.spent_at : a), null);
+  const candidate = last
+    ? { day: localDayOf(last), fromExpense: true }
+    : { day: isoDay(trip.end_date) || isoDay(trip.start_date), fromExpense: false };
+  return candidate.day && candidate.day !== todayIsoDay() ? candidate : null;
+}
+
+/**
+ * True when a bill's date/time proves the user is at the place right now: dated today, with a time between
+ * 60 minutes ago and 10 minutes ahead of the device clock. Without a time (or an older bill) it is false.
+ */
+export function billProvesNow(date: string | null | undefined, time: string | null | undefined): boolean {
+  if (!date || !time || isoDay(date) !== todayIsoDay()) return false;
+  const m = /^(\d{1,2}):(\d{2})/.exec(time);
+  if (!m) return false;
+  const now = new Date();
+  const billMin = Number(m[1]) * 60 + Number(m[2]);
+  const diff = billMin - (now.getHours() * 60 + now.getMinutes());
+  return diff >= -60 && diff <= 10;
+}
+
+/** "1 250 RON" — whole units, grouped for the active locale. */
+export function formatMoney(amount: number | null | undefined, currency: string): string {
+  const n = Number(amount ?? 0);
+  return `${n.toLocaleString(intlLocale(), { maximumFractionDigits: 0 })} ${currency}`;
+}
+
+/** Whole-number share of the budget spent, or null when the trip has no budget. */
+export function budgetPercent(trip: Pick<Trip, 'budget' | 'summary'>): number | null {
+  if (!trip.budget || trip.budget <= 0) return null;
+  return Math.round(((trip.summary?.total ?? 0) / trip.budget) * 100);
+}
+
+/**
+ * Number from a form value, or null when empty. `<app-form-field type="number">` delivers the typed text
+ * as a STRING (its input's `type` is bound dynamically, so Angular's number accessor never attaches),
+ * and the API rejects "42" for numeric fields — always run numeric controls through this before sending.
+ */
+export function toNumberOrNull(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const n = typeof value === 'number' ? value : Number(String(value).replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Field names the API's class-validator 400 (`message: ['fuel_liters must be ...', ...]`) complains about. */
+export function invalidFieldsFromError(err: unknown): string[] {
+  const message = (err as { error?: { message?: unknown } } | null)?.error?.message;
+  if (!Array.isArray(message)) return [];
+  return message
+    .map(m => /^(\w+)\s/.exec(String(m))?.[1])
+    .filter((f): f is string => !!f);
+}
+
+export interface PhotoMeta {
+  /** Local `YYYY-MM-DD` / `HH:mm` of the capture time, or `''` when the photo has none. */
+  date: string;
+  time: string;
+  lat: number | null;
+  lng: number | null;
+}
+
+/**
+ * Capture time and GPS read from a photo's EXIF (call it with the original file, before any resize strips it).
+ * Lazy-loads `exifr`; returns null when there is nothing useful or the file can't be parsed.
+ */
+export async function readPhotoMeta(file: File): Promise<PhotoMeta | null> {
+  try {
+    const { parse } = await import('exifr');
+    const exif = await parse(file, { gps: true });
+    // TEMPORARY dev-only debug (trips photo investigation 2026-12): what EXIF the device actually delivers.
+    (window as unknown as { __hauClientLog?: (t: string, d?: unknown) => void }).__hauClientLog?.('photo-meta', {
+      name: file.name, size: file.size, hasExif: !!exif,
+      dateTimeOriginal: exif?.DateTimeOriginal ?? null, createDate: exif?.CreateDate ?? null,
+      lat: exif?.latitude ?? null, lng: exif?.longitude ?? null, make: exif?.Make ?? null, model: exif?.Model ?? null,
+    });
+    if (!exif) return null;
+    const raw: unknown = exif.DateTimeOriginal ?? exif.CreateDate;
+    const d = raw instanceof Date && !isNaN(raw.getTime()) ? raw : null;
+    const hasGps = Number.isFinite(exif.latitude) && Number.isFinite(exif.longitude);
+    if (!d && !hasGps) return null;
+    const p = (n: number): string => String(n).padStart(2, '0');
+    return {
+      date: d ? `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` : '',
+      time: d ? `${p(d.getHours())}:${p(d.getMinutes())}` : '',
+      lat: hasGps ? exif.latitude : null,
+      lng: hasGps ? exif.longitude : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Where the user last recorded something in this trip (newest expense or memory with coordinates): bias for place search / map. */
+export function lastTripLocation(trip: Trip): { lat: number; lng: number } | null {
+  let best: { at: string; lat: number; lng: number } | null = null;
+  const consider = (at: string, lat: number | null, lng: number | null): void => {
+    if (lat == null || lng == null) return;
+    if (!best || at > best.at) best = { at, lat, lng };
+  };
+  for (const e of trip.expenses ?? []) consider(e.spent_at, e.latitude, e.longitude);
+  for (const m of trip.moments ?? []) consider(m.happened_at, m.latitude, m.longitude);
+  const b = best as { lat: number; lng: number } | null;
+  return b ? { lat: b.lat, lng: b.lng } : null;
+}

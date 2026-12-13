@@ -1,0 +1,472 @@
+<!-- Shell header end slot. Phone: just the Expenses | Diary tabs (the add goes to the FAB, the trip's own
+     actions stay under the title). From 1024px: tabs, then + (follows the active tab), edit, delete. -->
+<ng-template #headerActionsTpl>
+  @if (diaryOn()) {
+    <app-segmented-control tone="accent" class="td-header-tabs" [options]="tabOptions()" [value]="tab()" (valueChange)="setTab($event)" [ariaLabel]="'trips.detail.tabs.label' | transloco"></app-segmented-control>
+  }
+  @if (trip()) {
+    <button
+      type="button"
+      class="hau-header-icon-btn hau-header-icon-btn--primary td-hdr-btn"
+      [attr.aria-label]="(tab() === 'diary' ? 'trips.detail.addMemory' : 'trips.detail.addExpense') | transloco"
+      (click)="tab() === 'diary' ? openAddMemory() : openAddExpense()">
+      <ion-icon name="add-outline"></ion-icon>
+    </button>
+    <button
+      type="button"
+      class="hau-header-icon-btn td-hdr-btn"
+      [attr.aria-label]="'trips.detail.editTrip' | transloco"
+      (click)="openEditTrip()">
+      <ion-icon name="create-outline"></ion-icon>
+    </button>
+    <button
+      type="button"
+      class="hau-header-icon-btn hau-header-icon-btn--delete td-hdr-btn"
+      [attr.aria-label]="'trips.detail.deleteTrip' | transloco"
+      (click)="confirmDeleteTrip()">
+      <ion-icon name="trash-outline"></ion-icon>
+    </button>
+  }
+</ng-template>
+
+<ion-content class="td-page">
+  <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="td-inner">
+    @if (loading()) {
+      <div class="td-skeleton td-skeleton--head"><ion-skeleton-text animated></ion-skeleton-text></div>
+      <div class="td-skeleton td-skeleton--hero"><ion-skeleton-text animated></ion-skeleton-text></div>
+      <div class="td-skeleton td-skeleton--card"><ion-skeleton-text animated></ion-skeleton-text></div>
+    } @else if (!trip()) {
+      <div class="td-empty">
+        <div class="td-empty__icon td-empty__icon--error"><ion-icon name="alert-circle-outline"></ion-icon></div>
+        <h2 class="td-empty__title">{{ 'trips.detail.loadError' | transloco }}</h2>
+        <button type="button" class="td-btn" (click)="load()">{{ 'trips.retry' | transloco }}</button>
+      </div>
+    } @else {
+      @let t = trip()!;
+
+      <!-- 1. Header -->
+      <header class="td-head">
+        <div class="td-head__row">
+          <div class="td-head__text">
+            <h1 class="td-title">
+              {{ t.name }}
+              @if (finished()) {
+                <span class="td-badge td-badge--finished">{{ 'trips.detail.finished' | transloco }}</span>
+              } @else if (ongoing()) {
+                <span class="td-badge">{{ 'trips.ongoing' | transloco }}</span>
+              }
+            </h1>
+            <p class="td-meta">
+              @if (t.destination) {
+                <span class="td-meta__item"><ion-icon name="map-outline" aria-hidden="true"></ion-icon>{{ t.destination }}</span>
+              }
+              <span class="td-meta__item">{{ dateRange() }}</span>
+            </p>
+          </div>
+          <div class="td-head__actions">
+            @if (!finished()) {
+              <button type="button" class="td-btn td-btn--small" (click)="openFinish()">
+                <ion-icon name="flag-outline" aria-hidden="true"></ion-icon>
+                {{ 'trips.detail.finish.cta' | transloco }}
+              </button>
+            } @else {
+              <button type="button" class="td-btn td-btn--small td-btn--soft" (click)="confirmReopen()">
+                <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+                {{ 'trips.detail.reopen.cta' | transloco }}
+              </button>
+            }
+            <!-- Phone only: from 1024px edit / delete live in the shell header (see headerActionsTpl). -->
+            <button type="button" class="td-icon-btn td-head__phone-only" [attr.aria-label]="'trips.detail.editTrip' | transloco" (click)="openEditTrip()">
+              <ion-icon name="create-outline"></ion-icon>
+            </button>
+            <button type="button" class="td-icon-btn td-icon-btn--danger td-head__phone-only" [attr.aria-label]="'trips.detail.deleteTrip' | transloco" (click)="confirmDeleteTrip()">
+              <ion-icon name="trash-outline"></ion-icon>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      @if (finishReminder()) {
+        <div class="td-remind" role="note">
+          <ion-icon name="flag-outline" aria-hidden="true"></ion-icon>
+          <span class="td-remind__text">{{ 'trips.detail.finish.reminder' | transloco }}</span>
+          <button type="button" class="td-btn td-btn--small" (click)="openFinish()">{{ 'trips.detail.finish.cta' | transloco }}</button>
+        </div>
+      }
+
+      @if (tab() === 'expenses') {
+        <div class="td-grid">
+          <div class="td-col td-col--report">
+            <!-- Hero total / wrap-up of a finished trip -->
+            <section class="td-hero" [class.td-hero--done]="finished()">
+              <span class="td-hero__label">
+                {{ (finished() ? 'trips.detail.wrapUp.title' : 'trips.detail.totalSpent') | transloco }}
+              </span>
+              @if (finished()) {
+                <span class="td-hero__sub">{{ 'trips.detail.wrapUp.finishedOn' | transloco: { date: finishedOn() } }}</span>
+              }
+              <strong class="td-hero__total hau-number">{{ total() }}</strong>
+              <dl class="td-stats">
+                @for (s of stats(); track s.labelKey) {
+                  <div class="td-stat">
+                    <dd class="td-stat__value">{{ s.value }}</dd>
+                    <dt class="td-stat__label">{{ s.labelKey | transloco }}</dt>
+                  </div>
+                }
+              </dl>
+              @if (budget(); as b) {
+                <div class="td-budget" [class.td-budget--warn]="b.state === 'warn'" [class.td-budget--over]="b.state === 'over'">
+                  <div class="td-budget__top">
+                    <span>{{ 'trips.detail.budget.spentOf' | transloco: { spent: b.spent, budget: b.budget } }}</span>
+                    <strong>{{ b.percent }}%</strong>
+                  </div>
+                  <div class="td-budget__track" role="progressbar" [attr.aria-valuenow]="b.percent" aria-valuemin="0" aria-valuemax="100">
+                    <span class="td-budget__fill" [style.width.%]="b.barPercent"></span>
+                  </div>
+                  <span class="td-budget__rest">
+                    {{ (b.isOver ? 'trips.detail.budget.over' : 'trips.detail.budget.remaining') | transloco: { amount: b.remaining } }}
+                  </span>
+                </div>
+              }
+            </section>
+
+            <!-- Story card: only once the trip is finished -->
+            @if (finished() && diaryOn()) {
+              <section class="td-story" [class.td-story--muted]="!storyReady() && !trip()!.journal_entry_id">
+                <div class="td-story__icon"><ion-icon name="book-outline" aria-hidden="true"></ion-icon></div>
+                <div class="td-story__text">
+                  @if (trip()!.journal_entry_id) {
+                    <h3>{{ 'trips.story.card.doneTitle' | transloco }}</h3>
+                    <p>{{ 'trips.story.card.doneSubtitle' | transloco }}</p>
+                  } @else {
+                    <h3>{{ 'trips.story.card.title' | transloco }}</h3>
+                    <p>{{ (storyReady() ? 'trips.story.card.subtitle' : 'trips.story.card.notEnough') | transloco }}</p>
+                  }
+                </div>
+                <div class="td-story__actions">
+                  @if (trip()!.journal_entry_id) {
+                    <button type="button" class="td-story__btn" (click)="openStoryEntry()">
+                      {{ 'trips.story.card.open' | transloco }}
+                    </button>
+                    <button type="button" class="td-story__btn td-story__btn--ghost" [disabled]="!storyReady()" (click)="openStory()">
+                      {{ 'trips.story.card.newVersion' | transloco }}
+                    </button>
+                  } @else {
+                    <button type="button" class="td-story__btn" [disabled]="!storyReady()" (click)="openStory()">
+                      <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+                      {{ 'trips.story.card.create' | transloco }}
+                    </button>
+                  }
+                </div>
+              </section>
+            }
+
+            @if (unconvertedCount() > 0) {
+              <div class="td-banner" role="note">
+                <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+                <span>{{ 'trips.detail.unconvertedBanner' | transloco: { count: unconvertedCount() } }}</span>
+              </div>
+            }
+
+            @if (hasExpenses()) {
+              <!-- Category breakdown -->
+              @if (categoryItems().length) {
+                <section class="td-card">
+                  <h2 class="td-card__title">{{ 'trips.detail.byCategory' | transloco }}</h2>
+                  <div class="td-cats">
+                    <svg class="td-donut" viewBox="0 0 42 42" role="img" [attr.aria-label]="'trips.detail.byCategory' | transloco">
+                      <circle class="td-donut__ring" cx="21" cy="21" r="15.915" fill="none" stroke-width="6"></circle>
+                      @for (seg of donut(); track $index) {
+                        <circle
+                          cx="21" cy="21" r="15.915" fill="none" stroke-width="6"
+                          [attr.stroke]="seg.colorVar"
+                          [attr.stroke-dasharray]="seg.dash"
+                          [attr.stroke-dashoffset]="seg.offset"></circle>
+                      }
+                    </svg>
+                    <app-hbar-list class="td-cats__list" [items]="categoryItems()"></app-hbar-list>
+                  </div>
+                </section>
+              }
+
+              <!-- Daily spending -->
+              @if (dayPoints().length >= 2) {
+                <section class="td-card">
+                  <h2 class="td-card__title">{{ 'trips.detail.daily' | transloco }}</h2>
+                  <app-bar-chart
+                    [points]="dayPoints()"
+                    [minScale]="1"
+                    [formatMax]="chartFormatMax"
+                    [ariaLabel]="'trips.detail.daily' | transloco"></app-bar-chart>
+                </section>
+              }
+            }
+          </div>
+
+          <div class="td-col td-col--list">
+            @if (!hasExpenses()) {
+              <div class="td-empty">
+                <div class="td-empty__icon"><ion-icon name="wallet-outline"></ion-icon></div>
+                <h2 class="td-empty__title">{{ 'trips.detail.empty.title' | transloco }}</h2>
+                <p class="td-empty__sub">{{ 'trips.detail.empty.subtitle' | transloco }}</p>
+                <div class="td-empty__actions">
+                  <button type="button" class="td-btn" (click)="openAddExpense()">
+                    <ion-icon name="add-outline"></ion-icon>
+                    {{ 'trips.detail.empty.cta' | transloco }}
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="td-list-head">
+                <h2 class="td-card__title">{{ 'trips.detail.expenses' | transloco }}</h2>
+              </div>
+
+              <!-- Category filter chips -->
+              @if (showChips()) {
+                <div class="td-chips" role="group" [attr.aria-label]="'trips.detail.filterLabel' | transloco">
+                  <button type="button" class="td-fchip" [class.td-fchip--active]="filter() === null" (click)="setFilter(null)">
+                    {{ 'trips.detail.all' | transloco }}
+                  </button>
+                  @for (c of filterChips(); track c.value) {
+                    <button
+                      type="button"
+                      class="td-fchip"
+                      [class.td-fchip--active]="filter() === c.value"
+                      [style.--chip-color]="c.colorVar"
+                      [style.--chip-tint]="c.tintVar"
+                      (click)="setFilter(c.value)">
+                      <ion-icon [name]="c.icon" aria-hidden="true"></ion-icon>
+                      {{ c.labelKey | transloco }}
+                    </button>
+                  }
+                </div>
+              }
+
+              <!-- Expenses by day -->
+              <div class="td-days">
+                @for (g of groups(); track g.day) {
+                  <section class="td-day">
+                    <div class="td-day__head">
+                      <span class="td-day__label">{{ g.label }}</span>
+                      @if (g.total) {
+                        <span class="td-day__total hau-number">{{ g.total }}</span>
+                      }
+                    </div>
+                    <div class="td-day__rows">
+                      @for (r of g.rows; track r.expense.id) {
+                        <app-action-list-row
+                          [icon]="r.icon"
+                          [showRenew]="diaryOn()"
+                          [renewLabel]="r.memoryLabel"
+                          [renewIcon]="r.memoryIcon"
+                          (action)="onExpenseAction($event, r)">
+                          <span rowThumbnail class="td-ico" [style.background]="r.tintVar" [style.color]="r.colorVar">
+                            <ion-icon [name]="r.icon" aria-hidden="true"></ion-icon>
+                          </span>
+                          <span class="td-exp__desc">{{ r.expense.description }}</span>
+                          @if (r.meta) {
+                            <span class="td-exp__meta">{{ r.meta }}</span>
+                          }
+                          @if (r.memories.length || r.expense.maintenance_record_id != null) {
+                            <span class="td-exp__badges">
+                              @if (r.memories.length) {
+                                <span class="td-badge-mini td-badge-mini--memory" [attr.title]="'trips.detail.memory.open' | transloco">
+                                  <ion-icon name="heart" aria-hidden="true"></ion-icon>{{ r.memories.length }}
+                                </span>
+                                @if (r.photoCount) {
+                                  <span class="td-badge-mini">
+                                    <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>{{ r.photoCount }}
+                                  </span>
+                                }
+                              }
+                              @if (r.expense.maintenance_record_id != null) {
+                                <span
+                                  class="td-badge-mini"
+                                  role="img"
+                                  [attr.title]="'trips.detail.fuelLogBadge' | transloco"
+                                  [attr.aria-label]="'trips.detail.fuelLogBadge' | transloco">
+                                  <ion-icon name="link-outline" aria-hidden="true"></ion-icon>
+                                </span>
+                              }
+                            </span>
+                          }
+                          <span rowTrailing class="td-exp__amounts">
+                            <strong class="td-exp__amount hau-number">{{ r.amount }}</strong>
+                            @if (r.converted) {
+                              <span class="td-exp__conv">{{ r.converted }}</span>
+                            }
+                            @if (r.unconverted) {
+                              <span class="td-exp__warn" [attr.title]="'trips.detail.notConverted' | transloco" [attr.aria-label]="'trips.detail.notConverted' | transloco">
+                                <ion-icon name="warning-outline"></ion-icon>
+                              </span>
+                            }
+                          </span>
+                        </app-action-list-row>
+                      }
+                    </div>
+                  </section>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <!-- Diary tab -->
+        <div class="td-diary">
+          @if (!hasMoments()) {
+            <div class="td-empty">
+              <div class="td-empty__icon"><ion-icon name="heart-outline"></ion-icon></div>
+              <h2 class="td-empty__title">{{ 'trips.detail.diary.emptyTitle' | transloco }}</h2>
+              <p class="td-empty__sub">{{ 'trips.detail.diary.emptySubtitle' | transloco }}</p>
+              <div class="td-empty__actions">
+                <button type="button" class="td-btn" (click)="openAddMemory()">
+                  <ion-icon name="add-outline"></ion-icon>
+                  {{ 'trips.detail.addMemory' | transloco }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="td-list-head">
+              <h2 class="td-card__title">{{ 'trips.detail.diary.title' | transloco }}</h2>
+            </div>
+            <div class="td-days">
+              @for (d of diaryDays(); track d.day) {
+                <section class="td-day">
+                  <div class="td-day__head">
+                    <span class="td-day__label">{{ d.label }}</span>
+                  </div>
+                  <div class="td-day__rows">
+                    @for (c of d.cards; track c.moment.id) {
+                      <article class="td-mem">
+                        <button type="button" class="td-mem__body" (click)="openEditMoment(c.moment)">
+                          @if (c.thumbs.length) {
+                            <span class="td-mem__photos" [style.--n]="c.thumbs.length">
+                              @for (p of c.thumbs; track p.id) {
+                                <img [src]="p.thumb_url ?? p.url" alt="" loading="lazy" decoding="async" (click)="openPhotos(c, $index, $event)" />
+                              }
+                              @if (c.photoCount > c.thumbs.length) {
+                                <span class="td-mem__more">+{{ c.photoCount - c.thumbs.length }}</span>
+                              }
+                            </span>
+                          }
+                          @if (c.stars.length) {
+                            <span class="td-mem__stars" [attr.aria-label]="c.moment.rating + ' / 5'">
+                              @for (on of c.stars; track $index) {
+                                <ion-icon [name]="on ? 'star' : 'star-outline'" aria-hidden="true"></ion-icon>
+                              }
+                            </span>
+                          }
+                          @if (c.moment.text) {
+                            <span class="td-mem__text">{{ c.moment.text }}</span>
+                          }
+                          @if (c.meta) {
+                            <span class="td-exp__meta">{{ c.meta }}</span>
+                          }
+                        </button>
+                        @if (c.linked; as l) {
+                          <button type="button" class="td-mem__chip" (click)="openLinkedExpense(l.expense)">
+                            <span class="td-mem__chip-ico" [style.background]="l.tintVar" [style.color]="l.colorVar">
+                              <ion-icon [name]="l.icon" aria-hidden="true"></ion-icon>
+                            </span>
+                            <span class="td-mem__chip-desc">{{ l.expense.description }}</span>
+                            <strong class="td-mem__chip-amount hau-number">{{ l.amount }}</strong>
+                          </button>
+                        }
+                        <button type="button" class="td-mem__del" [attr.aria-label]="'trips.moment.delete.header' | transloco" (click)="confirmDeleteMoment(c.moment)">
+                          <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                        </button>
+                      </article>
+                    }
+                  </div>
+                </section>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  <!-- Add FAB (phone/tablet): the action follows the tab - Expenses: expense, Diary: memory -->
+  @if (trip() && !overlayOpen() && !device.pageFabHidden()) {
+    <ion-fab #fab class="td-fab" slot="fixed" vertical="bottom" horizontal="end">
+      <ion-fab-button
+        [attr.aria-label]="(tab() === 'diary' ? 'trips.detail.addMemory' : 'trips.detail.addExpense') | transloco"
+        (click)="tab() === 'diary' ? openAddMemory() : openAddExpense()">
+        <ion-icon name="add"></ion-icon>
+      </ion-fab-button>
+    </ion-fab>
+  }
+
+  @if (tripFormOpen() && trip()) {
+    <app-trip-form [carId]="carId" [trip]="trip()" (closed)="onTripFormClosed()" (saved)="onTripSaved()"></app-trip-form>
+  }
+
+  @if (expensePanelOpen() && trip()) {
+    <app-trip-expense-panel
+      [trip]="trip()!"
+      [expense]="editingExpense()"
+      [restore]="expenseRestore()"
+      (closed)="onExpensePanelClosed()"
+      (saved)="onExpenseSaved($event)">
+    </app-trip-expense-panel>
+  }
+
+  @if (momentPanelOpen() && trip()) {
+    <app-trip-moment-panel
+      [trip]="trip()!"
+      [moment]="editingMoment()"
+      [expense]="memoryExpense()"
+      [restore]="momentRestore()"
+      [photos]="photos()"
+      (closed)="onMomentPanelClosed()"
+      (saved)="onMomentChanged()">
+    </app-trip-moment-panel>
+  }
+
+  @if (storyPanelOpen() && trip()) {
+    <app-trip-story-panel [trip]="trip()!" (closed)="onStoryPanelClosed()" (saved)="onStorySaved($event)">
+    </app-trip-story-panel>
+  }
+
+  <!-- Finish trip sheet -->
+  <ion-modal
+    class="td-finish-modal"
+    [isOpen]="finishOpen()"
+    [initialBreakpoint]="0.7"
+    [breakpoints]="finishBreakpoints"
+    (didDismiss)="closeFinish()">
+    <ng-template>
+      <form #finishFormEl class="td-finish" [formGroup]="finishForm" (ngSubmit)="submitFinish(finishFormEl)" novalidate>
+        <h2 class="td-finish__title">{{ 'trips.detail.finish.title' | transloco }}</h2>
+        <p class="td-finish__sub">{{ 'trips.detail.finish.subtitle' | transloco }}</p>
+        <app-form-field
+          [label]="'trips.detail.finish.endDate' | transloco"
+          [inputType]="InputType.Date"
+          [errorMessages]="finishDateErrors"
+          formControlName="end_date">
+        </app-form-field>
+        <app-form-field
+          [label]="'trips.detail.finish.endKm' | transloco"
+          [inputType]="InputType.Number"
+          inputmode="numeric"
+          [min]="0"
+          suffix="km"
+          [errorMessages]="finishKmErrors"
+          formControlName="end_mileage">
+        </app-form-field>
+        <div class="td-finish__actions">
+          <button type="button" class="td-btn td-btn--soft" (click)="closeFinish()">{{ 'common.cancel' | transloco }}</button>
+          <button type="submit" class="td-btn" [disabled]="finishing()">
+            <ion-icon name="flag-outline" aria-hidden="true"></ion-icon>
+            {{ 'trips.detail.finish.submit' | transloco }}
+          </button>
+        </div>
+      </form>
+    </ng-template>
+  </ion-modal>
+</ion-content>

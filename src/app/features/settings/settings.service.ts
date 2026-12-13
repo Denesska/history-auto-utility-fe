@@ -12,6 +12,8 @@ export interface UserSettings {
     expiry_reminders_enabled: boolean;
     expiry_reminder_days: number[];
     maintenance_reminders_enabled: boolean;
+    /** Trips diary & story layer (memories, ratings, photos, Jurnal story). Default true. */
+    trip_diary_enabled: boolean;
 }
 
 export type UpdateUserSettings = Partial<UserSettings>;

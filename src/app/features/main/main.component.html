@@ -289,7 +289,7 @@
         @if (headerActions.title(); as title) {
           <div class="hau-header-title">{{ title }}</div>
         }
-        <ion-buttons slot="end" class="hau-header-end-actions">
+        <ion-buttons slot="end" class="hau-header-end-actions" [class.hau-header-end-actions--stretch]="headerActions.stretch()">
           <ng-container
             [ngTemplateOutlet]="headerActions.template()"
           ></ng-container>

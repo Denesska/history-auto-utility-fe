@@ -176,6 +176,8 @@ header `+` at every width (so no FAB on a phone — it stood out immediately
 against every other list screen), and the unscoped view had only the shell FAB
 (so nothing at all on desktop once its list was non-empty).
 
+**Deliberate exception: the trip detail screen (Călătorii, 2026-12-13, user decision).** On phones the shell top bar's end slot is taken by the full-width Expenses | Diary tabs (`HeaderActionsService.set(tpl, { stretch: true })`), so the trip's page-level actions (Finish/Reopen trip, edit, delete) stay as a compact row under the title instead of top-bar icons. Don't move them into the bar on phones and don't use this as a precedent for other screens.
+
 **Deliberate exception: the Organization screen (2026-10-01).** It has no
 header `+` and no FAB for "add organization" — that action lives entirely as
 a "+" chip, always first, inside the org switcher row (`organization.

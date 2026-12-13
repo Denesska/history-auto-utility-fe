@@ -1,0 +1,119 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import {
+  CreateTripPayload,
+  GeoReverseResult,
+  Trip,
+  TripExpense,
+  TripExpensePayload,
+  TripFinishBody,
+  TripHighlight,
+  TripMoment,
+  TripMomentPayload,
+  TripPhoto,
+  TripReceiptExtraction,
+  TripStoryGenerateBody,
+  TripStoryGenerateResult,
+  TripStorySaveBody,
+  UpdateTripPayload,
+} from './trips.model';
+
+/** HTTP client for the Trips (road trip expenses) API. Hand-written — the generated client is stale. */
+@Injectable({ providedIn: 'root' })
+export class TripsService {
+  private readonly _http = inject(HttpClient);
+  private readonly _base = `${environment.apiUrl}/trip`;
+
+  /** All trips of a car, each with its `summary` (no `expenses`). */
+  getTripsForCar(carId: number): Observable<Trip[]> {
+    return this._http.get<Trip[]>(`${this._base}/car/${carId}`);
+  }
+
+  /** One trip with its `expenses` and `summary`. */
+  getTrip(tripId: number): Observable<Trip> {
+    return this._http.get<Trip>(`${this._base}/${tripId}`);
+  }
+
+  createTrip(payload: CreateTripPayload): Observable<Trip> {
+    return this._http.post<Trip>(this._base, payload);
+  }
+
+  updateTrip(tripId: number, payload: UpdateTripPayload): Observable<Trip> {
+    return this._http.put<Trip>(`${this._base}/${tripId}`, payload);
+  }
+
+  /** Marks the trip finished (unlocks the story). */
+  finishTrip(tripId: number, body: TripFinishBody): Observable<Trip> {
+    return this._http.post<Trip>(`${this._base}/${tripId}/finish`, body);
+  }
+
+  reopenTrip(tripId: number): Observable<Trip> {
+    return this._http.post<Trip>(`${this._base}/${tripId}/reopen`, {});
+  }
+
+  /** Short facts about a (finished) trip, shown before writing the story. */
+  getHighlights(tripId: number): Observable<TripHighlight[]> {
+    return this._http.get<TripHighlight[]>(`${this._base}/${tripId}/highlights`);
+  }
+
+  deleteTrip(tripId: number): Observable<unknown> {
+    return this._http.delete(`${this._base}/${tripId}`);
+  }
+
+  addExpense(tripId: number, payload: TripExpensePayload): Observable<TripExpense> {
+    return this._http.post<TripExpense>(`${this._base}/${tripId}/expense`, payload);
+  }
+
+  updateExpense(expenseId: number, payload: Partial<TripExpensePayload>): Observable<TripExpense> {
+    return this._http.put<TripExpense>(`${this._base}/expense/${expenseId}`, payload);
+  }
+
+  deleteExpense(expenseId: number): Observable<unknown> {
+    return this._http.delete(`${this._base}/expense/${expenseId}`);
+  }
+
+  addMoment(tripId: number, payload: TripMomentPayload): Observable<TripMoment> {
+    return this._http.post<TripMoment>(`${this._base}/${tripId}/moment`, payload);
+  }
+
+  /** Partial update; `null` clears an optional field. */
+  updateMoment(momentId: number, payload: Partial<TripMomentPayload>): Observable<TripMoment> {
+    return this._http.put<TripMoment>(`${this._base}/moment/${momentId}`, payload);
+  }
+
+  deleteMoment(momentId: number): Observable<unknown> {
+    return this._http.delete(`${this._base}/moment/${momentId}`);
+  }
+
+  /** Memory photos of the trip (all `trip_moment`, each with its optional `expense_id`). */
+  getTripPhotos(tripId: number): Observable<TripPhoto[]> {
+    return this._http.get<TripPhoto[]>(`${this._base}/${tripId}/photos`);
+  }
+
+  /** Asks the AI to write the trip story (20-60 s). Nothing is saved; counts against the Jurnal generation quota. */
+  generateStory(tripId: number, body: TripStoryGenerateBody): Observable<TripStoryGenerateResult> {
+    return this._http.post<TripStoryGenerateResult>(`${this._base}/${tripId}/story/generate`, body);
+  }
+
+  /** Saves a (possibly edited) story as a DRAFT Jurnal entry linked to the trip. */
+  saveStory(tripId: number, body: TripStorySaveBody): Observable<{ blog_entry_id: number }> {
+    return this._http.post<{ blog_entry_id: number }>(`${this._base}/${tripId}/story/save`, body);
+  }
+
+  /** Scans a receipt photo (multipart `file`, `lang`, `currency_hint`) and returns what could be read from it. */
+  extractReceipt(file: File, opts?: { lang?: string; currencyHint?: string }): Observable<TripReceiptExtraction> {
+    const body = new FormData();
+    body.append('file', file);
+    if (opts?.lang) body.append('lang', opts.lang);
+    if (opts?.currencyHint) body.append('currency_hint', opts.currencyHint);
+    return this._http.post<TripReceiptExtraction>(`${this._base}/extract-receipt`, body);
+  }
+
+  /** Reverse-geocodes a GPS fix into a place name, country and its currency. */
+  reverseGeocode(lat: number, lng: number): Observable<GeoReverseResult> {
+    const params = new HttpParams().set('lat', lat).set('lng', lng);
+    return this._http.get<GeoReverseResult>(`${environment.apiUrl}/geo/reverse`, { params });
+  }
+}
