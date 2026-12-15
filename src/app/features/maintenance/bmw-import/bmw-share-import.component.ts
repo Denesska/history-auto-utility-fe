@@ -12,8 +12,9 @@ import { IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import { carOutline, closeOutline } from 'ionicons/icons';
-import { Subscription } from 'rxjs';
+import { finalize, Subscription, take } from 'rxjs';
 import { MAINTENANCE_ROUTES } from '../maintenance.routes.const';
+import { MaintenanceFacade } from '../state/maintenance.facade';
 import { BmwChargingIdentify, BmwChargingImportService } from './bmw-charging-import.service';
 import { BmwChargingImportPanelComponent } from './bmw-charging-import-panel.component';
 
@@ -44,6 +45,7 @@ export class BmwShareImportComponent {
   private readonly _shared = inject(SharedFileService);
   private readonly _api = inject(BmwChargingImportService);
   private readonly _router = inject(Router);
+  private readonly _facade = inject(MaintenanceFacade);
   private readonly _el = inject(ElementRef<HTMLElement>);
   private readonly _transloco = inject(TranslocoService);
   private readonly _headerActions = inject(HeaderActionsService);
@@ -158,6 +160,21 @@ export class BmwShareImportComponent {
 
   onImported(): void {
     const id = this.importCar()?.id;
+    if (id == null) {
+      this._leaveAfterImport();
+      return;
+    }
+    // History reads the records already loaded in the app, so fetch the new ones before opening it.
+    this._facade
+      .refreshCarRecords(id)
+      .pipe(
+        take(1),
+        finalize(() => this._leaveAfterImport(id)),
+      )
+      .subscribe({ error: () => undefined });
+  }
+
+  private _leaveAfterImport(id?: number): void {
     this.importCar.set(null);
     void this._router.navigateByUrl(
       id != null ? `${CARS_ROUTES.details.fullPath}/${id}/istoric` : MAINTENANCE_ROUTES.root.fullPath,

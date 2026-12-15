@@ -101,20 +101,25 @@ Format per session (newest at the top):
 **Requests for the server side (backend/nginx):** (exactly what you need and why, with logs or exact URLs)
 -->
 
-### 2026-12-15 (third session) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0 and iPhone XS (items 1b and 6, checked by Vlad), build a94b1ef, backend test
+### 2026-12-15 (third session) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0 and iPhone XS (items 1b, 6 and 6b, checked by Vlad), build a94b1ef, backend test
 
 | # | Item | Result | Note |
 |---|---|---|---|
 | 1b | Google login (cold start) | ✅ | Logged out, closed HAU completely, reopened and signed in. |
 | 6 | Keyboard over the field | ✅ on iPhone XS | Nickname in Add vehicle scrolls above the keyboard. |
-| 6b | Haptics | not tested | Hold a card in Maintenance plan for about half a second: one short tap is expected. |
-| 9 | Share MyBMW export | ⚠️ partly, Simulator | HAU appears in the share sheet for .xlsx, and the file reaches the server with the app running or fully closed. Only a dummy spreadsheet was used ("No charging sessions were found in the file."). Choosing a car and importing still need a real MyBMW export and an electric or plug-in hybrid car. |
+| 5 | Viewing a PDF | ✅ Simulator | The PDF was uploaded from the website, because uploading from iOS is still blocked (see section 6). **Open** shows it in the in-app browser. **Download** opens the same viewer instead of saving; the file can be saved from the viewer's share button. |
+| 6b | Haptics | ✅ on iPhone XS | |
+| 9 | Share MyBMW export | ✅ Simulator, with a made-up export | The test file follows the layout the backend parser expects (not a real MyBMW export; that is still to be tried). Share with HAU open and fully closed, car matched, missing kWh/cost estimated, session without energy skipped, import, and a second file with duplicates marked "Already imported". A spreadsheet that is not from MyBMW gives a clear error. Found and fixed issue 5. |
 | – | Dialogs with Android (`md`) styling | ⚠️ fixed below | Sample dialog in a browser, not a real Android device. BMW theme: message text 5.9:1. Dark theme: 3.05:1, down from 3.9:1 before a94b1ef. |
 
 **Issues found:**
 1. **Import screen title and close button hidden** behind the shared header, because the routed page used `<app-fullscreen-panel>`. Fixed: the screen now uses the shared header. Checked in the Simulator with a cold-start share.
 2. **Dim message text in dark `md` dialogs.** Fixed: `--ion-color-step-550` and `-600` are lighter in `ionic-dark-md`; message text now measures 5.04:1 in the same browser check. Other secondary text using these shades gets lighter too. Still to check on a real Android device.
-3. **The app icon is still the default Capacitor one** (`AppIcon.appiconset`). Open: replace it before TestFlight.
+3. **The app icon was still the default Capacitor one.** Fixed: `AppIcon-512@2x.png` is now made from `assets/icon.svg` (the Android artwork) as a full square without transparency, since iOS rounds the corners. Checked on the Simulator's home screen.
+4. **The launch screen showed the default Capacitor logo.** Fixed: a small HAU logo centred on the system background (`Splash.imageset`, `LaunchScreen.storyboard`), so it follows light and dark mode. Checked on a fresh install in both. iOS caches launch screens, so after an update the old or a blank one can show until the app is reinstalled or the phone restarted.
+5. **History was empty right after a shared MyBMW import**, until the app reloaded its data. The share screen did not refresh the loaded records. Fixed in `bmw-share-import.component.ts`; this also applies to Android.
+
+**Test data left on test:** car "TEST BMW" (BMW i3, made-up VIN) with 4 imported charges, and a PDF on the "TEST iOS" document.
 
 ### 2026-12-15 (follow-up) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0 and iPhone XS (camera only), build 8b51a0a + the fixes below, backend test
 

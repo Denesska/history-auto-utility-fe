@@ -23,6 +23,7 @@ export const maintenanceRoutes: Routes = [
     path: 'import-bmw',
     data: { scope: ['personal', 'business'], feature: 'maintenance' },
     loadComponent: () => import('./bmw-import/bmw-share-import.component').then(m => m.BmwShareImportComponent),
+    providers: [MaintenanceFacade, importProvidersFrom(NgxsModule.forFeature([MaintenanceState]))],
   },
   {
     path: '**',
