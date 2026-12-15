@@ -12,6 +12,15 @@
       (click)="tab() === 'diary' ? openAddMemory() : openAddExpense()">
       <ion-icon name="add-outline"></ion-icon>
     </button>
+    @if (!finished()) {
+      <button
+        type="button"
+        class="hau-header-icon-btn td-hdr-btn"
+        [attr.aria-label]="'trips.live.button' | transloco"
+        (click)="openLive()">
+        <ion-icon name="speedometer-outline"></ion-icon>
+      </button>
+    }
     <button
       type="button"
       class="hau-header-icon-btn td-hdr-btn"
@@ -91,6 +100,11 @@
               </button>
             }
             <!-- Phone only: from 1024px edit / delete live in the shell header (see headerActionsTpl). -->
+            @if (!finished()) {
+              <button type="button" class="td-icon-btn td-head__phone-only" [attr.aria-label]="'trips.live.button' | transloco" (click)="openLive()">
+                <ion-icon name="speedometer-outline"></ion-icon>
+              </button>
+            }
             @if (showShare()) {
               <button type="button" class="td-icon-btn td-head__phone-only" [attr.aria-label]="'trips.share.button' | transloco" (click)="openShare()">
                 <ion-icon name="share-outline"></ion-icon>
@@ -391,6 +405,16 @@
                           }
                           @if (c.meta) {
                             <span class="td-exp__meta">{{ c.meta }}</span>
+                          }
+                          @if (c.moment.altitude_m != null || c.moment.speed_kmh != null) {
+                            <span class="td-mem__snap">
+                              @if (c.moment.altitude_m != null) {
+                                <span class="td-mem__snap-chip"><ion-icon name="triangle-outline" aria-hidden="true"></ion-icon>{{ formatAltitude(c.moment.altitude_m) }}</span>
+                              }
+                              @if (c.moment.speed_kmh != null) {
+                                <span class="td-mem__snap-chip"><ion-icon name="speedometer-outline" aria-hidden="true"></ion-icon>{{ formatSpeed(c.moment.speed_kmh) }}</span>
+                              }
+                            </span>
                           }
                         </button>
                         @if (c.linked; as l) {

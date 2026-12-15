@@ -1,0 +1,136 @@
+<ion-content class="tlv-page">
+  <div class="tlv">
+    @if (geoError(); as err) {
+      @if (!fix()) {
+        <div class="tlv-empty">
+          <div class="tlv-empty__icon tlv-empty__icon--error"><ion-icon name="alert-circle-outline"></ion-icon></div>
+          <p class="tlv-empty__sub">{{ 'shared.placeField.locate.' + err | transloco }}</p>
+          <div class="tlv-empty__actions">
+            @if (err === 'denied-permanently' && isNative) {
+              <button type="button" class="tlv-btn tlv-btn--soft" (click)="openSettings()">
+                <ion-icon name="settings-outline" aria-hidden="true"></ion-icon>
+                {{ 'shared.placeField.locate.openSettings' | transloco }}
+              </button>
+            }
+            <button type="button" class="tlv-btn" (click)="retry()">{{ 'trips.live.retry' | transloco }}</button>
+          </div>
+        </div>
+      }
+    } @else if (waiting()) {
+      <div class="tlv-empty">
+        <ion-spinner name="crescent"></ion-spinner>
+        <h2 class="tlv-empty__title">{{ 'trips.live.waiting.title' | transloco }}</h2>
+        <p class="tlv-empty__sub">{{ 'trips.live.waiting.hint' | transloco }}</p>
+      </div>
+    }
+
+    @if (fix(); as f) {
+      <section class="tlv-card tlv-speed">
+        <span class="tlv-label">{{ 'trips.live.speed' | transloco }}</span>
+        <div class="tlv-speed__row">
+          <strong class="tlv-speed__value hau-number">{{ speedText }}</strong>
+          <span class="tlv-speed__unit">km/h</span>
+        </div>
+      </section>
+
+      <div class="tlv-grid">
+        <section class="tlv-card">
+          <span class="tlv-label"><ion-icon name="triangle-outline" aria-hidden="true"></ion-icon>{{ 'trips.live.altitude' | transloco }}</span>
+          <div class="tlv-value-row">
+            <strong class="tlv-value hau-number">{{ altitudeText }}</strong>
+            <span class="tlv-unit">m</span>
+          </div>
+          @if (altitude(); as a) {
+            @if (a.estimated) {
+              <span class="tlv-sub">{{ 'trips.live.altitudeEstimated' | transloco }}</span>
+            } @else if (altitudeAccuracyText) {
+              <span class="tlv-sub">{{ 'trips.live.altitudeAccuracy' | transloco: { m: altitudeAccuracyText } }}</span>
+            }
+          }
+        </section>
+
+        <section class="tlv-card">
+          <span class="tlv-label"><ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>{{ 'trips.live.heading' | transloco }}</span>
+          <div class="tlv-value-row">
+            @if (headingText) {
+              <strong class="tlv-value">{{ headingText }}</strong>
+              <span class="tlv-unit">{{ headingDegrees }}°</span>
+            } @else {
+              <strong class="tlv-value">—</strong>
+            }
+          </div>
+        </section>
+      </div>
+
+      <section class="tlv-card tlv-pos">
+        <button type="button" class="tlv-coords" [attr.aria-label]="'trips.live.copyCoords' | transloco" (click)="copyCoords()">
+          <span class="tlv-coords__text hau-number">{{ coordsText }}</span>
+          <ion-icon name="copy-outline" aria-hidden="true"></ion-icon>
+        </button>
+        @if (place(); as p) {
+          <span class="tlv-sub"><ion-icon name="location-outline" aria-hidden="true"></ion-icon>{{ p.name }}</span>
+        }
+        <span class="tlv-sub">
+          {{ 'trips.live.accuracy' | transloco: { m: accuracyMetres } }}
+          <span class="tlv-sub__sep" aria-hidden="true">·</span>
+          <ion-icon name="time-outline" aria-hidden="true"></ion-icon>{{ 'trips.live.updated' | transloco: { time: updatedText } }}
+        </span>
+        @if (hasPoorAccuracy) {
+          <span class="tlv-warn"><ion-icon name="wifi-outline" aria-hidden="true"></ion-icon>{{ 'trips.live.poorAccuracy' | transloco }}</span>
+        }
+      </section>
+    }
+
+    <!-- Always in the DOM (Leaflet needs the element at init), shown with the first fix. -->
+    <div class="tlv-map-wrap" [class.tlv-map-wrap--hidden]="!fix()">
+      <div #mapEl class="tlv-map"></div>
+      <button type="button" class="tlv-recentre" [attr.aria-label]="'trips.live.recentre' | transloco" (click)="recentre()">
+        <ion-icon name="locate-outline"></ion-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Save moment: sticky at the bottom, clear of the system navigation bar. -->
+  <div class="tlv-save">
+    @if (!tripLocked() && trips().length > 1) {
+      <app-dropdown
+        [fullWidth]="true"
+        [options]="tripOptions()"
+        [value]="selectedTripId()"
+        [placeholder]="'trips.live.tripPlaceholder' | transloco"
+        [ariaLabel]="'trips.live.tripLabel' | transloco"
+        (valueChange)="onTripChange($event)">
+      </app-dropdown>
+    } @else if (selectedTrip(); as t) {
+      <span class="tlv-save__trip">{{ 'trips.live.savingTo' | transloco: { name: t.name } }}</span>
+    }
+    @if (!tripsLoading() && !selectedTrip() && trips().length === 0) {
+      <span class="tlv-save__hint">{{ 'trips.live.noTrip' | transloco }}</span>
+    } @else if (!tripsLoading() && !selectedTrip()) {
+      <span class="tlv-save__hint">{{ 'trips.live.chooseTrip' | transloco }}</span>
+    } @else if (!fix()) {
+      <span class="tlv-save__hint">{{ 'trips.live.noFix' | transloco }}</span>
+    }
+    @if (saveFailed()) {
+      <span class="tlv-save__hint tlv-save__hint--error" role="alert">{{ 'trips.live.saveFailed' | transloco }}</span>
+    }
+    <button type="button" class="tlv-btn tlv-btn--big" [disabled]="!canSave()" (click)="save()">
+      @if (saving()) {
+        <ion-spinner name="crescent"></ion-spinner>
+      } @else {
+        <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+      }
+      {{ 'trips.live.saveMoment' | transloco }}
+    </button>
+  </div>
+
+  @if (detailMoment() && detailTrip()) {
+    <app-trip-moment-panel
+      [trip]="detailTrip()!"
+      [moment]="detailMoment()"
+      [photos]="[]"
+      (closed)="closeDetails()"
+      (saved)="closeDetails()">
+    </app-trip-moment-panel>
+  }
+</ion-content>

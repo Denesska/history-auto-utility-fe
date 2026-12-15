@@ -208,3 +208,18 @@ export function lastTripLocation(trip: Trip): { lat: number; lng: number } | nul
   const b = best as { lat: number; lng: number } | null;
   return b ? { lat: b.lat, lng: b.lng } : null;
 }
+
+/** "1 234 m" (locale grouping) — altitude of a Live snapshot. */
+export function formatAltitude(metres: number): string {
+  return `${Math.round(metres).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })} m`;
+}
+
+/** "63 km/h" — speed of a Live snapshot. */
+export function formatSpeed(kmh: number): string {
+  return `${Math.round(kmh).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })} km/h`;
+}
+
+/** True when a memory carries Live snapshot data (altitude and/or speed). */
+export function hasSnapshotData(m: { altitude_m?: number | null; speed_kmh?: number | null }): boolean {
+  return m.altitude_m != null || m.speed_kmh != null;
+}

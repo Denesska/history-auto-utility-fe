@@ -665,6 +665,46 @@
         "notFound": "No user found with this email address.",
         "generic": "Could not send the invitation."
       }
+    },
+    "live": {
+      "button": "Live",
+      "title": "Live",
+      "speed": "Speed",
+      "altitude": "Altitude",
+      "altitudeEstimated": "estimated (terrain map)",
+      "altitudeAccuracy": "GPS, ±{{m}} m",
+      "heading": "Heading",
+      "compass": {
+        "n": "N",
+        "ne": "NE",
+        "e": "E",
+        "se": "SE",
+        "s": "S",
+        "sw": "SW",
+        "w": "W",
+        "nw": "NW"
+      },
+      "copyCoords": "Copy coordinates",
+      "copied": "Coordinates copied",
+      "accuracy": "Accuracy ±{{m}} m",
+      "updated": "updated {{time}}",
+      "poorAccuracy": "Approximate position (Wi-Fi / network). Go outdoors with a clear view of the sky for a GPS fix.",
+      "waiting": {
+        "title": "Waiting for your position…",
+        "hint": "Go outdoors with a clear view of the sky. The first fix can take a few seconds."
+      },
+      "retry": "Try again",
+      "recentre": "Centre on my position",
+      "saveMoment": "Save moment",
+      "savingTo": "Saving to: {{name}}",
+      "tripLabel": "Trip",
+      "tripPlaceholder": "Choose a trip",
+      "noTrip": "Create a trip to save moments.",
+      "chooseTrip": "Choose the trip to save the moment to.",
+      "noFix": "Waiting for a position…",
+      "saved": "Moment saved",
+      "addDetails": "Add details",
+      "saveFailed": "Couldn't save the moment. Try again."
     }
   },
   "navHistory": {
@@ -2300,7 +2340,9 @@
       "title": "Pick on map",
       "searchPlaceholder": "Search a place",
       "resolving": "Finding the place…",
-      "hint": "Move the map to place the pin"
+      "hint": "Move the map to place the pin",
+      "myLocation": "My location",
+      "approximate": "Approximate location (±{{m}} m)"
     },
     "photoCarousel": {
       "main": "Main",

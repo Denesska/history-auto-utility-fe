@@ -1,0 +1,121 @@
+@import 'leaflet/dist/leaflet.css';
+
+.tlv-page { --background: var(--hau-bg, transparent); }
+
+.tlv {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tlv-card {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 16px;
+  background: var(--hau-surface); border: 1px solid var(--hau-border); border-radius: var(--hau-radius-xl);
+}
+
+.tlv-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hau-text-muted);
+  ion-icon { font-size: 1rem; }
+}
+
+.tlv-speed__row { display: flex; align-items: baseline; gap: 8px; }
+.tlv-speed__value { font-size: clamp(4rem, 22vw, 6.5rem); line-height: 1; font-weight: 800; color: var(--hau-text); }
+.tlv-speed__unit { font-size: 1.2rem; font-weight: 700; color: var(--hau-text-muted); }
+
+.tlv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tlv-value-row { display: flex; align-items: baseline; gap: 6px; }
+.tlv-value { font-size: 1.9rem; line-height: 1.1; font-weight: 800; color: var(--hau-text); }
+.tlv-unit { font-size: 0.95rem; font-weight: 700; color: var(--hau-text-muted); }
+
+.tlv-sub {
+  display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  font-size: 0.82rem; color: var(--hau-text-muted); overflow-wrap: anywhere;
+  ion-icon { font-size: 1rem; flex-shrink: 0; }
+}
+.tlv-sub__sep { margin: 0 2px; }
+
+.tlv-coords {
+  display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+  padding: 0; border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: 1.05rem; font-weight: 700; color: var(--hau-text);
+  ion-icon { font-size: 1.1rem; color: var(--hau-text-muted); }
+  &:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: 2px; }
+}
+
+.tlv-warn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: var(--hau-radius-md, 12px);
+  background: var(--hau-warning-soft); color: var(--hau-warning-fg);
+  font-size: 0.82rem; font-weight: 600;
+  ion-icon { font-size: 1.1rem; flex-shrink: 0; }
+}
+
+// ─── States ─────────────────────────────────────────────────────────────────
+.tlv-empty {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+  padding: 40px 24px;
+  background: var(--hau-surface); border: 1px solid var(--hau-border); border-radius: var(--hau-radius-xl);
+}
+.tlv-empty__icon {
+  display: grid; place-items: center;
+  width: 72px; height: 72px; margin-bottom: 8px; border-radius: 50%;
+  background: var(--hau-primary-soft); color: var(--hau-primary);
+  ion-icon { font-size: 2.2rem; }
+  &--error { background: var(--hau-danger-soft); color: var(--hau-danger-fg); }
+}
+.tlv-empty__title { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--hau-text); }
+.tlv-empty__sub { margin: 0 0 8px; max-width: 360px; font-size: 0.9rem; color: var(--hau-text-muted); }
+.tlv-empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+// ─── Map ────────────────────────────────────────────────────────────────────
+.tlv-map-wrap {
+  position: relative; height: 240px; overflow: hidden;
+  border: 1px solid var(--hau-border); border-radius: var(--hau-radius-xl);
+  &--hidden { display: none; }
+}
+.tlv-map { position: absolute; inset: 0; }
+
+// Same look as the map picker's device position (blue dot + accuracy circle).
+.tlv-map-wrap { --tlv-me: #2563eb; }
+.tlv-me-dot { fill: var(--tlv-me); fill-opacity: 1; stroke: #fff; stroke-opacity: 1; stroke-width: 3px; }
+.tlv-me-accuracy { fill: var(--tlv-me); fill-opacity: 0.15; stroke: var(--tlv-me); stroke-opacity: 0.4; stroke-width: 1px; }
+
+.tlv-recentre {
+  position: absolute; z-index: 1000; right: 10px; top: 10px;
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: 2px solid rgba(0, 0, 0, 0.2); border-radius: 4px; background: #fff; color: #333;
+  font-size: 1.2rem; cursor: pointer;
+}
+
+// ─── Save bar (sticky bottom) ───────────────────────────────────────────────
+.tlv-save {
+  position: sticky; bottom: 0; z-index: 10;
+  display: flex; flex-direction: column; gap: 8px;
+  max-width: 560px; margin: 0 auto;
+  padding: 12px 16px calc(12px + var(--hau-page-safe-bottom, 0px));
+  background: color-mix(in srgb, var(--hau-surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--hau-border);
+}
+.tlv-save__trip { font-size: 0.85rem; font-weight: 600; color: var(--hau-text-muted); overflow-wrap: anywhere; }
+.tlv-save__hint { font-size: 0.82rem; color: var(--hau-text-muted); &--error { color: var(--hau-danger-fg); } }
+
+// ─── Buttons (same look as the trip report's .td-btn) ───────────────────────
+.tlv-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 12px 22px;
+  border: 0; border-radius: var(--hau-radius-pill);
+  background: var(--hau-primary); color: var(--ion-color-primary-contrast, #fff);
+  font: inherit; font-weight: 700; cursor: pointer;
+  ion-icon { font-size: 1.2rem; }
+  &--soft { background: var(--hau-primary-soft); color: var(--hau-primary); }
+  &--big { width: 100%; padding: 16px 22px; font-size: 1.05rem; }
+  &:disabled { opacity: 0.6; cursor: default; }
+  &:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: 2px; }
+}

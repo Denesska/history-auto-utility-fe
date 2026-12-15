@@ -145,6 +145,16 @@
           >
         }
       </app-place-field>
+      @if (altitudeLabel || speedLabel) {
+        <div class="tmp-snap">
+          @if (altitudeLabel) {
+            <span class="tmp-snap__chip"><ion-icon name="triangle-outline" aria-hidden="true"></ion-icon>{{ altitudeLabel }}</span>
+          }
+          @if (speedLabel) {
+            <span class="tmp-snap__chip"><ion-icon name="speedometer-outline" aria-hidden="true"></ion-icon>{{ speedLabel }}</span>
+          }
+        </div>
+      }
     </section>
 
     <!-- Linked expense -->
