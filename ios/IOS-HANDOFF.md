@@ -101,7 +101,7 @@ Format per session (newest at the top):
 **Requests for the server side (backend/nginx):** (exactly what you need and why, with logs or exact URLs)
 -->
 
-### 2026-12-15 (fourth session) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0, build c8e6f48 (develop with 0.6.2), backend dev (Trips) and test
+### 2026-12-15 (fourth session) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0 and iPhone XS ("Open settings", checked by Vlad), build c8e6f48 (develop with 0.6.2), backend dev (Trips) and test
 
 | # | Item | Result | Note |
 |---|---|---|---|
@@ -109,7 +109,7 @@ Format per session (newest at the top):
 | – | Trips: create, add expense, finish | ✅ | 12.50 RON converted to EUR. |
 | – | Trip location: allowed | ✅ | "Use my current location" filled in Bucharest (simulated position) and switched the currency to RON. Permission was granted from the command line after the denial. "Pick on map" works. |
 | – | Trip location: denied | ✅ | iOS prompt with our text appears only on "Use my current location", not when the form opens. After "Don't Allow": "Location permission is off for HAU." + "Open settings"; the form keeps its values. |
-| – | "Open settings" | ⚠️ check on a device | Opened the main Settings list instead of HAU's page, twice. The plugin uses Apple's `openSettingsURLString`, so it may only be the Simulator. |
+| – | "Open settings" | ✅ on iPhone XS | Opens HAU's own page in Settings. After going back to HAU, "Use my current location" works. In the Simulator it opens the main Settings list instead; that is not an app bug. |
 | – | Photo on a trip memory | ❌ | The memory is saved without its photo. Storage preflight returns 403 on dev too; see section 6. |
 
 Not tested: receipt scan, fuel expenses, trip sharing, trip story, Location Services switched off globally, tapping "Use my current location" again while still denied.
