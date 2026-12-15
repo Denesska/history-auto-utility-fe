@@ -187,6 +187,10 @@
       <p class="tmp-error" role="alert">{{ 'trips.moment.emptyError' | transloco }}</p>
     }
 
+    @if (photosFailed()) {
+      <p class="tmp-error" role="alert">{{ 'trips.moment.photosFailed' | transloco }}</p>
+    }
+
     @if (saveFailed()) {
       <p class="tmp-error" role="alert">{{ 'trips.moment.saveError' | transloco }}</p>
     }

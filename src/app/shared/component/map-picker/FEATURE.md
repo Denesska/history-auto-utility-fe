@@ -12,6 +12,8 @@ A full-screen map for choosing a place:
 
 ## Implementation
 
+- The panel header (title + close/confirm buttons) floats over the map tiles, so `map-picker.component.scss` gives it a mostly opaque surface bar with blur and filled round buttons (theme tokens, readable in light and dark). Bottom card/search already use `--hau-surface`.
+
 - Code: `shared/component/map-picker/`. Opened by `<app-place-field>` through a lazy `import()` + `createComponent` (Leaflet is its own chunk, loaded on the first open), inside an `<app-fullscreen-panel>` (close in `fspStart`, checkmark in `fspEnd`). Inputs `value`, `bias`; outputs `confirmed(PlaceValue, source 'map')`, `closed`. Strings `shared.mapPicker.*`.
 - Library: `leaflet` 1.9 (+ `@types/leaflet`). Its CSS is imported in the component scss (`@import 'leaflet/dist/leaflet.css'`) with `ViewEncapsulation.None`; no marker images are used (the pin is an ionicon, so the default-marker-icon asset problem doesn't apply). Leaflet runs outside the Angular zone; `moveend` re-enters it.
 - Tiles: `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, `maxZoom: 19`. **OSM tile usage policy**: keep the attribution visible, no bulk download, no offline caching/prefetching, no heavy use; if traffic grows, switch to a tile provider/own tile server. No CSP restricts images today.

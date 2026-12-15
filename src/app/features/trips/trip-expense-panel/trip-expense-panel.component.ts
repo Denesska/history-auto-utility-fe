@@ -30,7 +30,7 @@ import {
   linkOutline,
 } from 'ionicons/icons';
 import { forkJoin, Observable, of } from 'rxjs';
-import { take } from 'rxjs/operators';
+import { catchError, map, take } from 'rxjs/operators';
 import { CarDto } from '@hau/autogenapi/models';
 import { CARS_ROUTES, CarDetailsFacade } from '@hau/features/cars';
 import { AiQuotaService } from '@hau/core/ai-quota.service';
@@ -156,9 +156,13 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
 
   @Output() readonly closed = new EventEmitter<void>();
   @Output() readonly saved = new EventEmitter<TripExpense>();
+  /** The expense is saved but some photos did not upload: the panel stays open (now editing it) so the parent only refreshes. */
+  @Output() readonly savedKeepOpen = new EventEmitter<TripExpense>();
 
   readonly submitting = signal(false);
   readonly saveFailed = signal(false);
+  /** The expense was saved but at least one photo did not upload (the failed ones stay staged for a retry). */
+  readonly photosFailed = signal(false);
   /** Message of the transient error banner shown after a failed save. */
   private readonly _duplicatePrompt = inject(DuplicateExpensePromptService);
   readonly errorToast = signal<string | null>(null);
@@ -821,6 +825,7 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
 
     this.submitting.set(true);
     this.saveFailed.set(false);
+    this.photosFailed.set(false);
     this._send(payload);
   }
 
@@ -878,20 +883,49 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
     this._toastTimer = setTimeout(() => this.errorToast.set(null), 4500);
   }
 
-  /** The expense is saved: sync receipt photos (best effort — a failed upload doesn't undo the save). */
+  /**
+   * The expense is saved: sync receipt photos. A failed upload doesn't undo the save, but it must be seen: the panel
+   * stays open in edit mode on the saved expense (so a retry updates it instead of adding a duplicate), the failed
+   * photos stay staged, the ones that uploaded become existing photos, and the draft is kept.
+   */
   private _afterSave(saved: TripExpense): void {
-    const ops: Observable<unknown>[] = [
-      ...this._removedFileIds.map(id => this._upload.deleteFile(id)),
-      ...this.stagedPhotos().map(p => this._upload.uploadFile(p.file, 'trip_expense', saved.id)),
+    const staged = this.stagedPhotos();
+    const results$: Observable<{ ok: boolean; staged?: StagedPhoto; removedId?: number }>[] = [
+      ...this._removedFileIds.map(id =>
+        this._upload.deleteFile(id).pipe(
+          map(() => ({ ok: true, removedId: id })),
+          catchError(() => of({ ok: false, removedId: id })),
+        ),
+      ),
+      ...staged.map(p =>
+        this._upload.uploadFile(p.file, 'trip_expense', saved.id).pipe(
+          map(() => ({ ok: true, staged: p })),
+          catchError(() => of({ ok: false, staged: p })),
+        ),
+      ),
     ];
-    const done = (): void => {
+    const sync$ = results$.length ? forkJoin(results$) : of([]);
+    sync$.subscribe(results => {
       this.submitting.set(false);
-      this._discardDraft();
-      this.saved.emit(saved);
+      if (results.every(r => r.ok)) {
+        this._discardDraft();
+        this.saved.emit(saved);
+        void this._duplicatePrompt.showMerged(saved.merged_with);
+        return;
+      }
+      // Partial failure: keep the panel, now bound to the saved expense.
+      this.expense = saved;
+      const uploaded = new Set(results.filter(r => r.ok && r.staged).map(r => r.staged));
+      staged.filter(p => uploaded.has(p)).forEach(p => URL.revokeObjectURL(p.previewUrl));
+      this.stagedPhotos.set(staged.filter(p => !uploaded.has(p)));
+      this._removedFileIds = results.filter(r => !r.ok && r.removedId !== undefined).map(r => r.removedId!);
+      this._loadExistingPhotos(saved.id);
+      this.photosFailed.set(true);
+      this._toast(this._t('photosFailed'));
+      this._stagedChanged();
+      this.savedKeepOpen.emit(saved);
       void this._duplicatePrompt.showMerged(saved.merged_with);
-    };
-    const sync$: Observable<unknown> = ops.length ? forkJoin(ops) : of(null);
-    sync$.subscribe({ next: done, error: done });
+    });
   }
 
   // ── Draft (survives a page reload, e.g. the browser dropping the tab while the camera is open) ──

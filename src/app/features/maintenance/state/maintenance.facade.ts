@@ -23,6 +23,11 @@ export class MaintenanceFacade {
     return this._store.selectSnapshot(MaintenanceState.lastSavedId);
   }
 
+  /** Snapshot of a record held in state (e.g. the one just created, to switch the form into edit mode). */
+  getRecord(id: number): MaintenanceRecordDto | null {
+    return this._store.selectSnapshot(MaintenanceState.records).find(r => r.id === id) ?? null;
+  }
+
   loadAll(): void {
     const bs = this._store.selectSnapshot<BootstrapStateModel>(BootstrapState as any);
     const fresh = bs.bootstrapped && bs.lastBootstrappedAt !== null

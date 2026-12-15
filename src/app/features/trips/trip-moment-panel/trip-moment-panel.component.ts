@@ -28,6 +28,7 @@ import {
   starOutline,
 } from 'ionicons/icons';
 import { forkJoin, Observable, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { GeolocationService, GeoFailReason } from '@hau/core/device/geolocation.service';
 import { ContextFile, UploadService } from '@hau/core/upload/upload.service';
 import { DropdownComponent, DropdownOption } from '@hau/shared/component/dropdown/dropdown.component';
@@ -125,9 +126,13 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
 
   @Output() readonly closed = new EventEmitter<void>();
   @Output() readonly saved = new EventEmitter<TripMoment>();
+  /** The memory is saved but some photos did not upload: the panel stays open (now editing it) so the parent only refreshes. */
+  @Output() readonly savedKeepOpen = new EventEmitter<TripMoment>();
 
   readonly submitting = signal(false);
   readonly saveFailed = signal(false);
+  /** The memory was saved but at least one photo did not upload (the failed ones stay staged for a retry). */
+  readonly photosFailed = signal(false);
   /** "Draft restored" banner (the shared in-panel toast element). */
   readonly draftNotice = signal(false);
   private _draftTimer: ReturnType<typeof setTimeout> | undefined;
@@ -606,6 +611,7 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
 
     this.submitting.set(true);
     this.saveFailed.set(false);
+    this.photosFailed.set(false);
     const request$ = this.moment
       ? this._tripsService.updateMoment(this.moment.id, payload)
       : this._tripsService.addMoment(this.trip.id, payload);
@@ -618,19 +624,47 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** The moment is saved: sync photos (best effort — a failed upload doesn't undo the save). */
+  /**
+   * The moment is saved: sync photos. A failed upload doesn't undo the save, but it must be seen: the panel stays
+   * open in edit mode on the saved moment (so a retry updates it instead of adding a duplicate), the failed photos
+   * stay staged, the ones that uploaded become existing photos, and the draft is kept.
+   */
   private _afterSave(saved: TripMoment): void {
-    const ops: Observable<unknown>[] = [
-      ...this._removedFileIds.map(id => this._upload.deleteFile(id)),
-      ...this.stagedPhotos().map(p => this._upload.uploadFile(p.file, 'trip_moment', saved.id)),
+    const staged = this.stagedPhotos();
+    const removed = this._removedFileIds;
+    const results$: Observable<{ ok: boolean; staged?: StagedPhoto; removedId?: number }>[] = [
+      ...removed.map(id =>
+        this._upload.deleteFile(id).pipe(
+          map(() => ({ ok: true, removedId: id })),
+          catchError(() => of({ ok: false, removedId: id })),
+        ),
+      ),
+      ...staged.map(p =>
+        this._upload.uploadFile(p.file, 'trip_moment', saved.id).pipe(
+          map(() => ({ ok: true, staged: p })),
+          catchError(() => of({ ok: false, staged: p })),
+        ),
+      ),
     ];
-    const done = (): void => {
+    const sync$ = results$.length ? forkJoin(results$) : of([]);
+    sync$.subscribe(results => {
       this.submitting.set(false);
-      this._discardDraft();
-      this.saved.emit(saved);
-    };
-    const sync$: Observable<unknown> = ops.length ? forkJoin(ops) : of(null);
-    sync$.subscribe({ next: done, error: done });
+      if (results.every(r => r.ok)) {
+        this._discardDraft();
+        this.saved.emit(saved);
+        return;
+      }
+      // Partial failure: keep the panel, now bound to the saved moment.
+      this.moment = saved;
+      const uploaded = new Set(results.filter(r => r.ok && r.staged).map(r => r.staged));
+      staged.filter(p => uploaded.has(p)).forEach(p => URL.revokeObjectURL(p.previewUrl));
+      this.stagedPhotos.set(staged.filter(p => !uploaded.has(p)));
+      this._removedFileIds = results.filter(r => !r.ok && r.removedId !== undefined).map(r => r.removedId!);
+      this._loadExistingPhotos(saved.id);
+      this.photosFailed.set(true);
+      this._stagedChanged();
+      this.savedKeepOpen.emit(saved);
+    });
   }
 
   // ── Draft (survives a page reload, e.g. the browser dropping the tab while the camera is open) ──

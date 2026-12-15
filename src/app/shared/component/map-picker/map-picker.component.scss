@@ -1,5 +1,24 @@
 @import 'leaflet/dist/leaflet.css';
 
+// The panel's floating navbar (title + buttons) sits over the map: its default soft scrim is unreadable over light
+// tiles, so here it gets a mostly opaque surface bar and filled round buttons. (Not in fullscreen-panel: other panels
+// float over plain page content, where the scrim is right.)
+app-map-picker .fsp-navbar {
+  border-bottom: 1px solid var(--hau-border);
+
+  &::before {
+    background: color-mix(in srgb, var(--hau-surface) 88%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  .hau-header-icon-btn {
+    background: var(--hau-surface);
+    border: 1px solid var(--hau-border);
+    box-shadow: var(--hau-shadow-md);
+  }
+}
+
 // Covers the viewport under the panel's floating navbar (z-index 2); its own stacking context keeps Leaflet's
 // internal z-indexes (200-1000) from climbing above that navbar.
 .mp {
