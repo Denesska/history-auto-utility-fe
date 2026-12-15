@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ComponentRef, EventEmitter, Input, 
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { locationOutline, settingsOutline } from 'ionicons/icons';
+import { locationOutline, settingsOutline, timeOutline } from 'ionicons/icons';
 import { Capacitor } from '@capacitor/core';
 import { GeolocationService, GeoFailReason } from '@hau/core/device/geolocation.service';
 import { GeoBias, PlaceValue } from '@hau/core/geo/geo.model';
@@ -40,6 +40,8 @@ export class PlaceFieldComponent implements OnDestroy {
   /** Why the last explicit "use my current location" failed (explained under the field); the host clears it on retry. */
   @Input() locateReason: GeoFailReason | null = null;
   @Input() showLocate = true;
+  /** Optional "Last place: …" shortcut chip (e.g. the trip's previous place); hidden when it equals the current value. */
+  @Input() suggestion: PlaceValue | null = null;
   @Output() valueChange = new EventEmitter<PlaceValue | null>();
   @Output() locate = new EventEmitter<void>();
 
@@ -49,7 +51,7 @@ export class PlaceFieldComponent implements OnDestroy {
   readonly search = new PlaceSearch();
 
   constructor() {
-    addIcons({ locationOutline, settingsOutline });
+    addIcons({ locationOutline, settingsOutline, timeOutline });
   }
 
   get name(): string {
@@ -97,12 +99,18 @@ export class PlaceFieldComponent implements OnDestroy {
   get chips(): QuickChip[] {
     const chips: QuickChip[] = [];
     if (this.showLocate) chips.push({ id: 'locate', label: this._label('useMine'), icon: 'locate-outline', busy: this.locating });
+    if (this.suggestion && !this._sameAsValue(this.suggestion)) {
+      chips.push({ id: 'suggestion', label: this._transloco.translate('shared.placeField.lastPlace', { name: this.suggestion.name }), icon: 'time-outline' });
+    }
     chips.push({ id: 'map', label: this._label('pickOnMap'), icon: 'map-outline', busy: this.mapLoading() });
     return chips;
   }
 
   onChip(id: string): void {
     if (id === 'locate') this.locate.emit();
+    else if (id === 'suggestion') {
+      if (this.suggestion) this.valueChange.emit({ ...this.suggestion });
+    }
     else void this.openMap();
   }
 
@@ -125,6 +133,11 @@ export class PlaceFieldComponent implements OnDestroy {
     } finally {
       this.mapLoading.set(false);
     }
+  }
+
+  private _sameAsValue(p: PlaceValue): boolean {
+    const v = this.value;
+    return !!v && v.name.trim() === p.name.trim() && (v.lat ?? null) === (p.lat ?? null) && (v.lng ?? null) === (p.lng ?? null);
   }
 
   private _label(key: string): string {

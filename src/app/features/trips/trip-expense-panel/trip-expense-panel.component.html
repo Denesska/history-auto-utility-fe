@@ -229,6 +229,7 @@
         [locateReason]="locateReason()"
           [value]="placeValue"
           [bias]="placeBias"
+        [suggestion]="lastPlace"
           (valueChange)="onPlaceChange($event)"
           (locate)="locate()">
           @if (isScanFilled('location_name')) {

@@ -259,6 +259,7 @@
                     <div class="td-day__rows">
                       @for (r of g.rows; track r.expense.id) {
                         <app-action-list-row
+                          [attr.data-expense-id]="r.expense.id"
                           [icon]="r.icon"
                           [showRenew]="diaryOn()"
                           [renewLabel]="r.memoryLabel"
@@ -341,8 +342,8 @@
                   </div>
                   <div class="td-day__rows">
                     @for (c of d.cards; track c.moment.id) {
-                      <article class="td-mem">
-                        <button type="button" class="td-mem__body" (click)="openEditMoment(c.moment)">
+                      <article class="td-mem" [attr.data-moment-id]="c.moment.id">
+                        <button type="button" class="td-mem__body" (click)="openViewMoment(c.moment)">
                           @if (c.thumbs.length) {
                             <span class="td-mem__photos" [style.--n]="c.thumbs.length">
                               @for (p of c.thumbs; track p.id) {
@@ -376,9 +377,14 @@
                             <strong class="td-mem__chip-amount hau-number">{{ l.amount }}</strong>
                           </button>
                         }
-                        <button type="button" class="td-mem__del" [attr.aria-label]="'trips.moment.delete.header' | transloco" (click)="confirmDeleteMoment(c.moment)">
-                          <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
-                        </button>
+                        <div class="td-mem__actions">
+                          <button type="button" class="td-mem__edit" [attr.aria-label]="'common.edit' | transloco" (click)="openEditMoment(c.moment)">
+                            <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                          </button>
+                          <button type="button" class="td-mem__del" [attr.aria-label]="'trips.moment.delete.header' | transloco" (click)="confirmDeleteMoment(c.moment)">
+                            <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                          </button>
+                        </div>
                       </article>
                     }
                   </div>
@@ -424,8 +430,19 @@
       [restore]="momentRestore()"
       [photos]="photos()"
       (closed)="onMomentPanelClosed()"
-      (saved)="onMomentChanged()">
+      (saved)="onMomentChanged($event)">
     </app-trip-moment-panel>
+  }
+
+  @if (trip() && viewedMoment(); as vm) {
+    <app-trip-view-panel
+      [trip]="trip()!"
+      [moment]="vm"
+      [photos]="photos()"
+      (closed)="closeView()"
+      (edit)="editFromView()"
+      (openExpense)="openExpenseFromView($event)">
+    </app-trip-view-panel>
   }
 
   @if (storyPanelOpen() && trip()) {

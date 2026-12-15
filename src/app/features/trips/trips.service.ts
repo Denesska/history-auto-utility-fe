@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   CreateTripPayload,
@@ -25,6 +25,9 @@ import {
 export class TripsService {
   private readonly _http = inject(HttpClient);
   private readonly _base = `${environment.apiUrl}/trip`;
+  private readonly _tripsChanged$ = new Subject<void>();
+  /** Emits after a trip was created, edited, finished, reopened or deleted (drives the car hub tile's subtitle). */
+  readonly tripsChanged$ = this._tripsChanged$.asObservable();
 
   /** All trips of a car, each with its `summary` (no `expenses`). */
   getTripsForCar(carId: number): Observable<Trip[]> {
@@ -37,20 +40,20 @@ export class TripsService {
   }
 
   createTrip(payload: CreateTripPayload): Observable<Trip> {
-    return this._http.post<Trip>(this._base, payload);
+    return this._http.post<Trip>(this._base, payload).pipe(tap(() => this._tripsChanged$.next()));
   }
 
   updateTrip(tripId: number, payload: UpdateTripPayload): Observable<Trip> {
-    return this._http.put<Trip>(`${this._base}/${tripId}`, payload);
+    return this._http.put<Trip>(`${this._base}/${tripId}`, payload).pipe(tap(() => this._tripsChanged$.next()));
   }
 
   /** Marks the trip finished (unlocks the story). */
   finishTrip(tripId: number, body: TripFinishBody): Observable<Trip> {
-    return this._http.post<Trip>(`${this._base}/${tripId}/finish`, body);
+    return this._http.post<Trip>(`${this._base}/${tripId}/finish`, body).pipe(tap(() => this._tripsChanged$.next()));
   }
 
   reopenTrip(tripId: number): Observable<Trip> {
-    return this._http.post<Trip>(`${this._base}/${tripId}/reopen`, {});
+    return this._http.post<Trip>(`${this._base}/${tripId}/reopen`, {}).pipe(tap(() => this._tripsChanged$.next()));
   }
 
   /** Short facts about a (finished) trip, shown before writing the story. */
@@ -59,7 +62,7 @@ export class TripsService {
   }
 
   deleteTrip(tripId: number): Observable<unknown> {
-    return this._http.delete(`${this._base}/${tripId}`);
+    return this._http.delete(`${this._base}/${tripId}`).pipe(tap(() => this._tripsChanged$.next()));
   }
 
   addExpense(tripId: number, payload: TripExpensePayload): Observable<TripExpense> {

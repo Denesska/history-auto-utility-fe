@@ -270,15 +270,15 @@
       "placeholders": {
         "description": "Short note about this expense",
         "descriptionBy": {
-            "FUEL": "Full tank",
-            "ACCOMMODATION": "Hotel, 2 nights",
-            "FOOD": "Dinner with the family",
-            "TOLLS": "Austrian motorway vignette",
-            "PARKING": "City centre parking",
-            "ACTIVITIES": "Museum tickets",
-            "SHOPPING": "Souvenirs",
-            "OTHER": "Short note about this expense"
-          },
+          "FUEL": "Full tank",
+          "ACCOMMODATION": "Hotel, 2 nights",
+          "FOOD": "Dinner with the family",
+          "TOLLS": "Austrian motorway vignette",
+          "PARKING": "City centre parking",
+          "ACTIVITIES": "Museum tickets",
+          "SHOPPING": "Souvenirs",
+          "OTHER": "Short note about this expense"
+        },
         "descriptionAuto": "Left empty, it is saved as “{{text}}”",
         "notes": "Anything worth remembering"
       },
@@ -326,6 +326,13 @@
     "subtitle": "Track what a road trip really costs",
     "newTrip": "New trip",
     "ongoing": "Ongoing",
+    "hubOngoing": "Ongoing: {{name}}",
+    "hubCount": {
+      "one": "{{count}} trip",
+      "few": "{{count}} trips",
+      "many": "{{count}} trips",
+      "other": "{{count}} trips"
+    },
     "detail": {
       "loadError": "Couldn't load this trip",
       "editTrip": "Edit trip",
@@ -560,7 +567,8 @@
       "when": {
         "now": "Now",
         "today": "Today"
-      }
+      },
+      "titleView": "Memory"
     },
     "expenseCount": "Expenses: {{count}}",
     "budgetUsed": "{{percent}}% of budget",
@@ -616,6 +624,10 @@
       },
       "saveError": "Couldn't save the trip. Please try again.",
       "saveInvalid": "Couldn't save — check the highlighted fields."
+    },
+    "view": {
+      "openPhoto": "Open photo",
+      "linkedExpense": "Linked expense"
     }
   },
   "navHistory": {
@@ -2224,8 +2236,27 @@
     }
   },
   "shared": {
-    "placeField": {"onMap": "On map", "pickHint": "Pick a suggestion to save the exact location", "useMine": "Use my current location", "pickOnMap": "Pick on map", "locate": {"denied": "Location is blocked for this site. Tap the 🔒 icon next to the address → Permissions → Location → Allow, then try again.", "denied-permanently": "Location permission is off for HAU.", "openSettings": "Open settings", "unavailable": "Location is turned off on your phone. Turn it on (quick settings) and try again.", "timeout": "Couldn't get your location. Try again outdoors or pick the place by search.", "unsupported": "This device can't share its location. Pick the place by search or on the map."}},
-    "mapPicker": {"title": "Pick on map", "searchPlaceholder": "Search a place", "resolving": "Finding the place…", "hint": "Move the map to place the pin"},
+    "placeField": {
+      "lastPlace": "Last place: {{name}}",
+      "onMap": "On map",
+      "pickHint": "Pick a suggestion to save the exact location",
+      "useMine": "Use my current location",
+      "pickOnMap": "Pick on map",
+      "locate": {
+        "denied": "Location is blocked for this site. Tap the 🔒 icon next to the address → Permissions → Location → Allow, then try again.",
+        "denied-permanently": "Location permission is off for HAU.",
+        "openSettings": "Open settings",
+        "unavailable": "Location is turned off on your phone. Turn it on (quick settings) and try again.",
+        "timeout": "Couldn't get your location. Try again outdoors or pick the place by search.",
+        "unsupported": "This device can't share its location. Pick the place by search or on the map."
+      }
+    },
+    "mapPicker": {
+      "title": "Pick on map",
+      "searchPlaceholder": "Search a place",
+      "resolving": "Finding the place…",
+      "hint": "Move the map to place the pin"
+    },
     "photoCarousel": {
       "main": "Main",
       "prev": "Previous photo",

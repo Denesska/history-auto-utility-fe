@@ -270,15 +270,15 @@
       "placeholders": {
         "description": "Scurtă notă despre această cheltuială",
         "descriptionBy": {
-            "FUEL": "Plin de combustibil",
-            "ACCOMMODATION": "Hotel, 2 nopți",
-            "FOOD": "Cină cu familia",
-            "TOLLS": "Vinietă auto Austria",
-            "PARKING": "Parcare în centru",
-            "ACTIVITIES": "Bilete la muzeu",
-            "SHOPPING": "Suveniruri",
-            "OTHER": "Scurtă notă despre această cheltuială"
-          },
+          "FUEL": "Plin de combustibil",
+          "ACCOMMODATION": "Hotel, 2 nopți",
+          "FOOD": "Cină cu familia",
+          "TOLLS": "Vinietă auto Austria",
+          "PARKING": "Parcare în centru",
+          "ACTIVITIES": "Bilete la muzeu",
+          "SHOPPING": "Suveniruri",
+          "OTHER": "Scurtă notă despre această cheltuială"
+        },
         "descriptionAuto": "Dacă rămâne gol, se salvează ca „{{text}}”",
         "notes": "Orice merită ținut minte"
       },
@@ -326,6 +326,13 @@
     "subtitle": "Vezi cât costă cu adevărat o excursie cu mașina",
     "newTrip": "Călătorie nouă",
     "ongoing": "În desfășurare",
+    "hubOngoing": "În desfășurare: {{name}}",
+    "hubCount": {
+      "one": "{{count}} călătorie",
+      "few": "{{count}} călătorii",
+      "many": "{{count}} de călătorii",
+      "other": "{{count}} de călătorii"
+    },
     "detail": {
       "loadError": "Nu am putut încărca această călătorie",
       "editTrip": "Editează călătoria",
@@ -560,7 +567,8 @@
       "when": {
         "now": "Acum",
         "today": "Azi"
-      }
+      },
+      "titleView": "Amintire"
     },
     "expenseCount": "Cheltuieli: {{count}}",
     "budgetUsed": "{{percent}}% din buget",
@@ -616,6 +624,10 @@
       },
       "saveError": "Nu am putut salva călătoria. Încearcă din nou.",
       "saveInvalid": "Nu am putut salva — verifică câmpurile marcate."
+    },
+    "view": {
+      "openPhoto": "Deschide poza",
+      "linkedExpense": "Cheltuială asociată"
     }
   },
   "navHistory": {
@@ -1756,8 +1768,27 @@
     }
   },
   "shared": {
-    "placeField": {"onMap": "Pe hartă", "pickHint": "Alege o sugestie pentru a salva locația exactă", "useMine": "Folosește locația mea curentă", "pickOnMap": "Alege pe hartă", "locate": {"denied": "Locația este blocată pentru acest site. Atinge pictograma 🔒 de lângă adresă → Permisiuni → Locație → Permite, apoi încearcă din nou.", "denied-permanently": "Permisiunea de locație este dezactivată pentru HAU.", "openSettings": "Deschide setările", "unavailable": "Locația este oprită pe telefon. Pornește-o (din setările rapide) și încearcă din nou.", "timeout": "Nu am putut obține locația ta. Încearcă din nou în aer liber sau alege locul prin căutare.", "unsupported": "Acest dispozitiv nu poate partaja locația. Alege locul prin căutare sau pe hartă."}},
-    "mapPicker": {"title": "Alege pe hartă", "searchPlaceholder": "Caută un loc", "resolving": "Se caută locul…", "hint": "Mută harta pentru a plasa pinul"},
+    "placeField": {
+      "lastPlace": "Ultimul loc: {{name}}",
+      "onMap": "Pe hartă",
+      "pickHint": "Alege o sugestie pentru a salva locația exactă",
+      "useMine": "Folosește locația mea curentă",
+      "pickOnMap": "Alege pe hartă",
+      "locate": {
+        "denied": "Locația este blocată pentru acest site. Atinge pictograma 🔒 de lângă adresă → Permisiuni → Locație → Permite, apoi încearcă din nou.",
+        "denied-permanently": "Permisiunea de locație este dezactivată pentru HAU.",
+        "openSettings": "Deschide setările",
+        "unavailable": "Locația este oprită pe telefon. Pornește-o (din setările rapide) și încearcă din nou.",
+        "timeout": "Nu am putut obține locația ta. Încearcă din nou în aer liber sau alege locul prin căutare.",
+        "unsupported": "Acest dispozitiv nu poate partaja locația. Alege locul prin căutare sau pe hartă."
+      }
+    },
+    "mapPicker": {
+      "title": "Alege pe hartă",
+      "searchPlaceholder": "Caută un loc",
+      "resolving": "Se caută locul…",
+      "hint": "Mută harta pentru a plasa pinul"
+    },
     "photoCarousel": {
       "main": "Principală",
       "prev": "Fotografia anterioară",

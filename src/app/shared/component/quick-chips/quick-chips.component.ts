@@ -44,6 +44,7 @@ export interface QuickChip {
         align-items: center;
         gap: 6px;
         min-height: 32px;
+        max-width: 100%;
         padding: 4px 12px;
         border: 0;
         border-radius: 999px;
@@ -55,6 +56,13 @@ export interface QuickChip {
         cursor: pointer;
         ion-icon {
           font-size: 1rem;
+          flex: none;
+        }
+        span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
         ion-spinner {
           width: 14px;

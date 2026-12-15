@@ -221,6 +221,17 @@ ion-fab.td-fab { @media (min-width: 1024px) { display: none; } }
 .td-day__rows { display: flex; flex-direction: column; gap: 8px; }
 app-action-list-row { border-radius: var(--hau-radius-xl); }
 
+/* Brief accent pulse on the card that was just saved (added from code, see `_revealSaved`). */
+.td-flash {
+  animation: td-flash 1.5s ease-out;
+  @media (prefers-reduced-motion: reduce) { animation: none; outline: 2px solid var(--hau-primary); outline-offset: 2px; }
+}
+@keyframes td-flash {
+  0%   { outline: 2px solid var(--hau-primary); outline-offset: 2px; box-shadow: 0 0 0 6px var(--hau-primary-soft); }
+  70%  { outline: 2px solid var(--hau-primary); outline-offset: 2px; box-shadow: 0 0 0 0 transparent; }
+  100% { outline: 2px solid transparent; outline-offset: 2px; box-shadow: 0 0 0 0 transparent; }
+}
+
 .td-ico {
   display: grid; place-items: center; width: 100%; height: 100%;
   ion-icon { font-size: 1.5rem; }
@@ -322,14 +333,16 @@ app-action-list-row { border-radius: var(--hau-radius-xl); }
 }
 .td-mem__stars { display: inline-flex; gap: 2px; ion-icon { font-size: 1rem; color: var(--hau-primary); } }
 .td-mem__text { font-size: 0.95rem; line-height: 1.45; color: var(--hau-text); overflow-wrap: anywhere; white-space: pre-line; }
+.td-mem__actions { align-self: flex-end; display: flex; align-items: center; gap: 4px; }
+.td-mem__edit,
 .td-mem__del {
-  align-self: flex-end;
   display: grid; place-items: center;
   width: 32px; height: 32px; padding: 0;
   border: 0; border-radius: 50%; background: transparent;
   color: var(--hau-danger-fg); font-size: 1.1rem; cursor: pointer;
   &:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: 2px; }
 }
+.td-mem__edit { color: var(--hau-text); }
 .td-mem__chip {
   display: flex; align-items: center; gap: 8px;
   padding: 6px 10px 6px 6px;

@@ -67,6 +67,7 @@ import {
   formatTripDay,
   invalidFieldsFromError,
   lastTripLocation,
+  lastTripPlace,
   nowTimeString,
   toNumberOrNull,
   todayIsoDay,
@@ -356,6 +357,12 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
     }
     return this._placeCache.value;
   }
+
+  /** The trip's most recent named place, offered as a one-tap "Last place" chip. */
+  get lastPlace(): PlaceValue | null {
+    return (this._lastPlaceCache ??= lastTripPlace(this.trip));
+  }
+  private _lastPlaceCache: PlaceValue | null | undefined;
 
   /** Last place recorded in this trip, else the device position already read: ranks search hits and centres the map. */
   get placeBias(): GeoBias | null {

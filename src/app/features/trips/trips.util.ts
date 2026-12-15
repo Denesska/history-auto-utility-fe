@@ -1,4 +1,5 @@
 import { intlLocale } from '@hau/shared/utils/locale.util';
+import { PlaceValue } from '@hau/core/geo/geo.model';
 import { Trip } from './trips.model';
 
 /** 'YYYY-MM-DD' part of an ISO date(-time) string. Dates are stored as calendar days, so no time-zone math. */
@@ -35,11 +36,15 @@ export function formatTripDateRange(trip: Pick<Trip, 'start_date' | 'end_date'>)
   return trip.end_date ? `${start} – ${formatTripDay(trip.end_date)}` : start;
 }
 
-/** True when today falls within start..end (or end is null and the trip already started). */
-export function isTripOngoing(trip: Pick<Trip, 'start_date' | 'end_date'>): boolean {
+/**
+ * True when today falls within start..end (or end is null and the trip already started). An unfinished trip
+ * (`finished_at` null) stays ongoing past its end date: the end date is only a plan until the user finishes it.
+ */
+export function isTripOngoing(trip: Pick<Trip, 'start_date' | 'end_date'> & { finished_at?: string | null }): boolean {
   const today = todayIsoDay();
   const start = isoDay(trip.start_date);
   const end = isoDay(trip.end_date);
+  if (trip.finished_at === null) return start <= today;
   return start <= today && (!end || today <= end);
 }
 
@@ -152,12 +157,6 @@ export async function readPhotoMeta(file: File): Promise<PhotoMeta | null> {
   try {
     const { parse } = await import('exifr');
     const exif = await parse(file, { gps: true });
-    // TEMPORARY dev-only debug (trips photo investigation 2026-12): what EXIF the device actually delivers.
-    (window as unknown as { __hauClientLog?: (t: string, d?: unknown) => void }).__hauClientLog?.('photo-meta', {
-      name: file.name, size: file.size, hasExif: !!exif,
-      dateTimeOriginal: exif?.DateTimeOriginal ?? null, createDate: exif?.CreateDate ?? null,
-      lat: exif?.latitude ?? null, lng: exif?.longitude ?? null, make: exif?.Make ?? null, model: exif?.Model ?? null,
-    });
     if (!exif) return null;
     const raw: unknown = exif.DateTimeOriginal ?? exif.CreateDate;
     const d = raw instanceof Date && !isNaN(raw.getTime()) ? raw : null;
@@ -173,6 +172,28 @@ export async function readPhotoMeta(file: File): Promise<PhotoMeta | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Newest expense or memory of the trip with a place name (one with coordinates wins over a name-only one),
+ * as a place-field value for the "Last place" chip. Name-only places are `manual`, located ones `search`.
+ */
+export function lastTripPlace(trip: Trip): PlaceValue | null {
+  let best: { at: string; located: boolean; place: PlaceValue } | null = null;
+  const consider = (at: string, name: string | null, lat: number | null, lng: number | null, cc: string | null): void => {
+    const n = (name ?? '').trim();
+    if (!n) return;
+    const located = lat != null && lng != null;
+    if (best && (best.located !== located ? best.located : best.at >= at)) return;
+    best = {
+      at,
+      located,
+      place: { name: n, label: null, lat: located ? lat : null, lng: located ? lng : null, country_code: cc, currency: null, source: located ? 'search' : 'manual' },
+    };
+  };
+  for (const e of trip.expenses ?? []) consider(e.spent_at, e.location_name, e.latitude, e.longitude, e.country_code);
+  for (const m of trip.moments ?? []) consider(m.happened_at, m.location_name, m.latitude, m.longitude, m.country_code);
+  return (best as { place: PlaceValue } | null)?.place ?? null;
 }
 
 /** Where the user last recorded something in this trip (newest expense or memory with coordinates): bias for place search / map. */

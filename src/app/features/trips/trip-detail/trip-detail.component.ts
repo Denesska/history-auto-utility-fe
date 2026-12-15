@@ -64,6 +64,7 @@ import { TripFormComponent } from '../trip-form/trip-form.component';
 import { TripExpensePanelComponent } from '../trip-expense-panel/trip-expense-panel.component';
 import { TripStoryPanelComponent } from '../trip-story-panel/trip-story-panel.component';
 import { TripMomentPanelComponent } from '../trip-moment-panel/trip-moment-panel.component';
+import { TripViewPanelComponent } from '../trip-view-panel/trip-view-panel.component';
 import { TRIP_CATEGORY_CONFIG, tripCategoryConfig } from '../trip-categories.config';
 import { PhotoViewerService } from '@hau/shared/component/photo-lightbox/photo-viewer.service';
 import { Trip, TripExpense, TripExpenseCategory, TripMoment, TripPhoto } from '../trips.model';
@@ -210,12 +211,14 @@ function formatAmount(amount: number, currency: string): string {
     TripFormComponent,
     TripExpensePanelComponent,
     TripMomentPanelComponent,
+    TripViewPanelComponent,
     TripStoryPanelComponent,
     TranslocoPipe,
   ],
 })
 export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave {
   private readonly _destroyRef = inject(DestroyRef);
+  private readonly _host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _photoViewer = inject(PhotoViewerService);
   private readonly _route = inject(ActivatedRoute);
   private readonly _router = inject(Router);
@@ -242,6 +245,12 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
   readonly editingExpense = signal<TripExpense | null>(null);
   readonly momentPanelOpen = signal(false);
   readonly storyPanelOpen = signal(false);
+  /** Read-only view of a tapped memory card (the pencil switches to the edit panel). */
+  readonly viewingMomentId = signal<number | null>(null);
+  readonly viewedMoment = computed(() => {
+    const id = this.viewingMomentId();
+    return id == null ? null : ((this.trip()?.moments ?? []).find(m => m.id === id) ?? null);
+  });
   readonly finishOpen = signal(false);
   readonly finishing = signal(false);
   readonly editingMoment = signal<TripMoment | null>(null);
@@ -333,6 +342,7 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     () =>
       this.expensePanelOpen() ||
       this.momentPanelOpen() ||
+      this.viewingMomentId() !== null ||
       this.storyPanelOpen() ||
       this.tripFormOpen() ||
       this.finishOpen(),
@@ -796,6 +806,29 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     this._photoViewer.open(all.map(p => p.url), index, card.moment.text ?? 'Photo');
   }
 
+  /** Tapping a memory card: read-only view (edit through the pencil in the view / on the card). */
+  openViewMoment(moment: TripMoment): void {
+    this.viewingMomentId.set(moment.id);
+  }
+
+  closeView(): void {
+    this.viewingMomentId.set(null);
+  }
+
+  /** Pencil in the view header: swap the view for the memory edit panel. */
+  editFromView(): void {
+    const m = this.viewedMoment();
+    this.viewingMomentId.set(null);
+    if (m) this.openEditMoment(m);
+  }
+
+  /** Linked-expense line of the memory view: close the view, then open that expense's edit panel. */
+  openExpenseFromView(expense: TripExpense): void {
+    this.viewingMomentId.set(null);
+    this.setTab('expenses');
+    this.openEditExpense(expense);
+  }
+
   openEditMoment(moment: TripMoment): void {
     this.editingMoment.set(moment);
     this.memoryExpense.set(null);
@@ -809,9 +842,40 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     this.momentRestore.set(null);
   }
 
-  onMomentChanged(): void {
+  onMomentChanged(saved?: TripMoment): void {
     this.onMomentPanelClosed();
-    this.load();
+    this.load(() => {
+      if (saved) this._revealSaved('moment', saved.id);
+    });
+  }
+
+  /** After a save: make sure the item's tab is active, scroll its card into view and flash it so the user sees where it went. */
+  private _revealSaved(kind: 'expense' | 'moment', id: number): void {
+    if (kind === 'expense') {
+      // A category filter that hides the saved expense would hide the card as well.
+      const f = this.filter();
+      const saved = (this.trip()?.expenses ?? []).find(e => e.id === id);
+      if (f && saved && saved.category !== f) this.filter.set(null);
+      this.setTab('expenses');
+    } else {
+      this.setTab('diary');
+    }
+    const selector = `[data-${kind}-id="${id}"]`;
+    let tries = 0;
+    const attempt = (): void => {
+      const el = this._host.nativeElement.querySelector<HTMLElement>(selector);
+      if (!el) {
+        if (++tries < 10) setTimeout(attempt, 60);
+        return;
+      }
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+      el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      el.classList.remove('td-flash');
+      void el.offsetWidth; // restart the animation when the same card is saved twice
+      el.classList.add('td-flash');
+      setTimeout(() => el.classList.remove('td-flash'), 1600);
+    };
+    setTimeout(attempt, 60);
   }
 
   /** Delete a memory from its diary card (the form has no delete — see the page-actions rule). */
@@ -833,7 +897,7 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
 
   /** Expense row action: open its memory, or start one. */
   openExpenseMemory(row: ExpenseRowVm): void {
-    if (row.memories.length) this.openEditMoment(row.memories[0]);
+    if (row.memories.length) this.openViewMoment(row.memories[0]);
     else this.openAddMemory(row.expense);
   }
 
@@ -865,6 +929,7 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     const wasAdd = this.editingExpense() === null;
     this.onExpensePanelClosed();
     this.load(() => {
+      this._revealSaved('expense', saved.id);
       if (!wasAdd || !this.diaryOn()) return;
       if (NUDGE_CATEGORIES.includes(saved.category)) void this._maybeNudge(saved);
     });

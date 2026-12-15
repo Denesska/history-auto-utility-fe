@@ -38,7 +38,6 @@ import { withCredentialsInterceptor } from '@hau/features/auth/with-credentials.
 import { AuthService } from '@hau/features/auth/auth.service';
 import { AUTH_TOKEN_PROVIDER } from '@hau/core/auth-token-provider';
 import { setActiveLang } from '@hau/shared/utils/locale.util';
-import { ClientLogService } from '@hau/core/debug/client-log.service'; // TEMPORARY dev-only debug logging
 import { provideApiConfiguration } from './auto-gen/api/api-configuration';
 
 // Locale data for localized month/day names (see shared/pipes/local-date.pipe.ts, shared/utils/locale.util.ts).
@@ -89,13 +88,6 @@ void bootstrapApplication(AppComponent, {
       multi: true,
       useFactory: (authService: AuthService) => () => authService.init(),
       deps: [AuthService],
-    },
-    // TEMPORARY dev-only debug logging (no-op unless dev build on dev.denhau.ro)
-    {
-      provide: APP_INITIALIZER,
-      multi: true,
-      useFactory: (log: ClientLogService) => () => log.start(),
-      deps: [ClientLogService],
     },
     { provide: AUTH_TOKEN_PROVIDER, useExisting: AuthService },
     provideTransloco({
