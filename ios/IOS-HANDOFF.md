@@ -101,6 +101,19 @@ Format per session (newest at the top):
 **Requests for the server side (backend/nginx):** (exactly what you need and why, with logs or exact URLs)
 -->
 
+### 2026-12-15 (fifth session) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0, build df2261e (0.6.4), backend dev
+
+| # | Item | Result | Note |
+|---|---|---|---|
+| – | Photo on a trip memory | ✅ | Storage preflight 204, `PUT` 200; the photo shows in the memory. |
+| 5 | Documents/PDF: upload and view | ✅ | PDF attached from Files and uploaded; **Open** shows it in the in-app browser. |
+| – | Date/time fields left-aligned | ✅ | Add memory and Add document. |
+| – | Storage CORS on test | ❌ | Not set yet: a preflight to `hau-test-uploads` returns 403 for both app origins. On `hau-dev-uploads` both return 204. Prod was not checked. |
+
+Not tested: the new "photo did not upload" messages (uploads no longer fail on dev), receipt photos, maintenance attachments, the map picker header.
+
+**Test data added on dev:** on the BMW i3, one memory with a photo in trip "TEST", and one Registration Certificate with a PDF.
+
 ### 2026-12-15 (fourth session) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0 and iPhone XS ("Open settings", checked by Vlad), build c8e6f48 (develop with 0.6.2), backend dev (Trips) and test
 
 | # | Item | Result | Note |
@@ -197,6 +210,6 @@ Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed 
 
 Short list of things the iOS side needs from the backend/server. The server-side agent marks them `[x]` once done, with the commit.
 
-- [ ] **Allow the iOS origin in the storage (R2) bucket CORS rules:** origin `capacitor://localhost`, method `PUT` (plus `GET`/`HEAD` if files are fetched from the app), header `Content-Type`. Seen on test and dev on 2026-12-15 (preflight 403); please check prod too. *Server side, 2026-12-15:* the same problem blocks Android APK uploads (origin `https://localhost`). Our R2 API key can't change CORS, so the owner has to add it in the Cloudflare dashboard on `hau-dev-uploads`, `hau-test-uploads` and the prod bucket. The origins are `capacitor://localhost` and `https://localhost`, the methods `PUT`, `GET` and `HEAD`, and the header `Content-Type`.
+- [ ] **Allow the iOS origin in the storage (R2) bucket CORS rules:** origin `capacitor://localhost`, method `PUT` (plus `GET`/`HEAD` if files are fetched from the app), header `Content-Type`. Seen on test and dev on 2026-12-15 (preflight 403); please check prod too. *Server side, 2026-12-15:* the same problem blocks Android APK uploads (origin `https://localhost`). Our R2 API key can't change CORS, so the owner has to add it in the Cloudflare dashboard on `hau-dev-uploads`, `hau-test-uploads` and the prod bucket. The origins are `capacitor://localhost` and `https://localhost`, the methods `PUT`, `GET` and `HEAD`, and the header `Content-Type`. *iOS side, 2026-12-15 16:27:* **dev works** (uploads tested in the app). **Still to do: `hau-test-uploads`** (preflight 403 for both origins) and the prod bucket (not checked).
 - [x] **Deploy a backend with the Trips API to test:** `https://test.denhau.ro/api/trip/car/1` returns 404 (2026-12-15), so Trips cannot load there. *Done 2026-12-15 15:51:* test now runs develop with Trips, trip sharing and the photo-upload error messages. `/api/trip/car/1` returns 401 without a login. Photo uploads from the apps still need the R2 CORS change in the Cloudflare dashboard (owner).
 - [x] **`dev.denhau.ro` returns 502** for the site and for `/api/auth/google` (2026-12-15, from 10:26 CET). The dev servers were deliberately stopped for a while that day. They are back up: the site and `/api/version` return 200.
