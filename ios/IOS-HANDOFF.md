@@ -101,6 +101,25 @@ Format per session (newest at the top):
 **Requests for the server side (backend/nginx):** (exactly what you need and why, with logs or exact URLs)
 -->
 
+### 2026-12-15 (fourth session) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0, build c8e6f48 (develop with 0.6.2), backend dev (Trips) and test
+
+| # | Item | Result | Note |
+|---|---|---|---|
+| – | Merged develop against test | ⚠️ | Builds and starts; garage and imported charges load. Trips shows "Couldn't load your trips" because test has no Trips API yet (`/api/trip/car/1` returns 404; dev returns 401 without a login). The rows below are on dev. |
+| – | Trips: create, add expense, finish | ✅ | 12.50 RON converted to EUR. |
+| – | Trip location: allowed | ✅ | "Use my current location" filled in Bucharest (simulated position) and switched the currency to RON. Permission was granted from the command line after the denial. "Pick on map" works. |
+| – | Trip location: denied | ✅ | iOS prompt with our text appears only on "Use my current location", not when the form opens. After "Don't Allow": "Location permission is off for HAU." + "Open settings"; the form keeps its values. |
+| – | "Open settings" | ⚠️ check on a device | Opened the main Settings list instead of HAU's page, twice. The plugin uses Apple's `openSettingsURLString`, so it may only be the Simulator. |
+| – | Photo on a trip memory | ❌ | The memory is saved without its photo. Storage preflight returns 403 on dev too; see section 6. |
+
+Not tested: receipt scan, fuel expenses, trip sharing, trip story, Location Services switched off globally, tapping "Use my current location" again while still denied.
+
+**Issues found (not fixed):**
+1. **Trips hides failed photo uploads, on every platform.** `_afterSave` in `trip-moment-panel.component.ts` and `trip-expense-panel.component.ts` runs the same `done` on error as on success: no message, and the draft with the photo is discarded. Seen with a memory; the receipt code is the same but was not run.
+2. Minor: the "Pick on map" title and buttons are hard to read over the light map; date and time values are centred while other fields are left-aligned.
+
+**Test data left on dev:** a BMW i3 with one finished trip, "TEST" (one expense, one memory).
+
 ### 2026-12-15 (third session) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0 and iPhone XS (items 1b, 6 and 6b, checked by Vlad), build a94b1ef, backend test
 
 | # | Item | Result | Note |
@@ -178,5 +197,6 @@ Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed 
 
 Short list of things the iOS side needs from the backend/server. The server-side agent marks them `[x]` once done, with the commit.
 
-- [ ] **Allow the iOS origin in the storage (R2) bucket CORS rules:** origin `capacitor://localhost`, method `PUT` (plus `GET`/`HEAD` if files are fetched from the app), header `Content-Type`. Seen on test on 2026-12-15 (preflight 403); please check dev and prod too. *Server side, 2026-12-15:* the same problem blocks Android APK uploads (origin `https://localhost`). Our R2 API key can't change CORS, so the owner has to add it in the Cloudflare dashboard on `hau-dev-uploads`, `hau-test-uploads` and the prod bucket. The origins are `capacitor://localhost` and `https://localhost`, the methods `PUT`, `GET` and `HEAD`, and the header `Content-Type`.
+- [ ] **Allow the iOS origin in the storage (R2) bucket CORS rules:** origin `capacitor://localhost`, method `PUT` (plus `GET`/`HEAD` if files are fetched from the app), header `Content-Type`. Seen on test and dev on 2026-12-15 (preflight 403); please check prod too. *Server side, 2026-12-15:* the same problem blocks Android APK uploads (origin `https://localhost`). Our R2 API key can't change CORS, so the owner has to add it in the Cloudflare dashboard on `hau-dev-uploads`, `hau-test-uploads` and the prod bucket. The origins are `capacitor://localhost` and `https://localhost`, the methods `PUT`, `GET` and `HEAD`, and the header `Content-Type`.
+- [ ] **Deploy a backend with the Trips API to test:** `https://test.denhau.ro/api/trip/car/1` returns 404 (2026-12-15), so Trips cannot load there.
 - [x] **`dev.denhau.ro` returns 502** for the site and for `/api/auth/google` (2026-12-15, from 10:26 CET). The dev servers were deliberately stopped for a while that day. They are back up: the site and `/api/version` return 200.
