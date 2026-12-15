@@ -901,3 +901,14 @@
 
   ion-icon { font-size: 1.1rem; }
 }
+
+// Same look as the trips panels' `.tep-error`.
+.amp-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--hau-radius-md);
+  background: var(--hau-danger-soft);
+  color: var(--hau-danger-fg);
+  font-size: 0.85rem;
+  font-weight: 600;
+}

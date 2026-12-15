@@ -14,6 +14,8 @@ Every editable field in the app looks and behaves the same way:
 
 ## Implementation
 
+- Date/time/month inputs are forced left-aligned in `.hau-field__control` (`hau-form-fields.scss`): iOS/WebKit centres native date values by default (`::-webkit-date-and-time-value`). Do not re-centre per page.
+
 Code: `shared/component/form-field/` (component), `src/theme/hau-form-fields.scss` (global `.hau-field*` classes, the single source of truth for the look, copied from the Istoric `.amp-box`), `shared/utils/form-validation.ts` (`revealInvalidFields`), translations `shared.formField.errors.*` (en/ro/ru).
 
 **Rule: never hand-roll field CSS or error markup in a feature. Use `<app-form-field>`.** If it lacks an option, extend it.

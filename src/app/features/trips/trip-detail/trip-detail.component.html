@@ -444,7 +444,8 @@
       [expense]="editingExpense()"
       [restore]="expenseRestore()"
       (closed)="onExpensePanelClosed()"
-      (saved)="onExpenseSaved($event)">
+      (saved)="onExpenseSaved($event)"
+      (savedKeepOpen)="onEntryKeptOpen()">
     </app-trip-expense-panel>
   }
 
@@ -456,7 +457,8 @@
       [restore]="momentRestore()"
       [photos]="photos()"
       (closed)="onMomentPanelClosed()"
-      (saved)="onMomentChanged($event)">
+      (saved)="onMomentChanged($event)"
+      (savedKeepOpen)="onEntryKeptOpen()">
     </app-trip-moment-panel>
   }
 

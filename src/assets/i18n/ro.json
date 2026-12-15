@@ -309,6 +309,7 @@
         "mileageHint": "Ajută la calculul consumului în Istoric"
       },
       "saveError": "Nu am putut salva cheltuiala. Încearcă din nou.",
+      "photosFailed": "Cheltuiala a fost salvată, dar pozele nu s-au încărcat. Încearcă din nou.",
       "saveInvalid": "Nu am putut salva — verifică câmpurile marcate.",
       "details": {
         "title": "Detalii"
@@ -562,6 +563,7 @@
         "message": "Această amintire și pozele ei vor fi șterse definitiv."
       },
       "saveError": "Nu am putut salva amintirea. Încearcă din nou.",
+      "photosFailed": "Amintirea a fost salvată, dar pozele nu s-au încărcat. Încearcă din nou.",
       "rating": {
         "label": "Notă",
         "promptStandalone": "Dă o notă (opțional)",
@@ -2231,6 +2233,7 @@
       "reminder": {
         "toggle": "Adaugă reminder personalizat"
       },
+      "photosFailed": "Înregistrarea a fost salvată, dar fișierele nu s-au încărcat. Încearcă din nou.",
       "cards": {
         "whatDone": "Ce s-a făcut",
         "when": "Când",

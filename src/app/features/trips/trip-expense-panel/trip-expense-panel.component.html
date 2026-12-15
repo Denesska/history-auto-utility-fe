@@ -368,6 +368,10 @@
       </section>
     </div>
 
+    @if (photosFailed()) {
+      <p class="tep-error" role="alert">{{ 'trips.expense.photosFailed' | transloco }}</p>
+    }
+
     @if (saveFailed()) {
       <p class="tep-error" role="alert">{{ 'trips.expense.saveError' | transloco }}</p>
     }

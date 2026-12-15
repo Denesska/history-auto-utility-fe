@@ -770,6 +770,10 @@
       }
       </section>
     }
+
+    @if (filesFailed) {
+      <p class="amp-error" role="alert">{{ 'maintenance.form.photosFailed' | transloco }}</p>
+    }
   </form>
 
   @if (planSheetOpen) {

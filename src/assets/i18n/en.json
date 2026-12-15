@@ -309,6 +309,7 @@
         "mileageHint": "Helps calculate consumption in Istoric"
       },
       "saveError": "Couldn't save the expense. Please try again.",
+      "photosFailed": "Expense saved, but the photos didn't upload. Please try again.",
       "saveInvalid": "Couldn't save — check the highlighted fields.",
       "details": {
         "title": "Details"
@@ -562,6 +563,7 @@
         "message": "This memory and its photos will be permanently deleted."
       },
       "saveError": "Couldn't save the memory. Please try again.",
+      "photosFailed": "Memory saved, but the photos didn't upload. Please try again.",
       "rating": {
         "label": "Rating",
         "promptStandalone": "Rate it (optional)",
@@ -1543,6 +1545,7 @@
       "reminder": {
         "toggle": "Add custom reminder"
       },
+      "photosFailed": "Record saved, but the files didn't upload. Please try again.",
       "cards": {
         "whatDone": "What was done",
         "when": "When",

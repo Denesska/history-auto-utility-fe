@@ -112,7 +112,7 @@ import {
 import { PLAN_ITEM_TO_GROUP, SERVICE_GROUPS } from '@hau/shared/config/service-group.config';
 import { buildPlanItems } from '@hau/shared/utils/plan-items.util';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { EMPTY, forkJoin, switchMap, take } from 'rxjs';
+import { catchError, EMPTY, forkJoin, map, Observable, of, switchMap, take } from 'rxjs';
 import { BmwChargingImportPanelComponent } from '@hau/features/maintenance/bmw-import/bmw-charging-import-panel.component';
 import { FullscreenPanelComponent } from '@hau/shared/component/fullscreen-panel/fullscreen-panel.component';
 import { OverlayBackDirective } from '@hau/core/navigation/overlay-back.directive';
@@ -213,6 +213,8 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
 
   form!: FormGroup;
   uploading = false;
+  /** The record was saved but at least one file did not upload (failed ones stay staged for a retry). */
+  filesFailed = false;
 
   @ViewChild('partNameInput')
   private _partNameInput?: ElementRef<HTMLInputElement>;
@@ -586,29 +588,7 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
         }
       });
 
-    if (rec) {
-      this._upload
-        .getFilesForContext('maintenance_invoice', rec.id)
-        .pipe(takeUntilDestroyed(this._destroyRef))
-        .subscribe(files => {
-          this.existingInvoices = files;
-        });
-      this._upload
-        .getFilesForContext('maintenance', rec.id)
-        .pipe(takeUntilDestroyed(this._destroyRef))
-        .subscribe(files => {
-          this.existingAttachments = files;
-          for (const file of files) {
-            if (!file.mimeType.startsWith('image/')) continue;
-            this._upload
-              .getReadUrl(file.fileId)
-              .pipe(takeUntilDestroyed(this._destroyRef))
-              .subscribe(res => {
-                this.existingAttachmentUrls[file.fileId] = res.readUrl;
-              });
-          }
-        });
-    }
+    if (rec) this._loadExistingFiles(rec.id);
 
     // Parts priced in another currency are converted at the BNR rate of the service date:
     // warm the rate cache now and whenever the date or the record currency changes.
@@ -1671,6 +1651,31 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
     return formValue ?? 'OTHER';
   }
 
+  /** Loads the saved record's invoices and attachments (on open for edit, and after a partial upload failure). */
+  private _loadExistingFiles(recordId: number): void {
+    this._upload
+      .getFilesForContext('maintenance_invoice', recordId)
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe(files => {
+        this.existingInvoices = files.filter(f => !this._removedInvoiceIds.includes(f.fileId));
+      });
+    this._upload
+      .getFilesForContext('maintenance', recordId)
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe(files => {
+        this.existingAttachments = files.filter(f => !this._removedAttachmentIds.includes(f.fileId));
+        for (const file of this.existingAttachments) {
+          if (!file.mimeType.startsWith('image/')) continue;
+          this._upload
+            .getReadUrl(file.fileId)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe(res => {
+              this.existingAttachmentUrls[file.fileId] = res.readUrl;
+            });
+        }
+      });
+  }
+
   save(): void {
     if (this.submitting || this.uploading) return;
     // Marks every field touched (red state + message), scrolls to and focuses the first invalid one.
@@ -1735,6 +1740,7 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
     };
 
     this.uploading = true;
+    this.filesFailed = false;
     this._send(dto);
   }
 
@@ -1767,16 +1773,22 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
       return;
     }
 
+    type Result = { ok: boolean; kind: 'del-att' | 'del-inv' | 'att' | 'inv'; id?: number; ref?: unknown };
+    const done$ = (op$: Observable<unknown>, kind: Result['kind'], id?: number, ref?: unknown) =>
+      op$.pipe(
+        map((): Result => ({ ok: true, kind, id, ref })),
+        catchError(() => of<Result>({ ok: false, kind, id, ref })),
+      );
     const deletions$ = [
-      ...this._removedAttachmentIds,
-      ...this._removedInvoiceIds,
-    ].map(id => this._upload.deleteFile(id));
+      ...this._removedAttachmentIds.map(id => done$(this._upload.deleteFile(id), 'del-att', id)),
+      ...this._removedInvoiceIds.map(id => done$(this._upload.deleteFile(id), 'del-inv', id)),
+    ];
     const uploads$ = [
       ...this.stagedAttachments.map(a =>
-        this._upload.uploadFile(a.file, 'maintenance', savedId),
+        done$(this._upload.uploadFile(a.file, 'maintenance', savedId), 'att', undefined, a),
       ),
       ...this.stagedInvoices.map(f =>
-        this._upload.uploadFile(f, 'maintenance_invoice', savedId),
+        done$(this._upload.uploadFile(f, 'maintenance_invoice', savedId), 'inv', undefined, f),
       ),
     ];
 
@@ -1796,17 +1808,27 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
 
     forkJoin([...deletions$, ...uploads$])
       .pipe(take(1))
-      .subscribe({
-        next: () => {
-          this.uploading = false;
-          if (carId) this._facade.refreshCarRecords(carId);
+      .subscribe(results => {
+        this.uploading = false;
+        if (carId) this._facade.refreshCarRecords(carId);
+        const failed = results.filter(r => !r.ok);
+        const record = failed.length ? this._facade.getRecord(savedId) : null;
+        if (!failed.length || !record) {
           this.submitted.emit();
-        },
-        error: () => {
-          this.uploading = false;
-          if (carId) this._facade.refreshCarRecords(carId);
-          this.submitted.emit();
-        },
+          return;
+        }
+        // Partial failure: stay open, now editing the saved record (a retry updates it instead of creating a duplicate).
+        this._allowLeave = false;
+        this.editRecord = record;
+        const okAtt = new Set(results.filter(r => r.ok && r.kind === 'att').map(r => r.ref));
+        const okInv = new Set(results.filter(r => r.ok && r.kind === 'inv').map(r => r.ref));
+        this.stagedAttachments.filter(a => okAtt.has(a)).forEach(a => a.previewUrl && URL.revokeObjectURL(a.previewUrl));
+        this.stagedAttachments = this.stagedAttachments.filter(a => !okAtt.has(a));
+        this.stagedInvoices = this.stagedInvoices.filter(f => !okInv.has(f));
+        this._removedAttachmentIds = failed.filter(r => r.kind === 'del-att').map(r => r.id!);
+        this._removedInvoiceIds = failed.filter(r => r.kind === 'del-inv').map(r => r.id!);
+        this._loadExistingFiles(savedId);
+        this.filesFailed = true;
       });
   }
 }

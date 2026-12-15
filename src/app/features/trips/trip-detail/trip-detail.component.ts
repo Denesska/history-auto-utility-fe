@@ -867,6 +867,11 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     this.momentRestore.set(null);
   }
 
+  /** An expense/memory was saved but its photos failed: the panel stays open, only the list behind it refreshes. */
+  onEntryKeptOpen(): void {
+    this.load();
+  }
+
   onMomentChanged(saved?: TripMoment): void {
     this.onMomentPanelClosed();
     this.load(() => {
