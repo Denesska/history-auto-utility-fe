@@ -29,6 +29,7 @@ import { DeviceContextService } from '@hau/core/device/device-context.service';
 import { SingleCarService } from '@hau/core/navigation/single-car.service';
 import { HAU_ROUTES } from '@hau/app.routes.const';
 import { CARS_ROUTES } from '@hau/features/cars';
+import { tripRootPath } from '@hau/features/trips';
 import { addIcons } from 'ionicons';
 import { FUEL_PUMP_ICON_NAME, FUEL_PUMP_ICON_SRC } from '@hau/shared/icons/fuel-pump.icon';
 
@@ -222,6 +223,9 @@ export class AppComponent implements OnInit {
     const navigableTypes = ['CAR_SHARED', 'CAR_ACCESS_ROLE_CHANGED'];
     try {
       const payload = JSON.parse(data?.['payload'] ?? '{}');
+      if (['TRIP_SHARED', 'TRIP_SHARE_ACCEPTED'].includes(data?.['type']) && payload.tripId != null) {
+        return tripRootPath(Number(payload.tripId));
+      }
       if (navigableTypes.includes(data?.['type']) && payload.carId != null) {
         return `${CARS_ROUTES.details.fullPath}/${payload.carId}`;
       }

@@ -238,6 +238,7 @@ app-action-list-row { border-radius: var(--hau-radius-xl); }
 }
 .td-exp__desc { font-size: 0.95rem; font-weight: 700; color: var(--hau-text); overflow-wrap: anywhere; }
 .td-exp__meta { font-size: 0.78rem; color: var(--hau-text-muted); overflow-wrap: anywhere; }
+.td-exp__vignette { display: inline-flex; align-items: center; gap: 6px; }
 .td-exp__amounts {
   display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
   text-align: right;

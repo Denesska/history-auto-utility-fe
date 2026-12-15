@@ -130,6 +130,13 @@ export const mainRoutes: Routes = [
                 loadChildren: () => import('../trips/trips.car-tab.routes').then(mod => mod.tripsCarTabRoutes),
             },
             {
+                // Root trip routes (`/main/trips/:tripId`, `.../partajare`): a trip opened without its
+                // car — how a user a trip was shared with gets in. Personal only (ACCOUNT-CONTEXT.md).
+                path: HAU_ROUTES.trips.path,
+                data: PERSONAL_ONLY,
+                loadChildren: () => import('../trips/trips.routes').then(mod => mod.tripsRoutes),
+            },
+            {
                 // Documents' own car-tab route (Documente) — same mount point as above; see
                 // documents.car-tab.routes.ts and "Tab routes move to their owning feature" in
                 // core/car-page/FEATURE.md.

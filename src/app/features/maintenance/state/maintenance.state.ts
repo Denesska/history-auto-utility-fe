@@ -1,4 +1,5 @@
 import { inject, Injectable } from '@angular/core';
+import { DuplicateExpensePromptService, MergedWith } from '@hau/shared/services/duplicate-expense-prompt.service';
 import { SessionContextService } from '@hau/core/session/session-context.service';
 import {
   CarDto,
@@ -62,6 +63,7 @@ export class MaintenanceState {
   );
   private readonly _toastCtrl = inject(ToastController);
   private readonly _transloco = inject(TranslocoService);
+  private readonly _duplicatePrompt = inject(DuplicateExpensePromptService);
 
   @Selector()
   static cars(s: MaintenanceStateModel): CarDto[] {
@@ -202,7 +204,11 @@ export class MaintenanceState {
                 record as unknown as MaintenanceRecordDto,
               ),
             ),
-          error: () => dispatch(new MaintenanceActions.CreateRecordError()),
+          error: err => {
+            // A possible-duplicate 409 is not a failure: the panel asks the user and resends.
+            if (this._duplicatePrompt.parse(err)) patchState({ submitting: false });
+            else dispatch(new MaintenanceActions.CreateRecordError());
+          },
         }),
       );
   }
@@ -214,7 +220,11 @@ export class MaintenanceState {
   ) {
     // lastSavedId must land before the dispatch()'s caller can observe it (e.g. to
     // attach uploads to the new record), so patch state before the toast's awaits.
-    const records = [...getState().records, record];
+    // A merged create returns an entry that already exists: replace it instead of adding a second row.
+    const merged = (record as { merged_with?: MergedWith }).merged_with;
+    const records = merged
+      ? [...getState().records.filter(r => r.id !== record.id), record]
+      : [...getState().records, record];
     patchState({
       submitting: false,
       records,
@@ -230,6 +240,10 @@ export class MaintenanceState {
         records.filter(r => r.car_id === record.car_id),
       ),
     );
+    if (merged) {
+      await this._duplicatePrompt.showMerged(merged);
+      return;
+    }
     const toast = await this._toastCtrl.create({
       message: this._transloco.translate('maintenance.toast.createSuccess'),
       duration: 2500,

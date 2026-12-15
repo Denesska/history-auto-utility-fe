@@ -23,7 +23,7 @@
 }
 
 // ── Subtitle (the title itself lives in the shared app header — see
-// car-sharing-page.component.ts) ────────────────────────────────────
+// the host page) ────────────────────────────────────
 .svp-subtitle {
   font-size: 0.82rem;
   color: var(--svp-muted);
@@ -273,4 +273,23 @@
   color: var(--svp-muted);
   font-size: 0.875rem;
   padding: 8px 0;
+}
+
+// ── Leave (a person who was given access, not the owner) ──────────
+.svp-btn-leave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 16px;
+  background: none;
+  border: 1px solid var(--svp-border);
+  border-radius: var(--svp-r-md);
+  color: var(--hau-danger-fg);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  ion-icon { font-size: 1rem; }
+  &:hover { border-color: var(--hau-danger-fg); }
 }

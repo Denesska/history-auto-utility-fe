@@ -123,6 +123,7 @@ import { SupplierApiService, SupplierDto, WithSupplierId } from '@hau/features/s
 import { SupplierType } from '@hau/shared/config/supplier-type.config';
 import { InvoiceScanComponent } from '../invoice-scan/invoice-scan.component';
 import { InvoiceScanApplied } from '../invoice-scan/invoice-extraction.model';
+import { DuplicateExpensePromptService, DuplicateResolutionFields } from '@hau/shared/services/duplicate-expense-prompt.service';
 
 // The auto-generated API client is stale (must not be regenerated), so the two
 // fields added to MaintenanceRecord for the invoice scan are layered on locally —
@@ -305,6 +306,7 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
   /** Ids of cars shared with the user as VIEWER — read-only, so never offered in the car picker. */
   private _viewerCarIds = new Set<number>();
   private readonly _prefs = inject(NavigationPreferencesService);
+  private readonly _duplicatePrompt = inject(DuplicateExpensePromptService);
   /** Set after a successful save or a confirmed discard so the route guard / beforeunload stop prompting. */
   private _allowLeave = false;
 
@@ -1733,14 +1735,25 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
     };
 
     this.uploading = true;
+    this._send(dto);
+  }
+
+  /** Sends the create/update; on a possible-duplicate 409 (create only) asks the user and resends with the answer. */
+  private _send(
+    dto: WithInvoiceFields<WithSupplierId<CreateMaintenanceRecordDto | UpdateMaintenanceRecordDto>>,
+    resolution?: DuplicateResolutionFields,
+  ): void {
     const op$ = this.editRecord
       ? this._facade.updateRecord(this.editRecord.id, dto)
-      : this._facade.createRecord(dto as CreateMaintenanceRecordDto);
+      : this._facade.createRecord({ ...dto, ...resolution } as CreateMaintenanceRecordDto);
 
     op$.pipe(take(1)).subscribe({
       next: () => this._afterSave(),
-      error: () => {
-        this.uploading = false;
+      error: async (err: unknown) => {
+        const dup = this.editRecord ? null : this._duplicatePrompt.parse(err);
+        const answer = dup ? await this._duplicatePrompt.ask(dup) : null;
+        if (answer) this._send(dto, answer);
+        else this.uploading = false; // failure or cancel: the form stays as it was
       },
     });
   }

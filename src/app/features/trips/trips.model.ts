@@ -1,3 +1,4 @@
+import { MergedWith } from '@hau/shared/services/duplicate-expense-prompt.service';
 import { JournalQuota } from '../blog/models/journal-ai.model';
 /**
  * Hand-written models for the Trips (road trip expenses) feature. The generated OpenAPI client
@@ -10,6 +11,7 @@ export type TripExpenseCategory =
   | 'FOOD'
   | 'TOLLS'
   | 'PARKING'
+  | 'FINES'
   | 'ACTIVITIES'
   | 'SHOPPING'
   | 'OTHER';
@@ -68,6 +70,21 @@ export interface TripExpense {
   longitude: number | null;
   location_source: TripLocationSource | null;
   notes: string | null;
+  /** Linked Documents entry (TOLLS expense with a vignette). */
+  document_id?: number | null;
+  vignette?: TripExpenseVignette | null;
+  /** Set when a create was merged into an existing entry (possible-duplicate flow). */
+  merged_with?: MergedWith;
+}
+
+/** Vignette linked to a TOLLS expense (response shape). */
+export interface TripExpenseVignette {
+  country_code: string;
+  duration_key: string | null;
+  /** YYYY-MM-DD */
+  start_date: string;
+  /** YYYY-MM-DD */
+  expiry_date: string;
 }
 
 export interface Trip {
@@ -93,6 +110,42 @@ export interface Trip {
   expenses?: TripExpense[];
   /** Newest first. Only on `GET trip/:id`. */
   moments?: TripMoment[];
+  /** Only on `GET trip/:id`: `'car'` = through the car, `'shared'` = the trip was shared with the user. */
+  access?: 'car' | 'shared';
+  /** Only on `GET trip/:id`: the user may invite people (trip creator or car owner). */
+  can_share?: boolean;
+  /** Only on `GET trip/:id`: false = a shared-only user who cannot open the car (no Istoric, no vignette documents). */
+  car_access?: boolean;
+}
+
+/** A person on a trip's share list (creator, accepted or invited). */
+export interface TripShareUser {
+  id: number;
+  email: string;
+  first_name: string;
+  last_name: string;
+  picture?: string | null;
+}
+
+/** One row of `GET trip/:id/access`; the first row is the creator (`id` 0, `is_owner`). */
+export interface TripAccessDto {
+  id: number;
+  trip_id: number;
+  is_owner: boolean;
+  user: TripShareUser;
+  invited_by: TripShareUser | null;
+  pending: boolean;
+  accepted_at: string | null;
+  created_at: string;
+}
+
+/** `GET trip/shared`: a trip someone else shared with the user (list-item fields + invite state). */
+export interface SharedTripDto extends Trip {
+  pending: boolean;
+  accepted_at: string | null;
+  /** Make + model of the trip's car. */
+  car_label: string;
+  creator: TripShareUser;
 }
 
 /**
@@ -183,6 +236,8 @@ export interface TripExpensePayload {
   longitude?: number | null;
   location_source?: TripLocationSource | null;
   notes?: string | null;
+  /** TOLLS only: also creates the vignette document. On update `null` removes the linked document. */
+  vignette?: { country_code: string; duration_key: string; start_date?: string } | null;
 }
 
 /** `POST trip/:id/finish` — both fields optional (defaults: today / unchanged). */

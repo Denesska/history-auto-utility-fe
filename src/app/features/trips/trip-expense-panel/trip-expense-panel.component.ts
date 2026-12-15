@@ -46,9 +46,16 @@ import {
   ImageSourceSelection,
 } from '@hau/shared/component/image-source-picker/image-source-picker.component';
 import { COMMON_CURRENCIES } from '@hau/shared/config/currency.config';
+import { DuplicateExpensePromptService, DuplicateResolutionFields } from '@hau/shared/services/duplicate-expense-prompt.service';
 import { PlaceFieldComponent } from '@hau/shared/component/place-field/place-field.component';
 import { GeoBias, PlaceValue } from '@hau/core/geo/geo.model';
 import { revealInvalidFields } from '@hau/shared/utils/form-validation';
+import {
+  VIGNETTE_COUNTRIES,
+  countryNameKey,
+  vignetteCountryConfig,
+  vignetteExpiryFor,
+} from '@hau/shared/config/vignette-country.config';
 import { TRIP_CATEGORY_CONFIG } from '../trip-categories.config';
 import {
   Trip,
@@ -100,6 +107,8 @@ const pad = (n: number): string => String(n).padStart(2, '0');
  * `expense = null` adds one. It saves and uploads the receipt photo(s) through the services
  * itself; `saved` carries the server's expense.
  */
+const DEFAULT_VIGNETTE_COUNTRY = 'RO';
+
 @Component({
   selector: 'app-trip-expense-panel',
   templateUrl: 'trip-expense-panel.component.html',
@@ -137,6 +146,8 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
   readonly categories = TRIP_CATEGORY_CONFIG;
 
   @Input({ required: true }) trip!: Trip;
+  /** False for a user the trip was shared with who cannot open the car: no Istoric link, no vignette document. */
+  @Input() carAccess = true;
   /** Existing expense to edit; `null` adds a new one. */
   @Input() expense: TripExpense | null = null;
 
@@ -149,6 +160,7 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
   readonly submitting = signal(false);
   readonly saveFailed = signal(false);
   /** Message of the transient error banner shown after a failed save. */
+  private readonly _duplicatePrompt = inject(DuplicateExpensePromptService);
   readonly errorToast = signal<string | null>(null);
   private _toastTimer: ReturnType<typeof setTimeout> | undefined;
   /** "Draft restored" banner (same in-panel toast element as the error one). */
@@ -210,7 +222,20 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
     mileage: new FormControl<number | null>(null, [Validators.min(0), Validators.pattern(/^\d+$/)]),
     location_name: new FormControl<string>('', { nonNullable: true, validators: [Validators.maxLength(200)] }),
     notes: new FormControl<string>('', { nonNullable: true }),
+    // TOLLS only: also create the vignette document (country + period from the Documents config).
+    vignette_on: new FormControl<boolean>(false, { nonNullable: true }),
+    vignette_country: new FormControl<string>(DEFAULT_VIGNETTE_COUNTRY, { nonNullable: true }),
+    vignette_duration: new FormControl<string>('', { nonNullable: true }),
+    // Optional: empty = the expense date.
+    vignette_start: new FormControl<string>('', { nonNullable: true }),
   });
+
+  /** Vignette countries with quick-pick periods (RO first). */
+  readonly vignetteCountryOptions: DropdownOption[] = VIGNETTE_COUNTRIES.map(c => ({
+    value: c.code,
+    label: this._transloco.translate(countryNameKey(c.code)),
+    flag: c.code,
+  }));
 
   constructor() {
     addIcons({
@@ -228,6 +253,47 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
 
   get isEdit(): boolean {
     return this.expense !== null;
+  }
+
+  get isTolls(): boolean {
+    return this.form.controls.category.value === 'TOLLS';
+  }
+
+  get vignetteOptions(): { value: string; label: string }[] {
+    return [
+      { value: 'off', label: this._transloco.translate('trips.expense.vignette.no') },
+      { value: 'on', label: this._transloco.translate('trips.expense.vignette.yes') },
+    ];
+  }
+
+  get vignetteOn(): boolean {
+    return this.isTolls && this.form.controls.vignette_on.value;
+  }
+
+  setVignetteOn(on: boolean): void {
+    this.form.controls.vignette_on.setValue(on);
+    if (on && !this.form.controls.vignette_duration.value) this.onVignetteCountryChange(this.form.controls.vignette_country.value);
+  }
+
+  /** Switching country resets the period to that country's usual one. */
+  onVignetteCountryChange(code: string): void {
+    this.form.controls.vignette_duration.setValue(vignetteCountryConfig(code)?.defaultDuration ?? vignetteCountryConfig(code)?.durations[0]?.key ?? '');
+  }
+
+  get vignetteDurationOptions(): DropdownOption[] {
+    const cfg = vignetteCountryConfig(this.form.controls.vignette_country.value);
+    return (cfg?.durations ?? []).map(d => ({
+      value: d.key,
+      label: this._transloco.translate(`documents.vignette.durations.${d.key}`),
+    }));
+  }
+
+  /** Computed last valid day, shown in the hint ("" while the period is unknown). */
+  get vignetteExpiry(): string {
+    const f = this.form.controls;
+    const duration = vignetteCountryConfig(f.vignette_country.value)?.durations.find(d => d.key === f.vignette_duration.value);
+    const start = f.vignette_start.value || f.date.value;
+    return duration && start ? formatTripDay(vignetteExpiryFor(start, duration)) : '';
   }
 
   get isFuel(): boolean {
@@ -287,7 +353,6 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
     const f = this.form.controls;
     const parts: { key: string; filled: boolean }[] = [
       { key: 'notes', filled: !!f.notes.value.trim() },
-      ...(this.isFuel ? [{ key: 'odometer', filled: toNumberOrNull(f.mileage.value) !== null }] : []),
       { key: 'receipt', filled: this.photoCount > 0 },
     ];
     const shown = parts.some(p => p.filled) ? parts.filter(p => p.filled) : parts;
@@ -433,6 +498,14 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
           mileage: e.mileage,
           location_name: e.location_name ?? '',
           notes: e.notes ?? '',
+          ...(e.vignette
+            ? {
+                vignette_on: true,
+                vignette_country: e.vignette.country_code,
+                vignette_duration: e.vignette.duration_key ?? '',
+                vignette_start: e.vignette.start_date ? e.vignette.start_date.slice(0, 10) : '',
+              }
+            : {}),
         },
         { emitEvent: false },
       );
@@ -713,14 +786,6 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
   save(): void {
     if (this.submitting() || this.scanning()) return;
     this._clearServerErrors();
-    const c = this.form.controls;
-    const detailsInvalid = [c.mileage].some(x => x.invalid);
-    if (detailsInvalid && !this.detailsOpen()) {
-      // The offending field isn't rendered while collapsed: open the details first, then reveal it.
-      this.detailsOpen.set(true);
-      setTimeout(() => revealInvalidFields(this.form, this._elRef));
-      return;
-    }
     if (!revealInvalidFields(this.form, this._elRef)) return;
 
     const v = this.form.getRawValue();
@@ -743,15 +808,37 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
       location_source: v.location_name.trim() || this._latitude !== null ? this._locationSource : null,
       notes: v.notes.trim() || null,
     };
+    if (v.category === 'TOLLS' && v.vignette_on && v.vignette_duration) {
+      payload.vignette = {
+        country_code: v.vignette_country,
+        duration_key: v.vignette_duration,
+        ...(v.vignette_start ? { start_date: v.vignette_start } : {}),
+      };
+    } else if (this.expense?.vignette) {
+      // Turned off (or category changed away from tolls) on an expense that had one: remove the document.
+      payload.vignette = null;
+    }
 
     this.submitting.set(true);
     this.saveFailed.set(false);
+    this._send(payload);
+  }
+
+  /** Sends the create/update; on a possible-duplicate 409 (create only) asks the user and resends with the answer. */
+  private _send(payload: TripExpensePayload, resolution?: DuplicateResolutionFields): void {
+    const body = resolution ? { ...payload, ...resolution } : payload;
     const request$ = this.expense
       ? this._tripsService.updateExpense(this.expense.id, payload)
-      : this._tripsService.addExpense(this.trip.id, payload);
+      : this._tripsService.addExpense(this.trip.id, body);
     request$.subscribe({
       next: saved => this._afterSave(saved),
-      error: (err: unknown) => this._onSaveError(err),
+      error: async (err: unknown) => {
+        const dup = this.expense ? null : this._duplicatePrompt.parse(err);
+        if (!dup) return this._onSaveError(err);
+        const answer = await this._duplicatePrompt.ask(dup);
+        if (answer) this._send(payload, answer);
+        else this.submitting.set(false); // cancelled: the form stays as it was
+      },
     });
   }
 
@@ -801,6 +888,7 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
       this.submitting.set(false);
       this._discardDraft();
       this.saved.emit(saved);
+      void this._duplicatePrompt.showMerged(saved.merged_with);
     };
     const sync$: Observable<unknown> = ops.length ? forkJoin(ops) : of(null);
     sync$.subscribe({ next: done, error: done });
@@ -869,7 +957,7 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
       if (currency) this._setOptions(currency);
       this.form.patchValue(v.form, { emitEvent: false });
       const f = this.form.controls;
-      if (f.notes.value.trim() || toNumberOrNull(f.mileage.value) !== null) this.detailsOpen.set(true);
+      if (f.notes.value.trim()) this.detailsOpen.set(true);
     }
     if (v.energyMode) this.energyMode.set(v.energyMode);
     this.scanFilled.set(new Set(v.scanFilled ?? []));
