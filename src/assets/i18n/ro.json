@@ -665,6 +665,46 @@
         "notFound": "Nu există niciun utilizator cu această adresă de email.",
         "generic": "Invitația nu a putut fi trimisă."
       }
+    },
+    "live": {
+      "button": "Live",
+      "title": "Live",
+      "speed": "Viteză",
+      "altitude": "Altitudine",
+      "altitudeEstimated": "estimată (hartă de teren)",
+      "altitudeAccuracy": "GPS, ±{{m}} m",
+      "heading": "Direcție",
+      "compass": {
+        "n": "N",
+        "ne": "NE",
+        "e": "E",
+        "se": "SE",
+        "s": "S",
+        "sw": "SV",
+        "w": "V",
+        "nw": "NV"
+      },
+      "copyCoords": "Copiază coordonatele",
+      "copied": "Coordonate copiate",
+      "accuracy": "Precizie ±{{m}} m",
+      "updated": "actualizat {{time}}",
+      "poorAccuracy": "Poziție aproximativă (Wi-Fi / rețea). Ieși afară, cu cerul liber, pentru un semnal GPS.",
+      "waiting": {
+        "title": "Se așteaptă poziția ta…",
+        "hint": "Ieși afară, cu cerul liber. Prima poziție poate dura câteva secunde."
+      },
+      "retry": "Încearcă din nou",
+      "recentre": "Centrează pe poziția mea",
+      "saveMoment": "Salvează momentul",
+      "savingTo": "Se salvează în: {{name}}",
+      "tripLabel": "Călătorie",
+      "tripPlaceholder": "Alege o călătorie",
+      "noTrip": "Creează o călătorie pentru a salva momente.",
+      "chooseTrip": "Alege călătoria în care se salvează momentul.",
+      "noFix": "Se așteaptă o poziție…",
+      "saved": "Moment salvat",
+      "addDetails": "Adaugă detalii",
+      "saveFailed": "Momentul nu a putut fi salvat. Încearcă din nou."
     }
   },
   "navHistory": {
@@ -1831,7 +1871,9 @@
       "title": "Alege pe hartă",
       "searchPlaceholder": "Caută un loc",
       "resolving": "Se caută locul…",
-      "hint": "Mută harta pentru a plasa pinul"
+      "hint": "Mută harta pentru a plasa pinul",
+      "myLocation": "Locația mea",
+      "approximate": "Locație aproximativă (±{{m}} m)"
     },
     "photoCarousel": {
       "main": "Principală",

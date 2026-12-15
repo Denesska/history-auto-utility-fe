@@ -27,6 +27,8 @@ export function tripDetailPath(carId: number, tripId: number): string {
  * shared with (they have no access to the car page), and the one place the share page lives.
  */
 export const TRIPS_ROOT_ROUTES = {
+  /** `live` — the Live screen (position, speed, altitude + "Save moment"); optional `?tripId=`. Registered before `:tripId`. */
+  live: { path: 'live' },
   /** `:tripId` — the trip's report (same page as the car-tab one). */
   detail: { path: ':tripId' },
   /** `:tripId/partajare` — who the trip is shared with. */
@@ -41,4 +43,9 @@ export function tripRootPath(tripId: number): string {
 /** `/main/trips/:tripId/partajare` */
 export function tripSharePath(tripId: number): string {
   return `${tripRootPath(tripId)}/partajare`;
+}
+
+/** `/main/trips/live` — pass `{ queryParams: { tripId } }` to pre-select the trip the snapshot is saved to. */
+export function tripLivePath(): string {
+  return `${HAU_ROUTES.trips.fullPath}/${TRIPS_ROOT_ROUTES.live.path}`;
 }

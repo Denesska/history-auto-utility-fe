@@ -14,7 +14,7 @@ import {
   ViewWillLeave,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { add, addOutline, alertCircleOutline, mapOutline, walletOutline } from 'ionicons/icons';
+import { add, addOutline, alertCircleOutline, mapOutline, speedometerOutline, walletOutline } from 'ionicons/icons';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HeaderActionsService } from '@hau/core/header-actions.service';
 import { FabActionService } from '@hau/core/fab-action.service';
@@ -24,7 +24,7 @@ import { TripFormComponent } from '../trip-form/trip-form.component';
 import { tripCategoryConfig } from '../trip-categories.config';
 import { Trip } from '../trips.model';
 import { TripsService } from '../trips.service';
-import { tripDetailPath } from '../trips.routes.const';
+import { tripDetailPath, tripLivePath } from '../trips.routes.const';
 import { budgetPercent, formatMoney, formatTripDateRange, isTripOngoing } from '../trips.util';
 
 interface TripCardVm {
@@ -81,7 +81,7 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
   readonly cards = computed<TripCardVm[]>(() => this.trips().map(t => this._toCard(t)));
 
   constructor() {
-    addIcons({ add, addOutline, alertCircleOutline, mapOutline, walletOutline });
+    addIcons({ add, addOutline, alertCircleOutline, mapOutline, speedometerOutline, walletOutline });
   }
 
   ngOnInit(): void {
@@ -130,6 +130,11 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
   openEdit(trip: Trip): void {
     this.editingTrip.set(trip);
     this.formOpen.set(true);
+  }
+
+  /** Live screen without a preselected trip (it picks the ongoing one). */
+  openLive(): void {
+    void this._navCtrl.navigateForward(tripLivePath());
   }
 
   openDetail(trip: Trip): void {

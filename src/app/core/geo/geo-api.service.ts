@@ -21,6 +21,12 @@ export class GeoApiService {
     );
   }
 
+  /** Terrain-model (DEM) elevation estimate, metres above sea level; `null` when unknown. No server throttle — callers throttle. */
+  elevation(lat: number, lng: number): Observable<{ elevation_m: number | null; source: 'dem' }> {
+    const params = new HttpParams().set('lat', lat).set('lng', lng);
+    return this._http.get<{ elevation_m: number | null; source: 'dem' }>(`${environment.apiUrl}/geo/elevation`, { params });
+  }
+
   /** `precise` = the exact pin (POI / street level) instead of the city the point is in. */
   reverse(lat: number, lng: number, precise = false): Observable<GeoReverseResponse> {
     let params = new HttpParams().set('lat', lat).set('lng', lng);

@@ -38,6 +38,12 @@ Never use a raw `env(safe-area-inset-bottom)` or `--ion-safe-area-bottom` for bo
 - Shell: `.hau-bottom-tabs`, `.hau-fab`, `.main-outlet` margin now use `--hau-safe-bottom` (replaces the former `body.hau-native` 48px floor blocks).
 - Sheets/footers: reminder-mute sheet, update-mileage sheet, remove-car sheet, car details sheets, photo lightbox, loader, add-maintenance part-sheet footer, notes FAB and editor footer, sale-contract wizard actions, sent-destinations.
 
+### GeolocationService (`core/device/geolocation.service.ts`)
+Wrapper over `@capacitor/geolocation` (native + web), never throws. Permission handling is one private helper (`_ensurePermission`) shared by all reads.
+- `getPosition()` / `getCurrentPosition()`: one-shot, tolerant: `enableHighAccuracy: false`, `maximumAge` 10 min, `timeout` 15 s (a Wi-Fi/cell fix is enough, works indoors). Result may carry `accuracy`.
+- `watchPosition(onFix, onError?, { highAccuracy? }): Promise<() => void>`: continuous `GeoFix` updates (lat, lng, accuracy, altitude, altitudeAccuracy, speed, heading, timestamp; unknown values are `null`). Defaults: high accuracy, `timeout` 30 s, `maximumAge` 0. Permission failure -> `onError(reason)` and a no-op stop; watch errors also go to `onError` without ending the watch. Callbacks run inside `NgZone`. The returned stop is idempotent and safe to call before the watch id is registered. Used by the map picker.
+- `openAppSettings()`: native only.
+
 ### Focused field vs. keyboard (iOS)
 `reveal-focused-field.ts`, wired in `keepFocusedFieldVisible()` (native iOS only). The Keyboard plugin (`resize: native`) shrinks the web view after the keyboard animation, too late for WebKit's own scroll-to-focus, and Ionic's scroll assist only handles `ion-input`/`ion-textarea` (the app uses native inputs). On window `resize` and on `focusin` with the keyboard open, the focused text field is centred in its nearest scroll container if it is not fully visible. Pages need no code of their own.
 

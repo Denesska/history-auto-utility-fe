@@ -14,14 +14,14 @@ import {
 } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { closeOutline, createOutline, locationOutline, star, starOutline } from 'ionicons/icons';
+import { closeOutline, createOutline, locationOutline, speedometerOutline, star, starOutline, triangleOutline } from 'ionicons/icons';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { intlLocale } from '@hau/shared/utils/locale.util';
 import { FullscreenPanelComponent } from '@hau/shared/component/fullscreen-panel/fullscreen-panel.component';
 import { PhotoViewerService } from '@hau/shared/component/photo-lightbox/photo-viewer.service';
 import { tripCategoryConfig } from '../trip-categories.config';
 import { Trip, TripExpense, TripMoment, TripPhoto } from '../trips.model';
-import { formatTripDay, formatTripTime, localDayOf } from '../trips.util';
+import { formatAltitude, formatSpeed, formatTripDay, formatTripTime, localDayOf } from '../trips.util';
 
 interface ViewPhoto {
   url: string;
@@ -75,10 +75,13 @@ export class TripViewPanelComponent implements OnInit, OnChanges, OnDestroy {
   place: string | null = null;
   stars: boolean[] = [];
   text: string | null = null;
+  /** Live snapshot data (null when the memory has none). */
+  altitude: string | null = null;
+  speed: string | null = null;
   linked: ViewExpenseLink | null = null;
 
   constructor() {
-    addIcons({ closeOutline, createOutline, locationOutline, star, starOutline });
+    addIcons({ closeOutline, createOutline, locationOutline, speedometerOutline, star, starOutline, triangleOutline });
   }
 
   ngOnInit(): void {
@@ -114,6 +117,8 @@ export class TripViewPanelComponent implements OnInit, OnChanges, OnDestroy {
     this.text = m.text?.trim() || null;
     this.date = this._when(m.happened_at, m.happened_time_known);
     this.place = m.location_name || null;
+    this.altitude = m.altitude_m != null ? formatAltitude(m.altitude_m) : null;
+    this.speed = m.speed_kmh != null ? formatSpeed(m.speed_kmh) : null;
     this.viewPhotos.set(
       this.photos.filter(p => p.context_type === 'trip_moment' && p.context_id === m.id).map(p => ({ url: p.url, thumb: p.thumb_url ?? p.url })),
     );

@@ -24,8 +24,10 @@ import {
   linkOutline,
   locateOutline,
   locationOutline,
+  speedometerOutline,
   star,
   starOutline,
+  triangleOutline,
 } from 'ionicons/icons';
 import { forkJoin, Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
@@ -49,7 +51,10 @@ import { TripDraftRestore, TripDraftService } from '../trip-draft.service';
 import { TripsService } from '../trips.service';
 import {
   catchUpDay,
+  formatAltitude,
   formatMoney,
+  formatSpeed,
+  hasSnapshotData,
   lastTripLocation,
   lastTripPlace,
   formatTripDay,
@@ -182,7 +187,7 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
   });
 
   constructor() {
-    addIcons({ checkmarkCircleOutline, checkmarkOutline, closeOutline, linkOutline, locateOutline, locationOutline, star, starOutline });
+    addIcons({ checkmarkCircleOutline, checkmarkOutline, closeOutline, linkOutline, locateOutline, locationOutline, speedometerOutline, star, starOutline, triangleOutline });
   }
 
   get isEdit(): boolean {
@@ -262,6 +267,20 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
       });
     }
     return chips;
+  }
+
+  /** A Live snapshot (position + altitude and/or speed): valid without text, rating or photos. */
+  get isSnapshot(): boolean {
+    return !!this.moment && hasSnapshotData(this.moment) && this._latitude !== null && this._longitude !== null;
+  }
+
+  /** Read-only altitude / speed of a Live snapshot (they are not edited here and are left untouched on save). */
+  get altitudeLabel(): string | null {
+    return this.moment?.altitude_m != null ? formatAltitude(this.moment.altitude_m) : null;
+  }
+
+  get speedLabel(): string | null {
+    return this.moment?.speed_kmh != null ? formatSpeed(this.moment.speed_kmh) : null;
   }
 
   private _placeCache: { key: string; value: PlaceValue | null } = { key: '', value: null };
@@ -586,8 +605,8 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
   save(): void {
     if (this.submitting()) return;
     if (!revealInvalidFields(this.form, this._elRef)) return;
-    // A memory needs a photo, a note or a rating.
-    if (!this.form.controls.text.value.trim() && this.rating() === null && this.photoCount === 0) {
+    // A memory needs a photo, a note, a rating or Live snapshot data pinned at a position.
+    if (!this.form.controls.text.value.trim() && this.rating() === null && this.photoCount === 0 && !this.isSnapshot) {
       this.emptyError.set(true);
       return;
     }

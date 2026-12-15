@@ -7,6 +7,13 @@
        Outside the @if below so the ViewChild exists by the time ionViewWillEnter runs. -->
   <ng-template #headerActionsTpl>
     <button
+      type="button"
+      class="hau-header-icon-btn"
+      [attr.aria-label]="'trips.live.button' | transloco"
+      (click)="openLive()">
+      <ion-icon name="speedometer-outline"></ion-icon>
+    </button>
+    <button
       class="hau-header-icon-btn hau-header-icon-btn--primary tl-add-btn"
       [attr.aria-label]="'trips.newTrip' | transloco"
       (click)="openCreate()">
