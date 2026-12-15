@@ -2,7 +2,7 @@
 
 Shared status file for whoever builds and tests the iOS app (the iOS developer and their Claude agent) and for the Claude session that maintains the server and backend. **Read it first. After every test session, update the "Test log" and "Open issues" sections at the end and push them to `develop`.** The other side reads this file to know what works and what doesn't.
 
-Last updated: 2026-12-09, by the server-side Claude session.
+Last updated: 2026-12-15, by the iOS-side Claude session (first Simulator test session).
 
 ---
 
@@ -63,7 +63,7 @@ Mark each item ✅ / ❌ / ⚠️ in the Test log, with a short note.
    - Test warm (app in background) and cold (app killed), and logged out (should log in first, then continue).
    - If HAU does not appear in the share sheet, note the file type MyBMW shares (UTI/extension) in the log.
    - Needs a backend with the `identify` endpoint (dev has it once deployed).
-   - **Manual Xcode step (once):** `SharedFilePlugin.swift` and `MainViewController.swift` (new, in `ios/App/App/`) are not in `project.pbxproj`. In Xcode: right click the `App` group > Add Files to "App"... > select both, tick target "App". Then `SceneDelegate.swift` (already edited) compiles against them. `Info.plist` already has the document types.
+   - **Done 2026-12-15, no longer needed.** Manual Xcode step (once): `SharedFilePlugin.swift` and `MainViewController.swift` (new, in `ios/App/App/`) are not in `project.pbxproj`. In Xcode: right click the `App` group > Add Files to "App"... > select both, tick target "App". Then `SceneDelegate.swift` (already edited) compiles against them. `Info.plist` already has the document types.
 
 ---
 
@@ -101,7 +101,47 @@ Format per session (newest at the top):
 **Requests for the server side (backend/nginx):** (exactly what you need and why, with logs or exact URLs)
 -->
 
-_No test session recorded yet._
+### 2026-12-15 (follow-up) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0 and iPhone XS (camera only), build 8b51a0a + the fixes below, backend test
+
+Fixes for issues 2, 3 and 4 of the session below.
+
+| Issue | Result | Note |
+|---|---|---|
+| 2. Camera permission | ✅ on iPhone XS | `NSCameraUsageDescription` added to `Info.plist`. Camera opens and the photo appears in the Add vehicle form. |
+| 3. Alerts in dark mode | ✅ | `variables.scss` selectors now match Ionic's mode class on `<html>` (`.ios body.dark`, same for `md` and `bmw`). Checked in dark and light on iOS. **This also changes Android and web**, where the same selectors never matched; please check a dialog in dark and BMW themes there. |
+| 4. Keyboard over the field | ✅ | `core/device/reveal-focused-field.ts`, iOS native only. Checked in Add vehicle: Make, Model, Nickname, and moving to License plate with the keyboard open. |
+
+### 2026-12-15 — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0, build bac32d5 (Debug), backend test
+
+Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed at test. Test has the login fix. No real device was used.
+
+| # | Item | Result | Note |
+|---|---|---|---|
+| 1 | Google login (warm) | ✅ | In-app browser closed by itself, landed in the app on the consent screen, then Garage. |
+| 1b | Google login (cold start) | not tested | |
+| 2 | Company login + error | not tested | Needs a company test account. |
+| 3 | Session persists | ✅ | Still logged in after terminating and reopening the app. |
+| 4 | Photos: gallery | ✅ | Photo picked from the library, saved with a new car and shown on the car page. |
+| 4b | Photos: camera | ⚠️ not testable in the Simulator | `Info.plist` has no `NSCameraUsageDescription`; see issue 2 below. |
+| 5 | Documents/PDF | ❌ | Document saved, but the PDF upload failed twice; see issue 1. Viewing a PDF is therefore untested. |
+| 6 | Keyboard | ⚠️ | Focused field stays hidden behind the keyboard until you type; see issue 4. |
+| 6b | Status bar, safe areas | ✅ | On the screens visited. Haptics not testable in the Simulator. |
+| 7 | Push | not tested | |
+| 8 | Navigation, tabs, back swipe, theme | ⚠️ | All work, and auto theme follows iOS. Alerts are unreadable in dark mode; see issue 3. |
+| 9 | Share MyBMW export | not tested | The Xcode step is done (see changes below). |
+
+**Issues found:**
+1. **Document upload fails on iOS.** The app shows "The document was saved, but its file could not be uploaded". The API preflight succeeds; the next cross-origin preflight (the presigned storage `PUT`) gets **403** in the WebKit log. Likely cause: the storage bucket's CORS rules don't allow `capacitor://localhost`. Maintenance attachments use the same `UploadService`, so they are probably affected too. See section 6.
+2. **Camera: `NSCameraUsageDescription` is missing**, while "Take photo" uses `<input capture="environment">`. iOS normally terminates an app that opens the camera without this key. Not reproduced; to confirm on a device after adding the key.
+3. **Alerts unreadable in dark mode** (near-white text on white, e.g. "No mileage entered" when adding a car). Likely cause: `variables.scss` uses `body.dark.ios`, but Ionic puts the `ios` class on `<html>`, so `--ion-color-step-100` is never set and the alert falls back to `#f9f9f9`. `.ios body.dark` should match; `body.dark.md` has the same pattern.
+4. **Keyboard covers the focused field** (Add vehicle: Make, Model, Nickname). On focus the page jumps to the top; it scrolls to the field only on the first keystroke. Cause not investigated.
+5. Minor: document detail has no side margins on a phone; the vehicle shows as "Dacia Logan · null" in Edit Document when the car has no plate; the Journal tab does nothing, with no feedback, when the garage is empty.
+
+**Changes made in the iOS project during testing:** `SharedFilePlugin.swift` and `MainViewController.swift` added to the App target in `project.pbxproj` (the manual Xcode step from item 9 is no longer needed); `Package.resolved` updated to `capacitor-swift-pm` 8.6.2; `CapApp-SPM/Package.swift` regenerated by `cap sync` with the geolocation and native-settings plugins. The latest `develop` (625935f) builds with these changes, but was not itself tested.
+
+**Build note:** `npx ng build` alone fails on a clean checkout because `src/environments/build-info.ts` is generated. Run `npm run generate-firebase-sw && npm run generate-build-info` first.
+
+**Test data left on test:** one car, "TEST iOS" (Dacia Logan), with one Registration Certificate, in the account used for the login.
 
 ### Pending device check: location permission feedback (new plugin `capacitor-native-settings`)
 
@@ -118,4 +158,5 @@ _No test session recorded yet._
 
 Short list of things the iOS side needs from the backend/server. The server-side agent marks them `[x]` once done, with the commit.
 
-- [ ] _(empty)_
+- [ ] **Allow the iOS origin in the storage (R2) bucket CORS rules:** origin `capacitor://localhost`, method `PUT` (plus `GET`/`HEAD` if files are fetched from the app), header `Content-Type`. Seen on test on 2026-12-15 (preflight 403); please check dev and prod too.
+- [ ] **`dev.denhau.ro` returns 502** for the site and for `/api/auth/google` (2026-12-15, from 10:26 CET).

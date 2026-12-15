@@ -37,6 +37,7 @@ import {
   informationCircleOutline,
   mapOutline,
   refreshOutline,
+  shareOutline,
   restaurantOutline,
   sparklesOutline,
   star,
@@ -49,6 +50,8 @@ import {
 } from 'ionicons/icons';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { BLOG_ROUTES } from '@hau/features/blog';
+import { HAU_ROUTES } from '@hau/app.routes.const';
+import { CountryFlagComponent } from '@hau/shared/component/country-flag/country-flag.component';
 import { intlLocale } from '@hau/shared/utils/locale.util';
 import { DeviceContextService } from '@hau/core/device/device-context.service';
 import { ActionListRowComponent, ListRowAction } from '@hau/shared/component/action-list-row/action-list-row.component';
@@ -71,7 +74,7 @@ import { Trip, TripExpense, TripExpenseCategory, TripMoment, TripPhoto } from '.
 import { TripDraftRestore, TripDraftService } from '../trip-draft.service';
 import { TripsService } from '../trips.service';
 import { TripDiarySettingService } from '../trip-diary-setting.service';
-import { tripsListPath } from '../trips.routes.const';
+import { tripSharePath, tripsListPath } from '../trips.routes.const';
 import {
   budgetPercent,
   compareWithinDay,
@@ -108,6 +111,8 @@ interface ExpenseRowVm {
   converted: string | null;
   unconverted: boolean;
   meta: string;
+  /** Vignette linked to a tolls expense: country code + formatted last valid day. */
+  vignette: { country: string; until: string } | null;
   /** Memories linked to this expense (empty when the diary is off). */
   memories: TripMoment[];
   /** Photos of those memories. */
@@ -116,6 +121,8 @@ interface ExpenseRowVm {
   memoryLabel: string;
   /** Swipe / inline action icon: filled heart when a memory exists, outline otherwise. */
   memoryIcon: string;
+  /** Linked to an Istoric record / vignette document and the user has no car access: cannot be edited or deleted. */
+  locked: boolean;
 }
 
 /** One memory card of the Diary tab. */
@@ -204,6 +211,7 @@ function formatAmount(amount: number, currency: string): string {
     IonSkeletonText,
     ReactiveFormsModule,
     ActionListRowComponent,
+    CountryFlagComponent,
     BarChartComponent,
     FormFieldComponent,
     HBarListComponent,
@@ -286,6 +294,13 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
   /** Tab asked for by the URL (`?tab=diary`). */
   private readonly _requestedTab = signal<TripTab>('expenses');
   readonly diaryOn = computed(() => this._diary.enabled());
+  /** False for someone the trip was shared with who cannot open the car: no Istoric, no vignette documents, no trip delete. */
+  readonly carAccess = computed(() => this.trip()?.car_access !== false);
+  /** The share button: the creator / car owner (invite) or a shared user (see the list, leave). */
+  readonly showShare = computed(() => {
+    const t = this.trip();
+    return !!t && (!!t.can_share || t.access === 'shared');
+  });
   /** The diary tab only exists while the diary is switched on. */
   readonly tab = computed<TripTab>(() => (this.diaryOn() ? this._requestedTab() : 'expenses'));
 
@@ -552,6 +567,7 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     });
     addIcons({
       bookOutline,
+      shareOutline,
       add,
       addOutline,
       alertCircleOutline,
@@ -582,7 +598,8 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
   }
 
   ngOnInit(): void {
-    this.carId = Number(this._route.snapshot.paramMap.get('id'));
+    // Missing on the root route `/main/trips/:tripId` (shared trips): taken from the trip once loaded.
+    this.carId = Number(this._route.snapshot.paramMap.get('id')) || 0;
     this.tripId = this._readTripId();
     this._route.queryParamMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(q => {
       this._requestedTab.set(q.get('tab') === 'diary' ? 'diary' : 'expenses');
@@ -624,6 +641,7 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     this._tripsService.getTrip(this.tripId).subscribe({
       next: trip => {
         this.trip.set(trip);
+        if (!this.carId) this.carId = trip.car_id;
         // A filter on a category that no longer exists would show an empty list.
         const f = this.filter();
         if (f && !(trip.expenses ?? []).some(e => e.category === f)) this.filter.set(null);
@@ -678,7 +696,14 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
   }
 
   back(): void {
-    void this._navCtrl.navigateBack(tripsListPath(this.carId));
+    // A shared-only user has no car page to go back to: their garage lists the shared trips.
+    const target = this.carId && this.carAccess() ? tripsListPath(this.carId) : HAU_ROUTES.cars.fullPath;
+    void this._navCtrl.navigateBack(target);
+  }
+
+  openShare(): void {
+    const t = this.trip();
+    if (t) void this._navCtrl.navigateForward(tripSharePath(t.id));
   }
 
   setFilter(category: TripExpenseCategory | null): void {
@@ -718,7 +743,7 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
       end_date: planned && planned <= today ? planned : today,
       end_mileage: t.end_mileage,
     });
-    if (t.end_mileage == null) {
+    if (t.end_mileage == null && this.carAccess()) {
       // Prefill with the car's current mileage (same source as the trip form).
       this._carDetails.currentCar$.pipe(take(1)).subscribe(car => {
         if (car && car.id === this.carId && car.current_mileage != null) {
@@ -913,7 +938,16 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     this.expensePanelOpen.set(true);
   }
 
+  /** A shared-only user cannot touch what lives in the owner's Istoric / Documents. */
+  private _isLocked(expense: TripExpense, trip: Trip | null = this.trip()): boolean {
+    return trip?.car_access === false && (expense.maintenance_record_id != null || expense.document_id != null);
+  }
+
   openEditExpense(expense: TripExpense): void {
+    if (this._isLocked(expense)) {
+      void this._showLockedToast();
+      return;
+    }
     this.editingExpense.set(expense);
     this.expensePanelOpen.set(true);
   }
@@ -936,9 +970,22 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
   }
 
   onExpenseAction(action: ListRowAction, row: ExpenseRowVm): void {
+    if (row.locked && action === 'delete') {
+      void this._showLockedToast();
+      return;
+    }
     if (action === 'view' || action === 'edit') this.openEditExpense(row.expense);
     else if (action === 'delete') void this.confirmDeleteExpense(row.expense);
     else if (action === 'renew') this.openExpenseMemory(row);
+  }
+
+  private async _showLockedToast(): Promise<void> {
+    const toast = await this._toastCtrl.create({
+      message: this._transloco.translate('trips.share.expenseLocked'),
+      duration: 3500,
+      position: 'top',
+    });
+    void toast.present();
   }
 
   async confirmDeleteExpense(expense: TripExpense): Promise<void> {
@@ -1037,7 +1084,7 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
 
   async confirmDeleteTrip(): Promise<void> {
     const trip = this.trip();
-    if (!trip) return;
+    if (!trip || !this.carAccess()) return;
     const alert = await this._alertCtrl.create({
       header: this._transloco.translate('trips.delete.header'),
       message: this._transloco.translate('trips.delete.message', { name: trip.name }),
@@ -1100,6 +1147,7 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
       photoCount: this.diaryOn() ? (this._photoCountByExpense().get(expense.id) ?? 0) : 0,
       memoryLabel: this._transloco.translate(memories.length ? 'trips.detail.memory.open' : 'trips.detail.memory.add'),
       memoryIcon: memories.length ? 'heart' : 'heart-outline',
+      locked: this._isLocked(expense, trip),
       icon: cfg.icon,
       colorVar: cfg.colorVar,
       tintVar: cfg.tintVar,
@@ -1108,6 +1156,9 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
         foreign && expense.amount_trip != null ? `≈ ${formatAmount(expense.amount_trip, trip.currency)}` : null,
       unconverted: foreign && expense.amount_trip == null,
       meta: [expense.location_name, time].filter(Boolean).join(' · '),
+      vignette: expense.vignette
+        ? { country: expense.vignette.country_code, until: formatTripDay(expense.vignette.expiry_date) }
+        : null,
     };
   }
 

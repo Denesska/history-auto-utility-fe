@@ -1,0 +1,32 @@
+@if (trips().length) {
+  <div class="sts-section">
+    <h3 class="sts-title">
+      <ion-icon name="share-outline"></ion-icon>
+      {{ 'trips.share.sectionTitle' | transloco }}
+    </h3>
+    <div class="sts-list">
+      @for (t of trips(); track t.id) {
+        <app-action-list-row icon="map-outline" [showDelete]="false" (action)="open(t)">
+          <span class="sts-name">
+            {{ t.name }}
+            @if (t.pending) {
+              <span class="sts-badge">{{ 'shared.sharePeople.pending' | transloco }}</span>
+            }
+          </span>
+          <span class="sts-meta">{{ subtitle(t) }}</span>
+          <span class="sts-meta">{{ dateRange(t) }}</span>
+          @if (t.pending) {
+            <span rowTrailing class="sts-actions">
+              <button type="button" class="sts-btn sts-btn--ghost" [disabled]="busyId() === t.id" (click)="$event.stopPropagation(); decline(t)">
+                {{ 'sidebar.invites.decline' | transloco }}
+              </button>
+              <button type="button" class="sts-btn" [disabled]="busyId() === t.id" (click)="$event.stopPropagation(); accept(t)">
+                {{ 'sidebar.invites.accept' | transloco }}
+              </button>
+            </span>
+          }
+        </app-action-list-row>
+      }
+    </div>
+  </div>
+}

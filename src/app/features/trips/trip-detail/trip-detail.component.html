@@ -19,13 +19,24 @@
       (click)="openEditTrip()">
       <ion-icon name="create-outline"></ion-icon>
     </button>
-    <button
-      type="button"
-      class="hau-header-icon-btn hau-header-icon-btn--delete td-hdr-btn"
-      [attr.aria-label]="'trips.detail.deleteTrip' | transloco"
-      (click)="confirmDeleteTrip()">
-      <ion-icon name="trash-outline"></ion-icon>
-    </button>
+    @if (showShare()) {
+      <button
+        type="button"
+        class="hau-header-icon-btn td-hdr-btn"
+        [attr.aria-label]="'trips.share.button' | transloco"
+        (click)="openShare()">
+        <ion-icon name="share-outline"></ion-icon>
+      </button>
+    }
+    @if (carAccess()) {
+      <button
+        type="button"
+        class="hau-header-icon-btn hau-header-icon-btn--delete td-hdr-btn"
+        [attr.aria-label]="'trips.detail.deleteTrip' | transloco"
+        (click)="confirmDeleteTrip()">
+        <ion-icon name="trash-outline"></ion-icon>
+      </button>
+    }
   }
 </ng-template>
 
@@ -80,12 +91,19 @@
               </button>
             }
             <!-- Phone only: from 1024px edit / delete live in the shell header (see headerActionsTpl). -->
+            @if (showShare()) {
+              <button type="button" class="td-icon-btn td-head__phone-only" [attr.aria-label]="'trips.share.button' | transloco" (click)="openShare()">
+                <ion-icon name="share-outline"></ion-icon>
+              </button>
+            }
             <button type="button" class="td-icon-btn td-head__phone-only" [attr.aria-label]="'trips.detail.editTrip' | transloco" (click)="openEditTrip()">
               <ion-icon name="create-outline"></ion-icon>
             </button>
-            <button type="button" class="td-icon-btn td-icon-btn--danger td-head__phone-only" [attr.aria-label]="'trips.detail.deleteTrip' | transloco" (click)="confirmDeleteTrip()">
-              <ion-icon name="trash-outline"></ion-icon>
-            </button>
+            @if (carAccess()) {
+              <button type="button" class="td-icon-btn td-icon-btn--danger td-head__phone-only" [attr.aria-label]="'trips.detail.deleteTrip' | transloco" (click)="confirmDeleteTrip()">
+                <ion-icon name="trash-outline"></ion-icon>
+              </button>
+            }
           </div>
         </div>
       </header>
@@ -264,6 +282,7 @@
                           [showRenew]="diaryOn()"
                           [renewLabel]="r.memoryLabel"
                           [renewIcon]="r.memoryIcon"
+                          [showDelete]="!r.locked"
                           (action)="onExpenseAction($event, r)">
                           <span rowThumbnail class="td-ico" [style.background]="r.tintVar" [style.color]="r.colorVar">
                             <ion-icon [name]="r.icon" aria-hidden="true"></ion-icon>
@@ -271,6 +290,12 @@
                           <span class="td-exp__desc">{{ r.expense.description }}</span>
                           @if (r.meta) {
                             <span class="td-exp__meta">{{ r.meta }}</span>
+                          }
+                          @if (r.vignette; as vg) {
+                            <span class="td-exp__meta td-exp__vignette">
+                              <app-country-flag [code]="vg.country"></app-country-flag>
+                              {{ 'trips.detail.vignetteUntil' | transloco: { date: vg.until } }}
+                            </span>
                           }
                           @if (r.memories.length || r.expense.maintenance_record_id != null) {
                             <span class="td-exp__badges">
@@ -415,6 +440,7 @@
   @if (expensePanelOpen() && trip()) {
     <app-trip-expense-panel
       [trip]="trip()!"
+      [carAccess]="carAccess()"
       [expense]="editingExpense()"
       [restore]="expenseRestore()"
       (closed)="onExpensePanelClosed()"

@@ -96,12 +96,12 @@
             }
           </div>
         </app-form-field>
-        @if (isFuel) {
+        @if (isFuel && carAccess) {
           <p class="tep-hint tep-fuellog-info">
             <ion-icon name="link-outline" aria-hidden="true"></ion-icon>{{ 'trips.expense.fuelLog.info' | transloco }}
           </p>
         }
-        @if (isEdit && expense?.maintenance_record_id != null) {
+        @if (isEdit && carAccess && expense?.maintenance_record_id != null) {
           <div class="tep-fuellog-row">
             <span class="tep-fuellog-row__label">
               <ion-icon name="link-outline" aria-hidden="true"></ion-icon>{{ 'trips.expense.fuelLog.inIstoric' | transloco }}
@@ -185,6 +185,65 @@
             }
           </app-form-field>
         }
+
+        @if (isFuel) {
+          <app-form-field
+            [label]="'trips.expense.fields.mileage' | transloco"
+            [inputType]="InputType.Number"
+            inputmode="numeric"
+            step="1"
+            [min]="0"
+            suffix="km"
+            [placeholder]="mileagePlaceholder"
+            [hint]="carAccess ? ('trips.expense.fuelLog.mileageHint' | transloco) : ''"
+            formControlName="mileage">
+          </app-form-field>
+        }
+
+        @if (isTolls && carAccess) {
+          <app-form-field [label]="'trips.expense.vignette.label' | transloco" [control]="form.controls.vignette_on">
+            <app-segmented-control
+              [options]="vignetteOptions"
+              [value]="form.controls.vignette_on.value ? 'on' : 'off'"
+              (valueChange)="setVignetteOn($event === 'on')" />
+          </app-form-field>
+          @if (vignetteOn) {
+            <app-form-field
+              [label]="'documents.vignette.country' | transloco"
+              [control]="form.controls.vignette_country"
+              inputId="tep-vignette-country">
+              <app-dropdown
+                id="tep-vignette-country"
+                [fullWidth]="true"
+                [options]="vignetteCountryOptions"
+                (valueChange)="onVignetteCountryChange($any($event))"
+                formControlName="vignette_country">
+              </app-dropdown>
+            </app-form-field>
+            <app-form-field
+              [label]="'documents.vignette.duration' | transloco"
+              [control]="form.controls.vignette_duration"
+              inputId="tep-vignette-duration">
+              <app-dropdown
+                id="tep-vignette-duration"
+                [fullWidth]="true"
+                [options]="vignetteDurationOptions"
+                formControlName="vignette_duration">
+              </app-dropdown>
+            </app-form-field>
+            <app-form-field
+              [label]="'trips.expense.vignette.start' | transloco"
+              [inputType]="InputType.Date"
+              formControlName="vignette_start">
+            </app-form-field>
+            <p class="tep-hint">
+              {{ 'trips.expense.vignette.hint' | transloco }}
+              @if (vignetteExpiry) {
+                {{ 'trips.expense.vignette.validUntil' | transloco: { date: vignetteExpiry } }}
+              }
+            </p>
+          }
+        }
       </section>
 
       <!-- What was it for? -->
@@ -262,20 +321,6 @@
         }
 
         @if (detailsOpen() || isEdit) {
-          @if (isFuel) {
-            <app-form-field
-              [label]="'trips.expense.fields.mileage' | transloco"
-              [inputType]="InputType.Number"
-              inputmode="numeric"
-              step="1"
-              [min]="0"
-              suffix="km"
-              [placeholder]="mileagePlaceholder"
-              [hint]="'trips.expense.fuelLog.mileageHint' | transloco"
-              formControlName="mileage">
-            </app-form-field>
-          }
-
           <app-form-field [label]="'trips.expense.fields.notes' | transloco" [control]="form.controls.notes">
             <textarea
               formControlName="notes"

@@ -5,6 +5,7 @@
 - On an Android phone with the three-button navigation bar, floating "+" buttons, bottom sheets, action rows and pop-up menus no longer sit underneath the system navigation buttons. They stay fully visible and tappable on every screen, with the same look as before.
 - With gesture navigation nothing is lifted: the bottom bar and buttons sit at the bottom of the screen (only the small real gesture area is respected). No extra gap is reserved while the keyboard is open or on the web version.
 - Screens that show the app's bottom tab bar keep their content above the tab bar; screens that hide it keep their content above the system navigation bar.
+- On iPhone, tapping a text field scrolls it into the free space above the keyboard, so you can see what you type.
 - Temporary messages shown at the bottom (for example "press back again to exit") appear above the tab bar and the system navigation bar.
 
 ## Implementation
@@ -36,6 +37,9 @@ Never use a raw `env(safe-area-inset-bottom)` or `--ion-safe-area-bottom` for bo
 - `<app-fullscreen-panel>` body bottom padding; `<app-dropdown>` / `<app-autocomplete>` CDK overlays via `cdkConnectedOverlayViewportMargin`.
 - Shell: `.hau-bottom-tabs`, `.hau-fab`, `.main-outlet` margin now use `--hau-safe-bottom` (replaces the former `body.hau-native` 48px floor blocks).
 - Sheets/footers: reminder-mute sheet, update-mileage sheet, remove-car sheet, car details sheets, photo lightbox, loader, add-maintenance part-sheet footer, notes FAB and editor footer, sale-contract wizard actions, sent-destinations.
+
+### Focused field vs. keyboard (iOS)
+`reveal-focused-field.ts`, wired in `keepFocusedFieldVisible()` (native iOS only). The Keyboard plugin (`resize: native`) shrinks the web view after the keyboard animation, too late for WebKit's own scroll-to-focus, and Ionic's scroll assist only handles `ion-input`/`ion-textarea` (the app uses native inputs). On window `resize` and on `focusin` with the keyboard open, the focused text field is centred in its nearest scroll container if it is not fully visible. Pages need no code of their own.
 
 ### Native side
 `android/.../MainActivity.java` exposes `window.HauNative.getNavigation()` (a `@JavascriptInterface`, JSON `{mode, navBarBottom}` in CSS px). `mode` comes from `Settings.Secure 'navigation_mode'` (0/1 => buttons, 2 => gesture), falling back to `WindowInsetsCompat` tappableElement/navigationBars bottom insets. Values are cached from a decor-view global-layout listener (no WindowInsets listener, so Capacitor's SystemBars handling is untouched); the service pulls it on every refresh. Requires an APK rebuild + `cap sync`.

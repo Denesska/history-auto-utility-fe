@@ -127,6 +127,36 @@
   flex-shrink: 0;
 }
 
+.np-btn-group {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+// Same pill as .np-accept-btn, outlined.
+.np-decline-btn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--np-text-muted);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: var(--hau-radius-pill);
+  cursor: pointer;
+  transition: color 0.15s ease, opacity 0.15s ease;
+
+  &:hover:not(:disabled) {
+    color: var(--np-text);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
 .np-accept-btn {
   flex-shrink: 0;
   padding: 4px 10px;

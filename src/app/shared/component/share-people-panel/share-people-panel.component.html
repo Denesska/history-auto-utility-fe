@@ -1,0 +1,134 @@
+<ion-content class="svp-page">
+<div class="svp-panel">
+  @if (subtitle) {
+    <p class="svp-subtitle">{{ subtitle }}</p>
+  }
+
+  <!-- Invite -->
+  @if (canManage) {
+    <div class="svp-section">
+      <p class="svp-section-label">{{ 'shared.sharePeople.inviteUser' | transloco }}</p>
+      <div class="svp-invite-row">
+        <app-autocomplete
+          class="svp-input svp-recipient"
+          [remote]="true"
+          [options]="candidateOptions"
+          [value]="inviteEmail || null"
+          [allowCreate]="typedLooksLikeEmail"
+          [createLabel]="'shared.sharePeople.inviteAddress' | transloco"
+          [placeholder]="'shared.sharePeople.searchPlaceholder' | transloco"
+          (searchChange)="onRecipientSearch($event)"
+          (valueChange)="onRecipientPicked($event)"
+          (create)="onRecipientTyped($event)">
+        </app-autocomplete>
+        @if (roles) {
+          <app-dropdown
+            class="svp-select"
+            [options]="roles"
+            [value]="inviteRole"
+            (valueChange)="onInviteRoleChange($event)">
+          </app-dropdown>
+        }
+      </div>
+      <p class="svp-hint">{{ 'shared.sharePeople.searchHint' | transloco }}</p>
+      @if (error) {
+        <p class="svp-error">{{ error }}</p>
+      }
+      <button class="svp-btn-invite" [disabled]="inviting || !inviteEmail.trim()" (click)="sendInvite()">
+        <ion-icon name="person-add-outline"></ion-icon>
+        {{ (inviting ? 'shared.sharePeople.sending' : 'shared.sharePeople.sendInvite') | transloco }}
+      </button>
+    </div>
+  }
+
+  <!-- People with access -->
+  <div class="svp-section">
+    <p class="svp-section-label">{{ 'shared.sharePeople.peopleWithAccess' | transloco }}</p>
+
+    @if (loading) {
+      <div class="svp-loading">{{ 'common.loading' | transloco }}</div>
+    } @else {
+      <ul class="svp-list">
+        @for (entry of acceptedPeople; track entry.id) {
+          <li class="svp-item">
+            <div class="svp-avatar">{{ getInitials(entry) }}</div>
+
+            <div class="svp-user-info">
+              <span class="svp-user-email">{{ displayName(entry.user) }}</span>
+              <span class="svp-user-name">{{ entry.user.email }}</span>
+            </div>
+
+            @if (entry.isOwner) {
+              <span class="svp-badge svp-badge--owner">{{ ownerLabel }}</span>
+            } @else if (roles) {
+              @if (canManage) {
+                <app-dropdown
+                  class="svp-role-select"
+                  [options]="roles"
+                  [value]="entry.role ?? null"
+                  (valueChange)="roleChange.emit({ person: entry, role: '' + $event })">
+                </app-dropdown>
+              }
+            }
+
+            @if (!entry.isOwner && canManage) {
+              <button class="svp-btn-remove" (click)="remove.emit(entry)">
+                <ion-icon name="trash-outline"></ion-icon>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (pendingPeople.length > 0) {
+        <div class="svp-pending-list">
+          @for (entry of pendingPeople; track entry.id) {
+            <div class="svp-pending-card">
+              <div class="svp-avatar">{{ getInitials(entry) }}</div>
+              <div class="svp-user-info">
+                <span class="svp-user-email">{{ displayName(entry.user) }}</span>
+                <span class="svp-user-name">{{ entry.user.email }}</span>
+                <span class="svp-badge svp-badge--pending">{{ 'shared.sharePeople.pending' | transloco }}</span>
+              </div>
+              @if (canManage) {
+                <button class="svp-btn-cancel-invite" (click)="remove.emit(entry)">
+                  {{ 'shared.sharePeople.cancelInvite' | transloco }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  @if (canLeave) {
+    <div class="svp-section">
+      <button class="svp-btn-leave" (click)="leave.emit()">
+        <ion-icon name="exit-outline"></ion-icon>
+        {{ leaveLabel }}
+      </button>
+    </div>
+  }
+
+  <!-- Roles explainer -->
+  @if (roleExplainer; as ex) {
+    <div class="svp-section">
+      <p class="svp-section-label">{{ ex.title }}</p>
+      <table class="svp-roles-table">
+        <tbody>
+          @for (r of ex.items; track r.label) {
+            <tr>
+              <td class="svp-roles-table-role">{{ r.label }}</td>
+              <td class="svp-roles-table-desc">{{ r.description }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (ex.note) {
+        <p class="svp-roles-note">{{ ex.note }}</p>
+      }
+    </div>
+  }
+</div>
+</ion-content>

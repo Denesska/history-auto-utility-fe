@@ -6,6 +6,7 @@ import { Keyboard } from '@capacitor/keyboard';
 import { AuthService } from '../../features/auth/auth.service';
 import { FabActionService } from '../fab-action.service';
 import { SessionContextService } from '../session/session-context.service';
+import { isTextField, revealField } from './reveal-focused-field';
 
 export type DevicePlatform = 'android' | 'ios' | 'web';
 export type NavigationMode = 'gesture' | 'buttons' | 'unknown';
@@ -187,6 +188,29 @@ export class DeviceContextService {
       Keyboard.addListener('keyboardDidHide', () => this.zone.run(() => this._keyboardOpen.set(false))).catch(() => {});
       Keyboard.addListener('keyboardWillHide', () => this.zone.run(() => { this._keyboardOpen.set(false); this.refresh(); })).catch(() => {});
     }
+    if (this.isNative && this.platform === 'ios') this.keepFocusedFieldVisible();
+  }
+
+  /**
+   * iOS: the Keyboard plugin resizes the web view only after the keyboard animation, so WebKit's own
+   * scroll-to-focus runs against the old height and the field ends up behind the keyboard. Ionic's
+   * scroll assist only covers `ion-input`/`ion-textarea`, and this app uses native inputs.
+   */
+  private keepFocusedFieldVisible(): void {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const el = this.doc.activeElement;
+        if (this._keyboardOpen() && isTextField(el)) revealField(el);
+      }, 100);
+    };
+    this.zone.runOutsideAngular(() => {
+      // Keyboard opened or changed height: the web view has just been resized.
+      this.win.addEventListener('resize', schedule);
+      // Focus moved to another field while the keyboard stays open: no resize follows.
+      this.doc.addEventListener('focusin', schedule);
+    });
   }
 
   private refresh(): void {

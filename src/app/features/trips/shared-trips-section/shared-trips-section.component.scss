@@ -1,0 +1,82 @@
+:host { display: block; }
+
+// Same block as the garage's "Shared with me" cars (cars-list.component.scss `.shared-section`).
+.sts-section { margin-top: 12px; }
+
+.sts-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hau-text-muted);
+  margin: 0 0 12px;
+
+  ion-icon { font-size: 1rem; }
+}
+
+.sts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+// Row text — same look as the trips list cards (trips-list.component.scss `.tl-card__*`).
+.sts-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--hau-text);
+  overflow-wrap: anywhere;
+}
+
+.sts-meta {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--hau-text-muted);
+}
+
+.sts-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: var(--hau-radius-pill);
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--hau-warning-soft);
+  color: var(--hau-warning-fg);
+}
+
+.sts-actions {
+  display: flex;
+  gap: 8px;
+  flex-direction: column;
+}
+
+// Same pills as the notifications panel's Accept / Decline.
+.sts-btn {
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--hau-primary);
+  border: 1px solid var(--hau-primary);
+  border-radius: var(--hau-radius-pill);
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+
+  &:hover:not(:disabled) { background: var(--hau-primary-strong); }
+  &:disabled { opacity: 0.55; cursor: default; }
+
+  &--ghost {
+    color: var(--hau-text-muted);
+    background: transparent;
+    border-color: currentColor;
+    &:hover:not(:disabled) { color: var(--hau-text); background: transparent; }
+  }
+}

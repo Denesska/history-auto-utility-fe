@@ -221,9 +221,10 @@
 }
 
 // ── Manual toggle (body.dark) ──────────────────────────────────────────────────
+// Ionic puts the mode class (`ios` / `md`) on <html>, the theme class is on <body>.
 body.dark       { @include ionic-dark-palette; }
-body.dark.ios   { @include ionic-dark-ios; }
-body.dark.md    { @include ionic-dark-md; }
+.ios body.dark  { @include ionic-dark-ios; }
+.md body.dark   { @include ionic-dark-md; }
 
 body.dark ion-modal {
   --ion-background-color: var(--ion-color-step-100);
@@ -357,8 +358,8 @@ body.dark ion-modal {
 }
 
 body.bmw       { @include ionic-bmw-palette; }
-body.bmw.ios   { @include ionic-bmw-ios; }
-body.bmw.md    { @include ionic-bmw-md; }
+.ios body.bmw  { @include ionic-bmw-ios; }
+.md body.bmw   { @include ionic-bmw-md; }
 
 body.bmw ion-modal {
   --ion-background-color: var(--ion-color-step-100);

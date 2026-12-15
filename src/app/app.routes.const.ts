@@ -55,6 +55,10 @@ export const HAU_ROUTES = {
         path: 'organization',
         fullPath: '/main/organization'
     },
+    trips: {
+        path: 'trips',
+        fullPath: '/main/trips'
+    },
     supplier: {
         path: 'supplier',
         fullPath: '/main/supplier'

@@ -24,13 +24,14 @@ function cfg(
   return { value, labelKey: `trips.category.${value}`, icon, colorVar, tintVar: tint(colorVar) };
 }
 
-/** Single source of truth for the 8 trip expense categories, in display order. */
+/** Single source of truth for the 9 trip expense categories, in display order. */
 export const TRIP_CATEGORY_CONFIG: TripCategoryConfig[] = [
   cfg('FUEL', FUEL_PUMP_ICON_NAME, 'fuel'),
   cfg('ACCOMMODATION', 'bed-outline', 'accommodation'),
   cfg('FOOD', 'restaurant-outline', 'food'),
   cfg('TOLLS', 'trail-sign-outline', 'tolls'),
   cfg('PARKING', 'car-outline', 'parking'),
+  cfg('FINES', 'warning-outline', 'fines'),
   cfg('ACTIVITIES', 'ticket-outline', 'activities'),
   cfg('SHOPPING', 'bag-handle-outline', 'shopping'),
   cfg('OTHER', 'ellipsis-horizontal-circle-outline', 'other'),
