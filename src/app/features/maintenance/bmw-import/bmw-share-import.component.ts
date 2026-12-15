@@ -1,18 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { HeaderActionsService } from '@hau/core/header-actions.service';
 import { SharedFileService } from '@hau/core/share/shared-file.service';
 import { CARS_ROUTES } from '@hau/features/cars';
 import { DropdownComponent, DropdownOption } from '@hau/shared/component/dropdown/dropdown.component';
 import { FormFieldComponent } from '@hau/shared/component/form-field/form-field.component';
-import { FullscreenPanelComponent } from '@hau/shared/component/fullscreen-panel/fullscreen-panel.component';
 import { revealInvalidFields } from '@hau/shared/utils/form-validation';
-import { IonIcon, IonSpinner } from '@ionic/angular';
+import { IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { addIcons } from 'ionicons';
 import { carOutline, closeOutline } from 'ionicons/icons';
+import { finalize, Subscription, take } from 'rxjs';
 import { MAINTENANCE_ROUTES } from '../maintenance.routes.const';
+import { MaintenanceFacade } from '../state/maintenance.facade';
 import { BmwChargingIdentify, BmwChargingImportService } from './bmw-charging-import.service';
 import { BmwChargingImportPanelComponent } from './bmw-charging-import-panel.component';
 
@@ -33,7 +35,7 @@ type View = 'loading' | 'choose' | 'empty' | 'error';
     TranslocoPipe,
     IonIcon,
     IonSpinner,
-    FullscreenPanelComponent,
+    IonContent,
     FormFieldComponent,
     DropdownComponent,
     BmwChargingImportPanelComponent,
@@ -43,8 +45,13 @@ export class BmwShareImportComponent {
   private readonly _shared = inject(SharedFileService);
   private readonly _api = inject(BmwChargingImportService);
   private readonly _router = inject(Router);
+  private readonly _facade = inject(MaintenanceFacade);
   private readonly _el = inject(ElementRef<HTMLElement>);
   private readonly _transloco = inject(TranslocoService);
+  private readonly _headerActions = inject(HeaderActionsService);
+
+  private readonly _headerStartActionsTpl = viewChild.required<TemplateRef<unknown>>('headerStartActionsTpl');
+  private _titleSub?: Subscription;
 
   readonly view = signal<View>('loading');
   readonly error = signal<string | null>(null);
@@ -81,6 +88,21 @@ export class BmwShareImportComponent {
       this.error.set(this._transloco.translate(key));
       this.view.set('error');
     });
+  }
+
+  ionViewWillEnter(): void {
+    this._headerActions.setStart(this._headerStartActionsTpl());
+    // A shared file can cold-start the app here, before the translations have loaded.
+    this._titleSub?.unsubscribe();
+    this._titleSub = this._transloco
+      .selectTranslate<string>('maintenance.bmwImport.title')
+      .subscribe(title => this._headerActions.setTitle(title));
+  }
+
+  ionViewWillLeave(): void {
+    this._titleSub?.unsubscribe();
+    this._headerActions.clear();
+    this._headerActions.clearTitle();
   }
 
   private _start(f: File): void {
@@ -138,6 +160,21 @@ export class BmwShareImportComponent {
 
   onImported(): void {
     const id = this.importCar()?.id;
+    if (id == null) {
+      this._leaveAfterImport();
+      return;
+    }
+    // History reads the records already loaded in the app, so fetch the new ones before opening it.
+    this._facade
+      .refreshCarRecords(id)
+      .pipe(
+        take(1),
+        finalize(() => this._leaveAfterImport(id)),
+      )
+      .subscribe({ error: () => undefined });
+  }
+
+  private _leaveAfterImport(id?: number): void {
     this.importCar.set(null);
     void this._router.navigateByUrl(
       id != null ? `${CARS_ROUTES.details.fullPath}/${id}/istoric` : MAINTENANCE_ROUTES.root.fullPath,
