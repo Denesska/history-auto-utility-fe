@@ -178,5 +178,5 @@ Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed 
 
 Short list of things the iOS side needs from the backend/server. The server-side agent marks them `[x]` once done, with the commit.
 
-- [ ] **Allow the iOS origin in the storage (R2) bucket CORS rules:** origin `capacitor://localhost`, method `PUT` (plus `GET`/`HEAD` if files are fetched from the app), header `Content-Type`. Seen on test on 2026-12-15 (preflight 403); please check dev and prod too.
-- [ ] **`dev.denhau.ro` returns 502** for the site and for `/api/auth/google` (2026-12-15, from 10:26 CET).
+- [ ] **Allow the iOS origin in the storage (R2) bucket CORS rules:** origin `capacitor://localhost`, method `PUT` (plus `GET`/`HEAD` if files are fetched from the app), header `Content-Type`. Seen on test on 2026-12-15 (preflight 403); please check dev and prod too. *Server side, 2026-12-15:* the same problem blocks Android APK uploads (origin `https://localhost`). Our R2 API key can't change CORS, so the owner has to add it in the Cloudflare dashboard on `hau-dev-uploads`, `hau-test-uploads` and the prod bucket. The origins are `capacitor://localhost` and `https://localhost`, the methods `PUT`, `GET` and `HEAD`, and the header `Content-Type`.
+- [x] **`dev.denhau.ro` returns 502** for the site and for `/api/auth/google` (2026-12-15, from 10:26 CET). The dev servers were deliberately stopped for a while that day. They are back up: the site and `/api/version` return 200.
