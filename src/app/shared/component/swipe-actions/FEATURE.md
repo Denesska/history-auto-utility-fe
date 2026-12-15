@@ -54,7 +54,8 @@ icon-only rule above.
   `<ng-content>`. It is the single implementation of the swipe gesture in
   the app — nothing else in the codebase defines its own
   `ion-item-sliding`.
-- **Inputs**: `showView`, `showDelete`, `showRenew` (+ `renewLabel`),
+- **Inputs**: `showView`, `showDelete`, `showRenew` (+ `renewLabel`, optional `renewIcon`, default
+  `refresh-outline`; the consumer registers any other icon via `addIcons`),
   `showDownload` (+ `downloadLabel`). The "edit" option has no toggle and
   always renders (known gap — a consumer that doesn't want it can't hide
   it today). **Output**: `action` (`SwipeAction` =

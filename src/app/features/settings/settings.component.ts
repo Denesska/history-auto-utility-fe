@@ -44,6 +44,7 @@ import {
   downloadOutline,
   trashOutline,
   navigateOutline,
+  bookOutline,
 } from 'ionicons/icons';
 import { ThemeMode, ThemeService } from '@hau/core/theme.service';
 import { ViewMode, ViewModeService } from '@hau/core/view-mode.service';
@@ -67,6 +68,7 @@ import { BottomBarEditorPanelComponent } from './bottom-bar-editor-panel/bottom-
 import { DefaultCurrencyService } from '@hau/core/currency/default-currency.service';
 import { COMMON_CURRENCIES } from '@hau/shared/config/currency.config';
 import { SettingsService, UpdateUserSettings } from './settings.service';
+import { TripDiarySettingService } from '../trips/trip-diary-setting.service';
 import { AccountApiService } from './account-api.service';
 
 @Component({
@@ -93,6 +95,7 @@ export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
   private readonly themeService = inject(ThemeService);
   private readonly viewModeService = inject(ViewModeService);
   private readonly settingsService = inject(SettingsService);
+  readonly tripDiary = inject(TripDiarySettingService);
   private readonly _headerActions = inject(HeaderActionsService);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
@@ -191,6 +194,7 @@ export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
       contrastOutline,
       speedometerOutline,
       notificationsOutline,
+      bookOutline,
       documentTextOutline,
       receiptOutline,
       logOutOutline,
@@ -505,6 +509,10 @@ export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
   toggleReminders(): void {
     this.remindersEnabled = !this.remindersEnabled;
     this.persist({ expiry_reminders_enabled: this.remindersEnabled });
+  }
+
+  toggleTripDiary(): void {
+    void this.tripDiary.setEnabled(!this.tripDiary.enabled());
   }
 
   toggleMaintenanceReminders(): void {

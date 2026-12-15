@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  signal,
   inject,
   ElementRef,
   EventEmitter,
@@ -15,7 +16,7 @@ import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angul
 import { DeviceContextService } from '@hau/core/device/device-context.service';
 import { OverlayBackDirective } from '@hau/core/navigation/overlay-back.directive';
 import { FormsModule } from '@angular/forms';
-import { IonIcon } from '@ionic/angular';
+import { IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { addOutline, closeCircleOutline } from 'ionicons/icons';
 import { DropdownOption } from '@hau/shared/component/dropdown/dropdown.component';
@@ -32,7 +33,7 @@ const fold = (s: string): string =>
   selector: 'app-autocomplete',
   templateUrl: './autocomplete.component.html',
   styleUrls: ['./autocomplete.component.scss'],
-  imports: [FormsModule, IonIcon, CdkConnectedOverlay, CdkOverlayOrigin, OverlayBackDirective],
+  imports: [FormsModule, IonIcon, IonSpinner, CdkConnectedOverlay, CdkOverlayOrigin, OverlayBackDirective],
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AutocompleteComponent implements OnChanges, OnDestroy {
@@ -46,6 +47,14 @@ export class AutocompleteComponent implements OnChanges, OnDestroy {
   @Input() ariaLabel = '';
   /** Options come from a server search: don't filter them locally, listen to `searchChange` instead. */
   @Input() remote = false;
+  /** Shows a small spinner while a remote search is running. */
+  @Input() loading = false;
+  /**
+   * The typed text is the value (a place name that isn't in the list is fine): `text` then drives the input
+   * instead of the selected option's label, and blurring keeps what was typed.
+   */
+  @Input() freeText = false;
+  @Input() text = '';
   @Output() searchChange = new EventEmitter<string>();
   @Output() valueChange = new EventEmitter<string | number | null>();
   @Output() create = new EventEmitter<string>();
@@ -54,7 +63,6 @@ export class AutocompleteComponent implements OnChanges, OnDestroy {
   @ViewChild('field', { read: ElementRef }) private readonly _field?: ElementRef<HTMLElement>;
 
   open = false;
-  text = '';
 
   /**
    * The panel renders through the CDK overlay (a `position: fixed` pane in `<body>`) so a
@@ -66,9 +74,11 @@ export class AutocompleteComponent implements OnChanges, OnDestroy {
     { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetX: -12, offsetY: -10 },
   ];
 
-  get panelWidth(): number {
-    return (this._field?.nativeElement.offsetWidth ?? 0) + 24;
-  }
+  /**
+   * Measured once in the open handler (not in a template getter: reading `offsetWidth` during change detection
+   * flips between renders, NG0100, and returned 0 before the first layout).
+   */
+  readonly panelWidth = signal(0);
 
   // Keep the fixed panel glued to the field while any ancestor scrolls (the keyboard opening
   // on mobile scrolls too, so this repositions rather than closing).
@@ -87,6 +97,7 @@ export class AutocompleteComponent implements OnChanges, OnDestroy {
   }
 
   ngOnChanges(): void {
+    if (this.freeText) return;
     if (!this.open) this.text = this._labelOf(this.value);
   }
 
@@ -114,12 +125,13 @@ export class AutocompleteComponent implements OnChanges, OnDestroy {
 
   onInput(): void {
     this._setOpen(true);
-    this.searchChange.emit(this.text.trim());
+    // Free text keeps the raw string: trimming it here would eat the space the user just typed.
+    this.searchChange.emit(this.freeText ? this.text : this.text.trim());
   }
 
   onBlur(): void {
     this._setOpen(false);
-    this.text = this._labelOf(this.value);
+    if (!this.freeText) this.text = this._labelOf(this.value);
   }
 
   pick(opt: DropdownOption): void {
@@ -144,6 +156,7 @@ export class AutocompleteComponent implements OnChanges, OnDestroy {
   _setOpen(open: boolean): void {
     if (open === this.open) return;
     this.open = open;
+    if (open) this.panelWidth.set((this._field?.nativeElement.offsetWidth ?? 0) + 24);
     if (open) document.addEventListener('scroll', this._onAnyScroll, true);
     else document.removeEventListener('scroll', this._onAnyScroll, true);
   }

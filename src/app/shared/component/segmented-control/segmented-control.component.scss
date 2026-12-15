@@ -1,0 +1,64 @@
+:host {
+  display: block;
+}
+
+.sc {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--hau-bg);
+  border-radius: var(--hau-radius-md);
+}
+
+.sc-segment {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 8px;
+  border: none;
+  border-radius: calc(var(--hau-radius-md) - 4px);
+  background: transparent;
+  color: var(--hau-text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--hau-transition-fast), color var(--hau-transition-fast), box-shadow var(--hau-transition-fast);
+
+  &.active {
+    background: var(--hau-surface);
+    color: var(--hau-text);
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hau-primary);
+    outline-offset: 1px;
+  }
+}
+
+.sc--sm .sc-segment {
+  padding: 6px 8px;
+  font-size: 0.78rem;
+}
+
+// tone="accent": readable on any surface (page header tabs) - bordered track, unselected in normal text colour.
+.sc--accent {
+  background: var(--hau-surface);
+  border: 1px solid var(--hau-border);
+  .sc-segment {
+    min-height: 44px;
+    color: var(--hau-text);
+    font-size: 0.95rem;
+    font-weight: 700;
+    ion-icon { font-size: 1.2rem; }
+    &.active {
+      background: var(--hau-primary);
+      color: var(--ion-color-primary-contrast, #fff);
+      box-shadow: none;
+    }
+  }
+}

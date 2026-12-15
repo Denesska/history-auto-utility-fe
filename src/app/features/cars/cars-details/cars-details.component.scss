@@ -1012,6 +1012,10 @@
   font-size: 0.8rem;
   font-weight: 500;
   color: var(--vd-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
   &--danger { color: var(--ion-color-danger); font-weight: 700; }
 }

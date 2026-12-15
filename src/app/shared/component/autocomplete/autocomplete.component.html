@@ -11,7 +11,9 @@
     (input)="onInput()"
     (blur)="onBlur()"
   />
-  @if (value != null && value !== '' && !disabled) {
+  @if (loading) {
+    <ion-spinner class="ac-spinner" name="crescent"></ion-spinner>
+  } @else if (value != null && value !== '' && !disabled) {
     <button
       type="button"
       class="ac-clear"
@@ -27,7 +29,7 @@
     [cdkConnectedOverlayOrigin]="origin"
     [cdkConnectedOverlayOpen]="open && !disabled && (filtered.length > 0 || canCreate)"
     [cdkConnectedOverlayPositions]="positions"
-    [cdkConnectedOverlayWidth]="panelWidth"
+    [cdkConnectedOverlayWidth]="panelWidth()"
     [cdkConnectedOverlayViewportMargin]="viewportMargin()"
     [cdkConnectedOverlayPush]="true">
     <ul class="ac-panel" role="listbox" appOverlayBack (overlayBackClose)="_setOpen(false)">
@@ -39,7 +41,17 @@
           (mousedown)="$event.preventDefault()"
           (click)="pick(opt)"
         >
-          {{ opt.label }}
+          @if (opt.icon) {
+            <ion-icon class="ac-option__icon" [name]="opt.icon"></ion-icon>
+          }
+          @if (opt.sub) {
+            <span class="ac-option__text">
+              <span class="ac-option__label">{{ opt.label }}</span>
+              <span class="ac-option__sub">{{ opt.sub }}</span>
+            </span>
+          } @else {
+            {{ opt.label }}
+          }
         </li>
       }
       @if (canCreate) {

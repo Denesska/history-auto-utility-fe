@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   inject,
+  signal,
   ElementRef,
   EventEmitter,
   forwardRef,
@@ -27,6 +28,10 @@ export interface DropdownOption {
   label: string;
   /** ISO country code: shows that country's flag before the label (emoji in the native mobile picker). */
   flag?: string;
+  /** Secondary line under the label (`<app-autocomplete>` only). */
+  sub?: string;
+  /** Ionicon shown before the label (`<app-autocomplete>` only). */
+  icon?: string;
 }
 
 @Component({
@@ -78,9 +83,12 @@ export class DropdownComponent implements ControlValueAccessor, OnDestroy {
     ];
   }
 
-  get triggerWidth(): number {
-    return this._trigger?.nativeElement.offsetWidth ?? 0;
-  }
+  /**
+   * Trigger width for the panel's min-width. Measured when the panel opens (an event, not
+   * change detection): reading `offsetWidth` in a template getter returned 0 on the first
+   * pass and the real width on the dev-mode re-check (NG0100).
+   */
+  readonly triggerWidth = signal(0);
 
   // Scrolling anything but the panel itself would leave the fixed panel floating away from
   // its trigger, so close on it (capture phase: scroll events don't bubble).
@@ -156,6 +164,7 @@ export class DropdownComponent implements ControlValueAccessor, OnDestroy {
    */
   private _setOpen(open: boolean): void {
     if (open === this.open) return;
+    if (open) this.triggerWidth.set(this._trigger?.nativeElement.offsetWidth ?? 0);
     this.open = open;
     if (open) {
       document.addEventListener('scroll', this._onAnyScroll, true);

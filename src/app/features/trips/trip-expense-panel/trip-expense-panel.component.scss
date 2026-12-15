@@ -1,0 +1,325 @@
+// Full-screen panel chrome lives in <app-fullscreen-panel>; only the body is styled here.
+:host { display: block; }
+
+.tep-form {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tep-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+  transition: opacity 0.2s;
+
+  // Shimmer over the fields while the receipt is being read.
+  &--scanning {
+    pointer-events: none;
+    opacity: 0.55;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--hau-radius-lg);
+      background: linear-gradient(
+        100deg,
+        transparent 20%,
+        color-mix(in srgb, var(--hau-primary) 14%, transparent) 50%,
+        transparent 80%
+      );
+      background-size: 200% 100%;
+      animation: tep-shimmer 1.2s linear infinite;
+    }
+  }
+}
+
+@keyframes tep-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.tep-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: var(--hau-surface);
+  border: 1px solid var(--hau-border);
+  border-radius: var(--hau-radius-lg);
+}
+
+.tep-card-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--hau-text-muted);
+  ion-icon { font-size: 1rem; }
+}
+
+.tep-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--hau-text-muted);
+}
+
+.tep-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+  > * { min-width: 0; }
+}
+
+// ── Scan card ──
+.tep-scan-head { display: flex; align-items: center; gap: 12px; }
+.tep-scan-icon { font-size: 1.6rem; color: var(--hau-primary); flex-shrink: 0; }
+.tep-scan-title { font-size: 0.95rem; font-weight: 700; color: var(--hau-text); }
+
+.tep-scan-busy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--hau-text);
+  ion-spinner { width: 22px; height: 22px; color: var(--hau-primary); }
+}
+
+.tep-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  ion-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+  &--ok { color: var(--hau-success-fg); }
+  &--warn { color: var(--hau-warning-fg); }
+  &--error { color: var(--hau-danger-fg); }
+}
+
+.tep-auto-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px 1px 6px;
+  border-radius: var(--hau-radius-pill);
+  background: var(--hau-success-soft);
+  color: var(--hau-success-fg);
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  ion-icon { font-size: 0.8rem; }
+}
+
+// ── Category tiles ──
+.tep-cats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: 100%;
+  padding: 4px 0 2px;
+}
+
+.tep-cat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 2px;
+  min-width: 0;
+  border: 1.5px solid transparent;
+  border-radius: var(--hau-radius-md);
+  background: transparent;
+  color: var(--hau-text-muted);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+
+  &-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--cat-tint);
+    color: var(--cat-color);
+    ion-icon { font-size: 1.4rem; }
+  }
+
+  &-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  &--on {
+    border-color: var(--cat-color);
+    background: var(--cat-tint);
+    color: var(--hau-text);
+    .tep-cat-icon { background: var(--cat-color); color: #fff; }
+    .tep-cat-label { font-weight: 800; }
+  }
+}
+
+// ── Amount ──
+.tep-amount {
+  ::ng-deep input[type='number'] {
+    font-size: 1.6rem;
+    font-weight: 800;
+  }
+}
+
+// ── Location ──
+// ── Photos ──
+.tep-attachments { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.tep-attachment-tile {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: var(--hau-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--hau-bg);
+  border: 1px solid var(--hau-border);
+  overflow: hidden;
+  ion-icon { font-size: 1.4rem; color: var(--hau-text-muted); }
+}
+
+.tep-attachment-preview { width: 100%; height: 100%; object-fit: cover; }
+
+.tep-attachment-name {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 2px 4px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.6rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tep-attachment-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.tep-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--hau-radius-md);
+  background: var(--hau-danger-soft);
+  color: var(--hau-danger-fg);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+// Save/close live in the panel's navbar (fspStart/fspEnd); only the in-flight spinner is styled here.
+.header-btn-spinner {
+  width: 16px;
+  height: 16px;
+  --color: var(--hau-primary);
+}
+
+// ── Details disclosure ──
+.tep-card--compact { padding: 10px 14px; gap: 8px; }
+.tep-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.tep-summary-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tep-summary-line {
+  font-size: 0.85rem;
+  color: var(--hau-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tep-summary-edit { color: var(--hau-primary); font-weight: 700; }
+.tep-chev { font-size: 1.2rem; color: var(--hau-text-muted); flex-shrink: 0; transition: transform 0.2s; &--open { transform: rotate(180deg); } }
+
+// ── Fuel log (Istoric) link ──
+.tep-fuellog-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  ion-icon { font-size: 0.95rem; flex-shrink: 0; }
+}
+
+.tep-fuellog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--hau-bg);
+  border-radius: var(--hau-radius-md);
+}
+
+.tep-fuellog-row__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--hau-text);
+  ion-icon { font-size: 1rem; color: var(--hau-text-muted); }
+}
+
+.tep-fuellog-row__open {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--hau-primary, var(--hau-text));
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+// "Draft restored" notice: the shared in-panel toast, but informational instead of the red error look.
+.tep-draft-toast {
+  background: var(--hau-primary, var(--ion-color-primary));
+}

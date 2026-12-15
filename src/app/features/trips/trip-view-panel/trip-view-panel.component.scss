@@ -1,0 +1,64 @@
+// Full-screen panel chrome lives in <app-fullscreen-panel>; only the body is styled here.
+// Section/card look mirrors the Istoric record detail (.mrd-*).
+:host { display: block; }
+
+.tvp {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px 20px calc(16px + var(--hau-safe-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tvp-card {
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--hau-surface);
+  border: 1px solid var(--hau-border);
+  border-radius: var(--hau-radius-xl);
+  padding: 20px;
+}
+
+.tvp-section-title { margin: 0 0 2px; font-size: 0.9rem; font-weight: 700; color: var(--hau-text); }
+
+.tvp-summary-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tvp-summary-date { font-size: 0.9rem; font-weight: 700; color: var(--hau-text); }
+.tvp-summary-sub {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 0.82rem; color: var(--hau-text-muted); overflow-wrap: anywhere;
+  ion-icon { font-size: 1rem; flex-shrink: 0; }
+}
+
+.tvp-text { margin: 0; font-size: 0.95rem; line-height: 1.45; color: var(--hau-text); overflow-wrap: anywhere; white-space: pre-line; }
+
+.tvp-stars {
+  display: inline-flex; gap: 2px;
+  ion-icon { font-size: 1rem; color: var(--hau-primary); }
+  &--big ion-icon { font-size: 1.4rem; }
+}
+
+// Same thumbnail look as the diary cards (td-mem__photos).
+.tvp-photos {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; width: 100%;
+  &[style*='--n: 1'] { grid-template-columns: 1fr; }
+  &[style*='--n: 1'] .tvp-photo img { aspect-ratio: 16 / 10; max-height: 340px; }
+}
+.tvp-photo {
+  padding: 0; border: 0; background: none; cursor: pointer; display: block; min-width: 0;
+  img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--hau-radius-md); border: 1px solid var(--hau-border); }
+  &:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: 2px; border-radius: var(--hau-radius-md); }
+}
+
+// Same chip look as the linked-expense chip of a diary card (td-mem__chip).
+.tvp-chip {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--hau-border); border-radius: var(--hau-radius-pill);
+  background: var(--hau-bg-soft); font: inherit; cursor: pointer; min-width: 0;
+  &:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: 2px; }
+}
+.tvp-chip-ico {
+  display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+  ion-icon { font-size: 1rem; }
+}
+.tvp-chip-desc { min-width: 0; flex: 1; text-align: left; font-size: 0.82rem; font-weight: 700; color: var(--hau-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tvp-chip-amount { display: inline-flex; align-items: center; gap: 3px; font-size: 0.82rem; font-weight: 800; color: var(--hau-text); white-space: nowrap; }

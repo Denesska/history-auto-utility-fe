@@ -1,0 +1,57 @@
+<app-fullscreen-panel [title]="'shared.mapPicker.title' | transloco" (closeRequested)="closed.emit()">
+  <button
+    fspStart
+    type="button"
+    class="hau-header-icon-btn"
+    [attr.aria-label]="'common.cancel' | transloco"
+    (click)="closed.emit()">
+    <ion-icon name="close-outline"></ion-icon>
+  </button>
+  <button
+    fspEnd
+    type="button"
+    class="hau-header-icon-btn hau-header-icon-btn--primary"
+    [disabled]="!canConfirm"
+    [attr.aria-label]="'common.save' | transloco"
+    (click)="confirm()">
+    <ion-icon name="checkmark-outline"></ion-icon>
+  </button>
+
+  <div class="mp">
+    <div class="mp-map" #mapEl></div>
+
+    <div class="mp-search">
+      <app-autocomplete
+        [remote]="true"
+        [freeText]="true"
+        [text]="searchText()"
+        [value]="searchText() || null"
+        [options]="search.options()"
+        [loading]="search.loading()"
+        [placeholder]="'shared.mapPicker.searchPlaceholder' | transloco"
+        [ariaLabel]="'shared.mapPicker.searchPlaceholder' | transloco"
+        (searchChange)="onSearchText($event)"
+        (valueChange)="onSearchPick($event)">
+      </app-autocomplete>
+    </div>
+
+    <div class="mp-pin" aria-hidden="true"><ion-icon name="location-sharp"></ion-icon></div>
+
+    <div class="mp-card" role="status">
+      @if (resolving()) {
+        <ion-spinner name="crescent"></ion-spinner>
+        <span class="mp-card__muted">{{ 'shared.mapPicker.resolving' | transloco }}</span>
+      } @else if (resolved(); as r) {
+        <ion-icon name="location-sharp" class="mp-card__icon"></ion-icon>
+        <span class="mp-card__text">
+          <span class="mp-card__name">{{ r.name }}</span>
+          @if (r.label && r.label !== r.name) {
+            <span class="mp-card__sub">{{ r.label }}</span>
+          }
+        </span>
+      } @else {
+        <span class="mp-card__muted">{{ 'shared.mapPicker.hint' | transloco }}</span>
+      }
+    </div>
+  </div>
+</app-fullscreen-panel>

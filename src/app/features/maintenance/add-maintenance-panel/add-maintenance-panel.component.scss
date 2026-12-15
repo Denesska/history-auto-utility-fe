@@ -94,36 +94,6 @@
   color: var(--hau-text-muted);
 }
 
-// ─── Service / DIY segmented control ──────────────────────────────────────
-.amp-segmented {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  background: var(--hau-bg);
-  border-radius: var(--hau-radius-md);
-}
-
-.amp-segment {
-  flex: 1;
-  padding: 9px 8px;
-  border: none;
-  border-radius: calc(var(--hau-radius-md) - 4px);
-  background: transparent;
-  color: var(--hau-text-muted);
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background var(--hau-transition-fast), color var(--hau-transition-fast), box-shadow var(--hau-transition-fast);
-
-  &.active {
-    background: var(--hau-surface);
-    color: var(--hau-text);
-    font-weight: 700;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-  }
-}
-
 .amp-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

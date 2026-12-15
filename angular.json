@@ -203,7 +203,9 @@
               "buildTarget": "app:build:production"
             },
             "development": {
-              "buildTarget": "app:build:development"
+              "buildTarget": "app:build:development",
+              "liveReload": false,
+              "hmr": false
             },
             "local": {
               "buildTarget": "app:build:local"

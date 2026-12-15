@@ -1,0 +1,314 @@
+<app-fullscreen-panel
+  [title]="'trips.story.title' | transloco"
+  (closeRequested)="close()">
+  <button
+    fspStart
+    type="button"
+    class="hau-header-icon-btn"
+    [attr.aria-label]="'common.cancel' | transloco"
+    (click)="close()">
+    <ion-icon name="close-outline"></ion-icon>
+  </button>
+
+  <div class="tsp-body">
+    @if (error(); as err) {
+      <p class="tsp-error" role="alert">{{ err }}</p>
+    }
+
+    @if (step() === 'points' || step() === 'setup') {
+      <div class="tsp-stepper" aria-live="polite">
+        <span class="tsp-stepper__dots" aria-hidden="true">
+          <span class="tsp-stepper__dot" [class.tsp-stepper__dot--on]="step() === 'points'"></span>
+          <span class="tsp-stepper__dot" [class.tsp-stepper__dot--on]="step() === 'setup'"></span>
+        </span>
+        <span>{{ 'trips.story.step' | transloco: { current: step() === 'points' ? 1 : 2, total: 2 } }}</span>
+      </div>
+    }
+
+    <!-- A1. Key points -->
+    @if (step() === 'points') {
+      <section class="tsp-card">
+        <h3 class="tsp-card-title">{{ 'trips.story.points.title' | transloco }}</h3>
+        <p class="tsp-hint">{{ 'trips.story.points.hint' | transloco }}</p>
+        @if (highlightsLoading()) {
+          <div class="tsp-center"><ion-spinner name="crescent"></ion-spinner></div>
+        } @else if (highlights().length) {
+          <div class="tsp-chips">
+            @for (h of highlights(); track h.id) {
+              <button
+                type="button"
+                class="tsp-chip"
+                [class.tsp-chip--on]="isHighlightOn(h.id)"
+                [class.tsp-chip--locked]="!isHighlightOn(h.id) && pointCount() >= maxKeyPoints"
+                [attr.aria-pressed]="isHighlightOn(h.id)"
+                (click)="toggleHighlight(h.id)">
+                @if (isHighlightOn(h.id)) {
+                  <ion-icon name="checkmark-circle"></ion-icon>
+                }
+                <span>{{ h.text }}</span>
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="tsp-card">
+        <div class="tsp-photos-head">
+          <h3 class="tsp-card-title">{{ 'trips.story.points.own' | transloco }}</h3>
+          <span class="tsp-counter">{{ 'trips.story.photos.counter' | transloco: { count: pointCount(), max: maxKeyPoints } }}</span>
+        </div>
+        <div class="tsp-add">
+          <input
+            class="tsp-input"
+            type="text"
+            [attr.maxlength]="maxPointLen"
+            [value]="pointDraft()"
+            [placeholder]="'trips.story.points.placeholders.' + placeholderKey | transloco"
+            [attr.aria-label]="'trips.story.points.own' | transloco"
+            (input)="onPointInput($event)"
+            (keydown.enter)="addPoint()" />
+          <button
+            type="button"
+            class="tsp-add__btn"
+            [disabled]="!canAddPoint()"
+            [attr.aria-label]="'trips.story.points.add' | transloco"
+            (click)="addPoint()">
+            <ion-icon name="add-outline"></ion-icon>
+          </button>
+        </div>
+        @if (customPoints().length) {
+          <div class="tsp-chips">
+            @for (pt of customPoints(); track $index) {
+              <span class="tsp-chip tsp-chip--on tsp-chip--own">
+                <span>{{ pt }}</span>
+                <button
+                  type="button"
+                  class="tsp-chip__remove"
+                  [attr.aria-label]="'trips.story.points.remove' | transloco"
+                  (click)="removePoint($index)">
+                  <ion-icon name="close-outline"></ion-icon>
+                </button>
+              </span>
+            }
+          </div>
+        }
+
+        @if (leaveOutOpen()) {
+          <label class="tsp-title-label" for="tsp-leave-out">{{ 'trips.story.points.leaveOut.label' | transloco }}</label>
+          <textarea
+            id="tsp-leave-out"
+            class="tsp-input tsp-textarea"
+            rows="3"
+            [attr.maxlength]="maxLeaveOut"
+            [value]="leaveOut()"
+            [placeholder]="'trips.story.points.leaveOut.placeholder' | transloco"
+            (input)="onLeaveOutInput($event)"></textarea>
+        } @else {
+          <button type="button" class="tsp-link" (click)="leaveOutOpen.set(true)">
+            {{ 'trips.story.points.leaveOut.link' | transloco }}
+          </button>
+        }
+      </section>
+    }
+
+    <!-- A2. Style -->
+    @if (step() === 'setup') {
+      <section class="tsp-card">
+        <h3 class="tsp-card-title">{{ 'trips.story.tone.title' | transloco }}</h3>
+        <div class="tsp-tones" role="radiogroup" [attr.aria-label]="'trips.story.tone.title' | transloco">
+          @for (t of tones; track t.value) {
+            <button
+              type="button"
+              role="radio"
+              class="tsp-tone"
+              [class.tsp-tone--on]="tone() === t.value"
+              [attr.aria-checked]="tone() === t.value"
+              (click)="tone.set(t.value)">
+              <span class="tsp-tone__emoji" aria-hidden="true">{{ t.emoji }}</span>
+              <span class="tsp-tone__text">
+                <strong>{{ 'trips.story.tone.' + t.value + '.name' | transloco }}</strong>
+                <small>{{ 'trips.story.tone.' + t.value + '.desc' | transloco }}</small>
+              </span>
+              @if (tone() === t.value) {
+                <ion-icon class="tsp-tone__check" name="checkmark-circle"></ion-icon>
+              }
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="tsp-card">
+        <div class="tsp-photos-head">
+          <h3 class="tsp-card-title">{{ 'trips.story.photos.title' | transloco }}</h3>
+          <span class="tsp-counter">{{ 'trips.story.photos.counter' | transloco: { count: selectedIds().length, max: maxPhotos } }}</span>
+        </div>
+        @if (photosLoading()) {
+          <div class="tsp-center"><ion-spinner name="crescent"></ion-spinner></div>
+        } @else if (!photos().length) {
+          <p class="tsp-hint">{{ 'trips.story.photos.empty' | transloco }}</p>
+        } @else {
+          <p class="tsp-hint">{{ 'trips.story.photos.hint' | transloco }}</p>
+          <div class="tsp-grid">
+            @for (p of photos(); track p.id) {
+              <div
+                class="tsp-photo"
+                [class.tsp-photo--on]="isSelected(p.id)"
+                [class.tsp-photo--locked]="!isSelected(p.id) && selectedIds().length >= maxPhotos">
+                <button
+                  type="button"
+                  class="tsp-photo__btn"
+                  [attr.aria-pressed]="isSelected(p.id)"
+                  [attr.aria-label]="'trips.story.photos.toggle' | transloco"
+                  (click)="togglePhoto(p.id)">
+                  <img [src]="p.url" alt="" loading="lazy" />
+                </button>
+                @if (isSelected(p.id)) {
+                  <ion-icon class="tsp-photo__check" name="checkmark-circle"></ion-icon>
+                  @if (coverId() === p.id) {
+                    <span class="tsp-photo__cover">{{ 'trips.story.photos.cover' | transloco }}</span>
+                  } @else {
+                    <button type="button" class="tsp-photo__setcover" (click)="setCover(p.id, $event)">
+                      {{ 'trips.story.photos.setCover' | transloco }}
+                    </button>
+                  }
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      @if (quotaLeft(); as q) {
+        <p class="tsp-quota" [class.tsp-quota--out]="q.exhausted">
+          @if (q.exhausted) {
+            {{ 'blog.ai.limit.' + (q.limitedBy === 'weekly' ? 'weekly' : 'daily') | transloco }}
+          } @else {
+            {{ 'blog.ai.left' | transloco: { day: q.day, week: q.week } }}
+          }
+        </p>
+      }
+    }
+
+    <!-- B. Generating -->
+    @if (step() === 'generating') {
+      <section class="tsp-card tsp-gen" aria-live="polite">
+        <div class="tsp-gen__icon"><ion-icon name="sparkles-outline"></ion-icon></div>
+        <p class="tsp-gen__status">{{ 'trips.story.generating.msg' + statusIdx() | transloco }}</p>
+        <div class="tsp-shimmer" aria-hidden="true">
+          <span class="tsp-shimmer__line tsp-shimmer__line--title"></span>
+          <span class="tsp-shimmer__line"></span>
+          <span class="tsp-shimmer__line"></span>
+          <span class="tsp-shimmer__line tsp-shimmer__line--short"></span>
+          <span class="tsp-shimmer__line"></span>
+          <span class="tsp-shimmer__line tsp-shimmer__line--short"></span>
+        </div>
+        <p class="tsp-hint">{{ 'trips.story.generating.hint' | transloco }}</p>
+        <button type="button" class="tsp-secondary" (click)="cancelGenerate()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+      </section>
+    }
+
+    <!-- C. Preview -->
+    @if (step() === 'preview' && result()) {
+      <section class="tsp-card tsp-preview">
+        <label class="tsp-title-label" for="tsp-title">{{ 'trips.story.preview.titleLabel' | transloco }}</label>
+        <input
+          id="tsp-title"
+          class="tsp-title"
+          type="text"
+          maxlength="120"
+          [value]="title()"
+          (input)="onTitleInput($event)" />
+
+        @if (result()!.tags.length) {
+          <div class="tsp-tags">
+            @for (tag of result()!.tags; track tag.label) {
+              <span class="tsp-tag">{{ tag.label }}</span>
+            }
+          </div>
+        }
+
+        <article class="tsp-article">
+          @for (b of previewBlocks(); track $index) {
+            @switch (b.block.type) {
+              @case ('heading') {
+                <h2>{{ $any(b.block).text }}</h2>
+              }
+              @case ('paragraph') {
+                <p>{{ $any(b.block).text }}</p>
+              }
+              @case ('quote') {
+                <blockquote>{{ $any(b.block).text }}</blockquote>
+              }
+              @case ('list') {
+                <ul>
+                  @for (item of $any(b.block).items; track $index) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              }
+              @case ('photos') {
+                @if (b.photos.length) {
+                  <div class="tsp-gallery" [class.tsp-gallery--single]="b.photos.length === 1">
+                    @for (p of b.photos; track p.id) {
+                      <img [src]="p.url" alt="" loading="lazy" />
+                    }
+                  </div>
+                }
+              }
+            }
+          }
+        </article>
+        <p class="tsp-hint">{{ 'trips.story.preview.hint' | transloco }}</p>
+      </section>
+    }
+  </div>
+
+  <div class="tsp-footer">
+    @switch (step()) {
+      @case ('points') {
+        <button type="button" class="tsp-primary" [disabled]="highlightsLoading()" (click)="goToStyle()">
+          <span>{{ 'trips.story.next' | transloco }}</span>
+          <ion-icon name="arrow-forward-outline"></ion-icon>
+        </button>
+      }
+      @case ('setup') {
+        <div class="tsp-footer__row">
+          <button type="button" class="tsp-secondary" (click)="goToPoints()">
+            <ion-icon name="arrow-back-outline"></ion-icon>
+            <span>{{ 'trips.story.back' | transloco }}</span>
+          </button>
+          <button
+            type="button"
+            class="tsp-primary"
+            [disabled]="quotaLeft()?.exhausted || photosLoading()"
+            (click)="generate()">
+            <ion-icon name="sparkles-outline"></ion-icon>
+            <span>{{ 'trips.story.setup.write' | transloco }}</span>
+          </button>
+        </div>
+      }
+      @case ('preview') {
+        <div class="tsp-footer__row">
+          <button
+            type="button"
+            class="tsp-secondary"
+            [disabled]="saving() || quotaLeft()?.exhausted"
+            (click)="generate()">
+            <ion-icon name="refresh-outline"></ion-icon>
+            <span>{{ 'trips.story.preview.regenerate' | transloco }}</span>
+          </button>
+          <button type="button" class="tsp-primary" [disabled]="saving() || !title().trim()" (click)="save()">
+            @if (saving()) {
+              <ion-spinner name="crescent"></ion-spinner>
+            } @else {
+              <ion-icon name="save-outline"></ion-icon>
+              <span>{{ 'trips.story.preview.save' | transloco }}</span>
+            }
+          </button>
+        </div>
+      }
+    }
+  </div>
+</app-fullscreen-panel>

@@ -190,24 +190,14 @@
 
     @if (isFuelEntry) {
       @if (isHybridCar) {
-        <div class="amp-segmented">
-          <button
-            type="button"
-            class="amp-segment"
-            [class.active]="energyMode === 'FUEL'"
-            (click)="setEnergyMode('FUEL')"
-          >
-            {{ 'maintenance.form.fuel.modeFuel' | transloco }}
-          </button>
-          <button
-            type="button"
-            class="amp-segment"
-            [class.active]="energyMode === 'ELECTRIC'"
-            (click)="setEnergyMode('ELECTRIC')"
-          >
-            {{ 'maintenance.form.fuel.modeElectric' | transloco }}
-          </button>
-        </div>
+        <app-segmented-control
+          [options]="[
+            { value: 'FUEL', label: 'maintenance.form.fuel.modeFuel' | transloco },
+            { value: 'ELECTRIC', label: 'maintenance.form.fuel.modeElectric' | transloco }
+          ]"
+          [value]="energyMode"
+          (valueChange)="setEnergyMode($any($event))"
+        />
       }
 
       <div class="amp-field">

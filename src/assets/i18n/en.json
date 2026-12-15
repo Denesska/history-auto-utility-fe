@@ -237,6 +237,399 @@
       "disabled": "Nothing to add here"
     }
   },
+  "trips": {
+    "draft": {
+      "restored": "Draft restored"
+    },
+    "expense": {
+      "titleNew": "Add expense",
+      "titleEdit": "Edit expense",
+      "scan": {
+        "title": "Scan receipt",
+        "hint": "Take a photo of the receipt and the details are filled in for you.",
+        "loading": "Reading the receipt…",
+        "filled": "Filled in from the receipt. Please check the details.",
+        "fromReceipt": "From receipt",
+        "notDetected": "Couldn't read a receipt in this photo. Fill in the details by hand.",
+        "unavailable": "Receipt scanning is busy right now. Try again in a moment or fill in the details by hand.",
+        "error": "Couldn't scan the receipt. Fill in the details by hand.",
+        "warnings": "Some details may be inaccurate:"
+      },
+      "fields": {
+        "category": "Category",
+        "amount": "Amount",
+        "currency": "Currency",
+        "description": "What was it for?",
+        "date": "Date",
+        "time": "Time",
+        "fuelLiters": "Fuel",
+        "energyKwh": "Energy",
+        "mileage": "Odometer (km)",
+        "notes": "Notes (optional)"
+      },
+      "placeholders": {
+        "description": "Short note about this expense",
+        "descriptionBy": {
+          "FUEL": "Full tank",
+          "ACCOMMODATION": "Hotel, 2 nights",
+          "FOOD": "Dinner with the family",
+          "TOLLS": "Austrian motorway vignette",
+          "PARKING": "City centre parking",
+          "ACTIVITIES": "Museum tickets",
+          "SHOPPING": "Souvenirs",
+          "OTHER": "Short note about this expense"
+        },
+        "descriptionAuto": "Left empty, it is saved as “{{text}}”",
+        "notes": "Anything worth remembering"
+      },
+      "convertHint": "Will be converted to {{currency}} at the BNR rate of that day",
+      "location": {
+        "title": "Location",
+        "label": "Place",
+        "placeholder": "Where did you pay?",
+        "useMine": "Use my current location",
+        "locating": "Finding your location…",
+        "unavailable": "Location unavailable. You can type the place."
+      },
+      "photo": {
+        "title": "Receipt photo",
+        "remove": "Remove photo"
+      },
+      "fuelLog": {
+        "info": "Also saved to the car's fuel log (Istoric)",
+        "inIstoric": "In Istoric",
+        "open": "Open",
+        "modeFuel": "Fuel",
+        "modeElectric": "Electric",
+        "mileageHint": "Helps calculate consumption in Istoric"
+      },
+      "saveError": "Couldn't save the expense. Please try again.",
+      "saveInvalid": "Couldn't save — check the highlighted fields.",
+      "details": {
+        "title": "Details"
+      },
+      "summary": {
+        "notes": "notes",
+        "odometer": "odometer",
+        "receipt": "receipt",
+        "edit": "edit"
+      },
+      "when": {
+        "now": "Now",
+        "today": "Today",
+        "sameAsLastExpense": "Same day as last expense ({{date}})",
+        "lastDayOfTrip": "Last day of the trip ({{date}})"
+      }
+    },
+    "tab": "Trips",
+    "title": "Trips",
+    "subtitle": "Track what a road trip really costs",
+    "newTrip": "New trip",
+    "ongoing": "Ongoing",
+    "hubOngoing": "Ongoing: {{name}}",
+    "hubCount": {
+      "one": "{{count}} trip",
+      "few": "{{count}} trips",
+      "many": "{{count}} trips",
+      "other": "{{count}} trips"
+    },
+    "detail": {
+      "loadError": "Couldn't load this trip",
+      "editTrip": "Edit trip",
+      "deleteTrip": "Delete trip",
+      "totalSpent": "Total spent",
+      "stats": {
+        "expenses": "Expenses",
+        "days": "Days",
+        "perDay": "Per day",
+        "perKm": "Cost per km",
+        "distance": "Distance",
+        "countries": "Countries"
+      },
+      "budget": {
+        "spentOf": "{{spent}} of {{budget}}",
+        "remaining": "{{amount}} left",
+        "over": "{{amount}} over budget"
+      },
+      "unconvertedBanner": "{{count}} expense(s) couldn't be converted to the trip currency yet and are not included in the total.",
+      "byCategory": "By category",
+      "daily": "Spending per day",
+      "expenses": "Expenses",
+      "addExpense": "Add expense",
+      "addMoment": "Add moment",
+      "filterLabel": "Filter by category",
+      "all": "All",
+      "notConverted": "Not converted",
+      "empty": {
+        "title": "No expenses yet",
+        "subtitle": "Add the first expense of this trip to start building its report.",
+        "cta": "Add first expense"
+      },
+      "deleteExpense": {
+        "header": "Delete expense?",
+        "message": "\"{{name}}\" will be permanently deleted.",
+        "messageLinked": "\"{{name}}\" will be permanently deleted and also removed from the car's fuel log (Istoric)."
+      },
+      "fuelLogBadge": "In Istoric",
+      "finished": "Finished",
+      "addMemory": "Add memory",
+      "memory": {
+        "add": "Add memory",
+        "open": "Memory"
+      },
+      "tabs": {
+        "label": "Trip sections",
+        "expenses": "Expenses",
+        "diary": "Diary"
+      },
+      "diary": {
+        "title": "Memories",
+        "emptyTitle": "Your trip diary is empty",
+        "emptySubtitle": "Memories are little notes, ratings and photos of moments you want to keep - a view, a great meal, a funny stop. Add them whenever you feel like it, with or without an expense.",
+        "emptyCta": "Add a memory"
+      },
+      "nudge": {
+        "msg0": "Saved. Want to remember how it was?",
+        "msg1": "Saved! Care to jot down a memory of this?",
+        "msg2": "Noted. Keep a little memory of this moment?",
+        "cta": "Add memory"
+      },
+      "finish": {
+        "cta": "Finish trip",
+        "reminder": "Back home? Finish the trip to see the final report.",
+        "title": "Finish trip",
+        "subtitle": "Close the trip to see its final report. You can still add late receipts and memories afterwards.",
+        "endDate": "End date",
+        "endKm": "End odometer",
+        "submit": "Finish trip"
+      },
+      "reopen": {
+        "cta": "Reopen trip",
+        "header": "Reopen this trip?",
+        "message": "The trip goes back to ongoing and the final report is hidden until you finish it again.",
+        "confirm": "Reopen"
+      },
+      "wrapUp": {
+        "title": "Final report",
+        "finishedOn": "Finished on {{date}}"
+      }
+    },
+    "story": {
+      "title": "Trip story",
+      "savedToast": "Draft saved in your Jurnal",
+      "card": {
+        "title": "Turn this trip into a story",
+        "subtitle": "We'll turn your expenses, moments and photos into a Jurnal post you can polish and publish.",
+        "notEnough": "Add a few moments or impressions first, then the story can be written.",
+        "create": "Create the story",
+        "doneTitle": "Your story is in the Jurnal",
+        "doneSubtitle": "Open it to read, polish or publish it.",
+        "open": "Open",
+        "newVersion": "Create a new version"
+      },
+      "tone": {
+        "title": "How should it sound?",
+        "funny": {
+          "name": "Funny",
+          "desc": "Light, witty, a smile in every paragraph"
+        },
+        "warm": {
+          "name": "Warm",
+          "desc": "Personal and heartfelt, like a letter to a friend"
+        },
+        "short": {
+          "name": "Short",
+          "desc": "Just the highlights, quick to read"
+        }
+      },
+      "photos": {
+        "title": "Photos",
+        "counter": "{{count}}/{{max}}",
+        "hint": "Tap a photo to include or skip it. The cover is the first one selected.",
+        "empty": "This trip has no photos yet. The story will be written without them.",
+        "toggle": "Include this photo",
+        "cover": "Cover",
+        "setCover": "Set as cover"
+      },
+      "setup": {
+        "write": "Write my story"
+      },
+      "generating": {
+        "hint": "This can take up to a minute. You can cancel at any time.",
+        "msg0": "Counting the toll booths…",
+        "msg1": "Remembering that dinner…",
+        "msg2": "Looking for the best photos…",
+        "msg3": "Checking how much fuel the adventure burned…",
+        "msg4": "Polishing the funniest moments…",
+        "msg5": "Asking the car what it remembers…",
+        "msg6": "Finding a good title…",
+        "msg7": "Adding a pinch of road dust…"
+      },
+      "preview": {
+        "titleLabel": "Title",
+        "hint": "Nothing is published yet. Saving creates a draft in your Jurnal that you can still edit.",
+        "regenerate": "Regenerate",
+        "save": "Save to Jurnal"
+      },
+      "errors": {
+        "generic": "Could not write the story. Try again.",
+        "save": "Could not save the story. Try again.",
+        "notEnough": "There is not enough in this trip yet. Add a few moments or impressions first.",
+        "invalidPhoto": "One of the selected photos does not belong to this trip. Reopen the story and choose again.",
+        "photoUnavailable": "A photo could not be read right now. Try again in a moment.",
+        "busy": "The story writer is busy right now. Try again in a few minutes.",
+        "notFinished": "The story can be written only after the trip is finished."
+      },
+      "step": "Step {{current}} of {{total}}",
+      "next": "Next",
+      "back": "Back",
+      "points": {
+        "title": "What should the story remember?",
+        "hint": "Tap what you want in the story. The more you pick, the more personal it gets.",
+        "own": "Your own key points",
+        "add": "Add key point",
+        "remove": "Remove",
+        "placeholders": {
+          "flatTire": "The flat tire in Austria",
+          "pizza": "Best pizza of my life",
+          "sunrise": "Sunrise over the mountains"
+        },
+        "leaveOut": {
+          "link": "Anything to leave out?",
+          "label": "Leave out",
+          "placeholder": "e.g. skip the argument about the route"
+        },
+        "countries": "Crossed {{n}} countries: {{flags}}",
+        "distance": "{{km}} km on the road",
+        "days": "{{days}} days of adventure",
+        "nights": "{{count}} nights away",
+        "best_rated": "Best: {{text}} ({{rating}}★)",
+        "worst_rated": "Disappointment: {{text}} ({{rating}}★)",
+        "priciest": "Most expensive: {{description}} — {{amount}}",
+        "top_category": "Most spent on {{category}} ({{percent}}%)",
+        "busiest_day": "Busiest day: {{date}} ({{total}} spent)",
+        "moments": "{{count}} memories along the way",
+        "over_budget": "Went {{percent}}% over budget",
+        "under_budget": "Stayed {{percent}}% under budget"
+      }
+    },
+    "moment": {
+      "titleNew": "Add memory",
+      "fromPhoto": "From photo",
+      "titleEdit": "Edit memory",
+      "fields": {
+        "comment": "Comment (optional)",
+        "date": "Date",
+        "time": "Time"
+      },
+      "placeholders": {
+        "comment": "On our way to Vienna…",
+        "linked": {
+          "ACCOMMODATION": "How was the room, the view, the breakfast?",
+          "FOOD": "What did you eat? Would you come back?",
+          "ACTIVITIES": "What was it like? Would you recommend it?",
+          "DEFAULT": "What do you want to remember about this?"
+        }
+      },
+      "photos": {
+        "title": "Photos",
+        "remove": "Remove photo"
+      },
+      "location": {
+        "title": "Location",
+        "label": "Place",
+        "placeholder": "Where were you?",
+        "useMine": "Use my current location",
+        "locating": "Finding your location…",
+        "unavailable": "Location unavailable. You can type the place."
+      },
+      "delete": {
+        "header": "Delete memory?",
+        "message": "This memory and its photos will be permanently deleted."
+      },
+      "saveError": "Couldn't save the memory. Please try again.",
+      "rating": {
+        "label": "Rating",
+        "promptStandalone": "Rate it (optional)",
+        "prompt": {
+          "ACCOMMODATION": "How was your stay?",
+          "FOOD": "How was the food?",
+          "ACTIVITIES": "Worth it?",
+          "DEFAULT": "How was it?"
+        }
+      },
+      "link": {
+        "label": "Linked to expense (optional)",
+        "none": "Not linked",
+        "unlink": "Unlink"
+      },
+      "emptyError": "Add a photo, a note or a rating to save this memory.",
+      "when": {
+        "now": "Now",
+        "today": "Today"
+      },
+      "titleView": "Memory"
+    },
+    "expenseCount": "Expenses: {{count}}",
+    "budgetUsed": "{{percent}}% of budget",
+    "loadError": "Couldn't load your trips",
+    "retry": "Try again",
+    "empty": {
+      "title": "No trips yet",
+      "subtitle": "Group fuel, accommodation, food and other costs of a journey and see the full report.",
+      "cta": "Create your first trip"
+    },
+    "delete": {
+      "header": "Delete trip?",
+      "message": "\"{{name}}\" and all its expenses will be permanently deleted."
+    },
+    "category": {
+      "FUEL": "Fuel",
+      "ACCOMMODATION": "Accommodation",
+      "FOOD": "Food & drinks",
+      "TOLLS": "Road taxes & tolls",
+      "PARKING": "Parking",
+      "ACTIVITIES": "Activities",
+      "SHOPPING": "Shopping",
+      "OTHER": "Other"
+    },
+    "form": {
+      "titleNew": "New trip",
+      "titleEdit": "Edit trip",
+      "cards": {
+        "trip": "Trip",
+        "money": "Money",
+        "odometer": "Odometer"
+      },
+      "fields": {
+        "name": "Trip name",
+        "destination": "Destination",
+        "startDate": "Start date",
+        "endDate": "End date",
+        "currency": "Report currency",
+        "budget": "Budget",
+        "startKm": "Start km",
+        "endKm": "End km",
+        "notes": "Notes"
+      },
+      "placeholders": {
+        "name": "e.g. Summer in Croatia",
+        "destination": "e.g. Split, Croatia",
+        "notes": "Anything worth remembering about this trip"
+      },
+      "currencyHint": "All expenses are converted to this currency in the trip report.",
+      "errors": {
+        "endDateBeforeStart": "End date can't be before the start date",
+        "endKmBeforeStart": "End km can't be lower than start km"
+      },
+      "saveError": "Couldn't save the trip. Please try again.",
+      "saveInvalid": "Couldn't save — check the highlighted fields."
+    },
+    "view": {
+      "openPhoto": "Open photo",
+      "linkedExpense": "Linked expense"
+    }
+  },
   "navHistory": {
     "title": "Sent destinations",
     "subtitle": "Places you have shared to the car. Choose one to send it again.",
@@ -1195,15 +1588,15 @@
       "reading": "Reading file…",
       "share": {
         "invalidFile": "This file isn't a MyBMW charging export (.xlsx).",
-      "fileTitle": "Charging history received",
-      "sessions": "{{ count }} charging sessions",
-      "carLabel": "Car",
-      "carPlaceholder": "Choose the car",
-      "vinHint": "VIN …{{ suffix }}",
-      "continue": "Continue",
-      "noCarTitle": "No electric or plug-in hybrid car",
-      "noCarBody": "There is no electric or plug-in hybrid car in this account to import the charging history into.",
-      "noCarBusinessHint": "If your car is in your personal account, switch from the business account to the personal one and share the file again."
+        "fileTitle": "Charging history received",
+        "sessions": "{{ count }} charging sessions",
+        "carLabel": "Car",
+        "carPlaceholder": "Choose the car",
+        "vinHint": "VIN …{{ suffix }}",
+        "continue": "Continue",
+        "noCarTitle": "No electric or plug-in hybrid car",
+        "noCarBody": "There is no electric or plug-in hybrid car in this account to import the charging history into.",
+        "noCarBusinessHint": "If your car is in your personal account, switch from the business account to the personal one and share the file again."
       },
       "vin": {
         "title": "This file seems to be from another car",
@@ -1843,6 +2236,27 @@
     }
   },
   "shared": {
+    "placeField": {
+      "lastPlace": "Last place: {{name}}",
+      "onMap": "On map",
+      "pickHint": "Pick a suggestion to save the exact location",
+      "useMine": "Use my current location",
+      "pickOnMap": "Pick on map",
+      "locate": {
+        "denied": "Location is blocked for this site. Tap the 🔒 icon next to the address → Permissions → Location → Allow, then try again.",
+        "denied-permanently": "Location permission is off for HAU.",
+        "openSettings": "Open settings",
+        "unavailable": "Location is turned off on your phone. Turn it on (quick settings) and try again.",
+        "timeout": "Couldn't get your location. Try again outdoors or pick the place by search.",
+        "unsupported": "This device can't share its location. Pick the place by search or on the map."
+      }
+    },
+    "mapPicker": {
+      "title": "Pick on map",
+      "searchPlaceholder": "Search a place",
+      "resolving": "Finding the place…",
+      "hint": "Move the map to place the pin"
+    },
     "photoCarousel": {
       "main": "Main",
       "prev": "Previous photo",
@@ -2015,7 +2429,12 @@
         }
       }
     },
-    "changePassword": "Change password"
+    "changePassword": "Change password",
+    "tripDiary": {
+      "title": "Trips",
+      "label": "Trip diary & stories",
+      "hint": "Memories, ratings and photos for your trips, turned into a Jurnal story at the end. Turn off to keep Trips as a pure expense tracker."
+    }
   },
   "saleContract": {
     "title": "Contracts",
@@ -2507,7 +2926,8 @@
         "journal_correct": "Journal: text correction",
         "journal_layout": "Journal: photo layout",
         "journal_generate": "Journal: post generation",
-        "battery_lookup": "Battery capacity lookup"
+        "battery_lookup": "Battery capacity lookup",
+        "trip_receipt_extract": "Trip receipt scan"
       },
       "reasons": {
         "burst": "too many requests",

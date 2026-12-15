@@ -1,0 +1,183 @@
+:host { display: block; }
+
+.tl-page { --background: var(--hau-bg); }
+
+// "New trip": header "+" from 1024px, bottom-right FAB below (shell tab-bar "+" may replace it) —
+// same split every list screen uses (see maintenance.component.scss).
+.tl-add-btn {
+  display: none !important;
+  @media (min-width: 1024px) { display: inline-flex !important; }
+}
+ion-fab.tl-fab {
+  @media (min-width: 1024px) { display: none; }
+}
+
+.tl-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 16px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @media (min-width: 768px) { padding: 28px 24px 56px; gap: 20px; }
+  @media (min-width: 1100px) { padding: 32px 32px 64px; }
+}
+// The shell "+" is already on screen, so no FAB needs clearing (see global.scss data-shell-fab rule).
+:host-context(html[data-bottom-bar='visible'][data-shell-fab='on']) .tl-inner { padding-bottom: 24px; }
+
+.tl-subtitle { margin: 0; }
+
+// ─── List ───────────────────────────────────────────────────────────────────
+.tl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tl-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tl-card__name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--hau-text);
+  overflow-wrap: anywhere;
+}
+.tl-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--hau-text-muted);
+}
+.tl-card__dot { color: var(--hau-text-dim); }
+.tl-card__money {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 2px;
+}
+.tl-card__total {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--hau-text);
+}
+.tl-card__count {
+  font-size: 0.78rem;
+  color: var(--hau-text-muted);
+}
+
+.tl-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: var(--hau-radius-pill);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  &--ongoing {
+    background: var(--hau-success-soft);
+    color: var(--hau-success-fg);
+  }
+  &--finished {
+    background: var(--hau-primary-soft);
+    color: var(--hau-primary);
+  }
+}
+
+.tl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--hau-radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--hau-primary-soft);
+  color: var(--hau-primary);
+  ion-icon { font-size: 0.85rem; }
+  &--warn { background: var(--hau-warning-soft); color: var(--hau-warning-fg); }
+  &--over { background: var(--hau-danger-soft); color: var(--hau-danger-fg); }
+}
+
+// Thin stacked bar: category split of the trip's spending.
+.tl-bar {
+  display: flex;
+  width: 100%;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: var(--hau-radius-pill);
+  overflow: hidden;
+  background: var(--hau-border);
+  gap: 1px;
+}
+.tl-bar__seg { display: block; height: 100%; min-width: 2px; }
+
+// Rows keep the action-list-row look; give the cards the same outline as other lists.
+app-action-list-row {
+  border-radius: var(--hau-radius-xl);
+}
+
+// ─── Loading ────────────────────────────────────────────────────────────────
+.tl-skeleton ion-skeleton-text {
+  height: 96px;
+  margin: 0;
+  border-radius: var(--hau-radius-xl);
+}
+
+// ─── Empty state ────────────────────────────────────────────────────────────
+.tl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 56px 24px;
+  background: var(--hau-surface);
+  border: 1px solid var(--hau-border);
+  border-radius: var(--hau-radius-xl);
+}
+.tl-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--hau-primary-soft);
+  color: var(--hau-primary);
+  ion-icon { font-size: 2.8rem; }
+  &--error { background: var(--hau-danger-soft); color: var(--hau-danger-fg); }
+}
+.tl-empty__title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--hau-text);
+}
+.tl-empty__sub {
+  margin: 0 0 12px;
+  max-width: 360px;
+  font-size: 0.9rem;
+  color: var(--hau-text-muted);
+}
+.tl-empty__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: var(--hau-radius-pill);
+  background: var(--hau-primary);
+  color: var(--ion-color-primary-contrast, #fff);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  ion-icon { font-size: 1.2rem; }
+  &:focus-visible { outline: 2px solid var(--hau-primary); outline-offset: 2px; }
+}
