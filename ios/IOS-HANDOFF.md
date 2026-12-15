@@ -101,6 +101,16 @@ Format per session (newest at the top):
 **Requests for the server side (backend/nginx):** (exactly what you need and why, with logs or exact URLs)
 -->
 
+### 2026-12-15 (follow-up) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0 and iPhone XS (camera only), build 8b51a0a + the fixes below, backend test
+
+Fixes for issues 2, 3 and 4 of the session below.
+
+| Issue | Result | Note |
+|---|---|---|
+| 2. Camera permission | ✅ on iPhone XS | `NSCameraUsageDescription` added to `Info.plist`. Camera opens and the photo appears in the Add vehicle form. |
+| 3. Alerts in dark mode | ✅ | `variables.scss` selectors now match Ionic's mode class on `<html>` (`.ios body.dark`, same for `md` and `bmw`). Checked in dark and light on iOS. **This also changes Android and web**, where the same selectors never matched; please check a dialog in dark and BMW themes there. |
+| 4. Keyboard over the field | ✅ | `core/device/reveal-focused-field.ts`, iOS native only. Checked in Add vehicle: Make, Model, Nickname, and moving to License plate with the keyboard open. |
+
 ### 2026-12-15 — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0, build bac32d5 (Debug), backend test
 
 Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed at test. Test has the login fix. No real device was used.

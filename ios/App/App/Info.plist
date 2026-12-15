@@ -74,6 +74,8 @@
       </array>
     </dict>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Used to take photos of your vehicles and documents.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Used to pre-fill the place and currency of trip expenses.</string>
 	<key>UILaunchStoryboardName</key>
