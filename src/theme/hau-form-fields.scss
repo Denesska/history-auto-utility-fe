@@ -216,7 +216,12 @@ body.bmw .field-input[type='date'] {
     }
   }
 
-  // <app-autocomplete> already renders borderless inside the box.
+  // <app-autocomplete> already renders borderless inside the box; it fills the box so its suggestion panel
+  // (sized from the autocomplete's own width) matches the field.
+  app-autocomplete {
+    flex: 1;
+    min-width: 0;
+  }
 
   // <app-dropdown> placed inside a field: drop its pill chrome so only the
   // field box shows (no double border). Default look elsewhere is untouched.
@@ -291,8 +296,10 @@ body.bmw .field-input[type='date'] {
 
 body.dark .hau-field__control input[type='date'],
 body.dark .hau-field__control input[type='month'],
+body.dark .hau-field__control input[type='time'],
 body.bmw .hau-field__control input[type='date'],
-body.bmw .hau-field__control input[type='month'] {
+body.bmw .hau-field__control input[type='month'],
+body.bmw .hau-field__control input[type='time'] {
   color-scheme: dark;
 }
 

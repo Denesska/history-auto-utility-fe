@@ -1,0 +1,116 @@
+<app-fullscreen-panel
+  [title]="(isEdit ? 'trips.form.titleEdit' : 'trips.form.titleNew') | transloco"
+  (closeRequested)="close()">
+  <button
+    fspStart
+    type="button"
+    class="hau-header-icon-btn"
+    [attr.aria-label]="'common.cancel' | transloco"
+    (click)="close()">
+    <ion-icon name="close-outline"></ion-icon>
+  </button>
+  <button
+    fspEnd
+    type="button"
+    class="hau-header-icon-btn hau-header-icon-btn--primary"
+    [disabled]="submitting()"
+    [attr.aria-label]="'common.save' | transloco"
+    (click)="save()">
+    @if (submitting()) {
+      <ion-spinner name="crescent" class="tf-spinner"></ion-spinner>
+    } @else {
+      <ion-icon name="checkmark-outline"></ion-icon>
+    }
+  </button>
+
+  <form class="tf-form" [formGroup]="form" (ngSubmit)="save()">
+    @if (errorToast(); as toastMsg) {
+      <div class="hau-panel-toast" role="alert">{{ toastMsg }}</div>
+    }
+    <section class="tf-card">
+      <h3 class="tf-card-title">{{ 'trips.form.cards.trip' | transloco }}</h3>
+      <app-form-field
+        [label]="'trips.form.fields.name' | transloco"
+        [placeholder]="'trips.form.placeholders.name' | transloco"
+        formControlName="name">
+      </app-form-field>
+      <app-form-field
+        [label]="'trips.form.fields.destination' | transloco"
+        [placeholder]="'trips.form.placeholders.destination' | transloco"
+        formControlName="destination">
+      </app-form-field>
+      <div class="tf-row">
+        <app-form-field
+          [label]="'trips.form.fields.startDate' | transloco"
+          [inputType]="InputType.Date"
+          formControlName="start_date">
+        </app-form-field>
+        <app-form-field
+          [label]="'trips.form.fields.endDate' | transloco"
+          [inputType]="InputType.Date"
+          [errorMessages]="endDateErrors"
+          formControlName="end_date">
+        </app-form-field>
+      </div>
+    </section>
+
+    <section class="tf-card">
+      <h3 class="tf-card-title">{{ 'trips.form.cards.money' | transloco }}</h3>
+      <div class="tf-row">
+        <app-form-field [label]="'trips.form.fields.currency' | transloco" [control]="form.controls.currency">
+          <app-dropdown
+            [fullWidth]="true"
+            [options]="currencyOptions"
+            [ariaLabel]="'trips.form.fields.currency' | transloco"
+            formControlName="currency">
+          </app-dropdown>
+        </app-form-field>
+        <app-form-field
+          [label]="'trips.form.fields.budget' | transloco"
+          [inputType]="InputType.Number"
+          inputmode="decimal"
+          [min]="0"
+          [suffix]="form.controls.currency.value"
+          formControlName="budget">
+        </app-form-field>
+      </div>
+      <p class="tf-hint">{{ 'trips.form.currencyHint' | transloco }}</p>
+    </section>
+
+    <section class="tf-card">
+      <h3 class="tf-card-title">{{ 'trips.form.cards.odometer' | transloco }}</h3>
+      <div class="tf-row">
+        <app-form-field
+          [label]="'trips.form.fields.startKm' | transloco"
+          [inputType]="InputType.Number"
+          inputmode="numeric"
+          [min]="0"
+          suffix="km"
+          formControlName="start_mileage">
+        </app-form-field>
+        <app-form-field
+          [label]="'trips.form.fields.endKm' | transloco"
+          [inputType]="InputType.Number"
+          inputmode="numeric"
+          [min]="0"
+          suffix="km"
+          [errorMessages]="endMileageErrors"
+          formControlName="end_mileage">
+        </app-form-field>
+      </div>
+    </section>
+
+    <section class="tf-card">
+      <app-form-field [label]="'trips.form.fields.notes' | transloco" [control]="form.controls.notes">
+        <textarea
+          formControlName="notes"
+          rows="3"
+          [placeholder]="'trips.form.placeholders.notes' | transloco"></textarea>
+      </app-form-field>
+    </section>
+
+    @if (saveFailed()) {
+      <p class="tf-error" role="alert">{{ 'trips.form.saveError' | transloco }}</p>
+    }
+  </form>
+</app-fullscreen-panel>

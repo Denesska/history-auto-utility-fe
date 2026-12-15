@@ -1,0 +1,64 @@
+<app-fullscreen-panel
+  [title]="'trips.moment.titleView' | transloco"
+  (closeRequested)="closed.emit()">
+  <button
+    fspStart
+    type="button"
+    class="hau-header-icon-btn"
+    [attr.aria-label]="'common.close' | transloco"
+    (click)="closed.emit()">
+    <ion-icon name="close-outline"></ion-icon>
+  </button>
+  <button
+    fspEnd
+    type="button"
+    class="hau-header-icon-btn"
+    [attr.aria-label]="'common.edit' | transloco"
+    (click)="edit.emit()">
+    <ion-icon name="create-outline"></ion-icon>
+  </button>
+
+  <div class="tvp">
+    @if (viewPhotos().length) {
+      <div class="tvp-photos" [style.--n]="viewPhotos().length">
+        @for (p of viewPhotos(); track p.url; let i = $index) {
+          <button type="button" class="tvp-photo" [attr.aria-label]="'trips.view.openPhoto' | transloco" (click)="openPhoto(i)">
+            <img [src]="p.thumb" alt="" loading="lazy" decoding="async" />
+          </button>
+        }
+      </div>
+    }
+
+    <section class="tvp-card">
+      @if (stars.length) {
+        <span class="tvp-stars tvp-stars--big" [attr.aria-label]="moment.rating + ' / 5'">
+          @for (on of stars; track $index) {
+            <ion-icon [name]="on ? 'star' : 'star-outline'" aria-hidden="true"></ion-icon>
+          }
+        </span>
+      }
+      @if (text) {
+        <p class="tvp-text">{{ text }}</p>
+      }
+      <div class="tvp-summary-main">
+        <span class="tvp-summary-date">{{ date }}</span>
+        @if (place) {
+          <span class="tvp-summary-sub"><ion-icon name="location-outline" aria-hidden="true"></ion-icon>{{ place }}</span>
+        }
+      </div>
+    </section>
+
+    @if (linked; as l) {
+      <section class="tvp-card">
+        <h2 class="tvp-section-title">{{ 'trips.view.linkedExpense' | transloco }}</h2>
+        <button type="button" class="tvp-chip" (click)="openExpense.emit(l.expense)">
+          <span class="tvp-chip-ico" [style.background]="l.tintVar" [style.color]="l.colorVar">
+            <ion-icon [name]="l.icon" aria-hidden="true"></ion-icon>
+          </span>
+          <span class="tvp-chip-desc">{{ l.expense.description }}</span>
+          <strong class="tvp-chip-amount hau-number">{{ l.amount }}</strong>
+        </button>
+      </section>
+    }
+  </div>
+</app-fullscreen-panel>

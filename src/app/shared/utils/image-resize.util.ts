@@ -72,3 +72,42 @@ function encode(source: DecodedImage, original: File, maxDimension: number, qual
         );
     });
 }
+
+/**
+ * Shrinks a photo only when it is worth it: longer edge above `maxDimension` or file above `maxBytes`.
+ * Unlike `resizeImage` it honours EXIF orientation explicitly (the output has no EXIF, so the pixels must
+ * already be upright), keeps the original base name with a `.jpg` extension, and hands the original back
+ * untouched when it is small enough, can't be decoded (e.g. HEIC in a browser without support) or would not get smaller.
+ * Read EXIF (date / GPS) from the ORIGINAL file before calling it — the result carries none.
+ */
+export async function shrinkImageIfLarge(
+    file: File,
+    maxDimension: number,
+    quality: number,
+    maxBytes = 1.5 * 1024 * 1024,
+): Promise<File> {
+    if (!file.type.startsWith('image/') || typeof createImageBitmap !== 'function') return file;
+    let bitmap: ImageBitmap;
+    try {
+        bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    } catch {
+        return file;
+    }
+    try {
+        const longEdge = Math.max(bitmap.width, bitmap.height);
+        if (longEdge <= maxDimension && file.size <= maxBytes) return file;
+        const scale = Math.min(1, maxDimension / longEdge);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        if (!blob || (scale === 1 && blob.size >= file.size)) return file;
+        const base = file.name.replace(/\.[^./\\]+$/, '') || 'photo';
+        return new File([blob], `${base}.jpg`, { type: 'image/jpeg', lastModified: file.lastModified });
+    } catch {
+        return file;
+    } finally {
+        bitmap.close();
+    }
+}

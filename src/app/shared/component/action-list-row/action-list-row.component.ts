@@ -34,6 +34,7 @@ export class ActionListRowComponent {
   @Input() icon = 'construct-outline';
   @Input() showRenew = false;
   @Input() renewLabel = '';
+  @Input() renewIcon = 'refresh-outline';
   @Input() showDownload = false;
   @Input() downloadLabel = '';
   @Output() action = new EventEmitter<ListRowAction>();

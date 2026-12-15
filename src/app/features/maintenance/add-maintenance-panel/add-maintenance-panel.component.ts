@@ -61,6 +61,7 @@ import {
   DropdownOption,
 } from '@hau/shared/component/dropdown/dropdown.component';
 import { AutocompleteComponent } from '@hau/shared/component/autocomplete/autocomplete.component';
+import { SegmentedControlComponent } from '@hau/shared/component/segmented-control/segmented-control.component';
 import { FormFieldComponent, InputType } from '@hau/shared/component/form-field/form-field.component';
 import { revealInvalidFields } from '@hau/shared/utils/form-validation';
 import { IonIcon, IonSpinner } from '@ionic/angular';
@@ -181,6 +182,7 @@ interface PlanChip {
     TranslocoPipe,
     FullscreenPanelComponent,
     DropdownComponent,
+    SegmentedControlComponent,
     AutocompleteComponent,
     FormFieldComponent,
     OverlayBackDirective,

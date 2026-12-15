@@ -74,7 +74,7 @@ export type SwipeAction = 'view' | 'edit' | 'renew' | 'download' | 'delete';
           (click)="act('renew', $event)"
           [attr.aria-label]="renewLabel"
         >
-          <ion-icon name="refresh-outline"></ion-icon>
+          <ion-icon [name]="renewIcon"></ion-icon>
         </ion-item-option>
       }
       @if (showDownload) {
@@ -112,7 +112,7 @@ export type SwipeAction = 'view' | 'edit' | 'renew' | 'download' | 'delete';
       </button>
       @if (showRenew) {
         <button type="button" class="renew" (click)="act('renew', $event)" [attr.aria-label]="renewLabel" [attr.title]="renewLabel">
-          <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+          <ion-icon [name]="renewIcon" aria-hidden="true"></ion-icon>
         </button>
       }
       @if (showDownload) {
@@ -198,6 +198,8 @@ export class SwipeActionsComponent implements AfterViewInit, OnDestroy {
   @Input() showDelete = false;
   @Input() showRenew = false;
   @Input() renewLabel = '';
+  /** Ionicon for the renew action (default: refresh), for rows that reuse it for something else. */
+  @Input() renewIcon = 'refresh-outline';
   @Input() showDownload = false;
   @Input() downloadLabel = '';
   @Output() action = new EventEmitter<SwipeAction>();

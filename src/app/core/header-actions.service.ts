@@ -44,6 +44,8 @@ import { Injectable, TemplateRef, signal } from '@angular/core';
 @Injectable({ providedIn: 'root' })
 export class HeaderActionsService {
   readonly template = signal<TemplateRef<unknown> | null>(null);
+  /** True when the end-slot content asked to fill the header row (phone). See set(). */
+  readonly stretch = signal(false);
   readonly startTemplate = signal<TemplateRef<unknown> | null>(null);
   readonly title = signal<string | null>(null);
   // Set by the car hub root while it renders a hero photo that bleeds under the
@@ -51,8 +53,9 @@ export class HeaderActionsService {
   // normal measured header clearance instead (see `isCarHubOverlay`).
   readonly heroOverlay = signal(false);
 
-  set(tpl: TemplateRef<unknown> | null): void {
+  set(tpl: TemplateRef<unknown> | null, opts?: { stretch?: boolean }): void {
     this.template.set(tpl);
+    this.stretch.set(!!opts?.stretch);
   }
 
   // Start-slot actions (close/cancel on a form). While this is set the shell
@@ -63,6 +66,7 @@ export class HeaderActionsService {
 
   clear(): void {
     this.template.set(null);
+    this.stretch.set(false);
     this.startTemplate.set(null);
   }
 

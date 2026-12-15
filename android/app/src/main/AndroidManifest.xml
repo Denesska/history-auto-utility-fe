@@ -59,6 +59,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Approximate location: pre-fills place + currency of trip expenses (@capacitor/geolocation). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Package visibility (Android 11+, targetSdk >= 30): without this, Capacitor's file chooser
          can't resolve a camera app for <input capture="environment"> on some OEMs (e.g. Motorola)

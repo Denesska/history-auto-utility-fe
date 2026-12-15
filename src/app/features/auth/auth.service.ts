@@ -64,6 +64,7 @@ export class AuthService {
 
     private isRefreshing = false;
     private refreshResult$ = new BehaviorSubject<boolean | null>(null);
+    private refreshError: unknown = null;
 
     // Temporary diagnostic: unique per app process/instance, sent on every
     // request so backend logs can tell apart "same session" vs "app restarted".
@@ -203,18 +204,22 @@ export class AuthService {
     }
 
     refreshSession(): Observable<boolean> {
-        if (this.isRefreshing) {
-            return this.refreshResult$.pipe(
-                filter(result => result !== null),
-                take(1),
-                switchMap(result => result ? of(true) : throwError(() => new Error('Refresh failed')))
-            );
-        }
+        const result$ = this.refreshResult$.pipe(
+            filter(result => result !== null),
+            take(1),
+            switchMap(result => result ? of(true) : throwError(() => this.refreshError ?? new Error('Refresh failed')))
+        );
+        if (this.isRefreshing) return result$;
 
         this.isRefreshing = true;
+        this.refreshError = null;
         this.refreshResult$.next(null);
 
-        return this.http.post<{ accessToken?: string }>(`${this.API_URL}/auth/refresh`, {}).pipe(
+        // The refresh runs on its own subscription, never the caller's: callers
+        // (autocomplete/map lookups behind switchMap) get cancelled all the time,
+        // and cancelling the refresh with them left isRefreshing stuck at true,
+        // so every later request waited forever on a refresh that never ran.
+        this.http.post<{ accessToken?: string }>(`${this.API_URL}/auth/refresh`, {}).pipe(
             // Web relies on the httpOnly cookie set by this call; native has no
             // cookie jar, so it must persist the returned access token itself.
             // The write must complete (await it) before this resolves — if the app
@@ -230,11 +235,13 @@ export class AuthService {
             }),
             catchError((error) => {
                 this.isRefreshing = false;
+                this.refreshError = error;
                 this.refreshResult$.next(false);
                 console.error("Refresh token failed:", error);
-                return throwError(() => error);
+                return of(false);
             })
-        );
+        ).subscribe();
+        return result$;
     }
 
 

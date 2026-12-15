@@ -4,6 +4,12 @@
     "redirecting": "Se redirecționează…",
     "exitConfirm": "Apasă din nou pentru a ieși"
   },
+  "appUpdate": {
+    "title": "Este disponibilă o versiune nouă",
+    "message": "A fost lansată o versiune mai nouă a aplicației. Unele funcții pot să nu funcționeze corect până nu actualizezi.",
+    "later": "Mai târziu",
+    "update": "Actualizează"
+  },
   "common": {
     "soon": "În curând",
     "error": "Eroare",
@@ -229,6 +235,399 @@
       "addWish": "Adaugă dorință",
       "carActions": "Acțiuni mașină",
       "disabled": "Nimic de adăugat aici"
+    }
+  },
+  "trips": {
+    "draft": {
+      "restored": "Ciornă restaurată"
+    },
+    "expense": {
+      "titleNew": "Adaugă cheltuială",
+      "titleEdit": "Editează cheltuiala",
+      "scan": {
+        "title": "Scanează bonul",
+        "hint": "Fotografiază bonul și detaliile se completează automat.",
+        "loading": "Se citește bonul…",
+        "filled": "Completat din bon. Verifică detaliile.",
+        "fromReceipt": "Din bon",
+        "notDetected": "Nu am putut citi un bon în această poză. Completează detaliile manual.",
+        "unavailable": "Scanarea bonurilor este ocupată acum. Încearcă din nou în câteva clipe sau completează manual.",
+        "error": "Nu am putut scana bonul. Completează detaliile manual.",
+        "warnings": "Unele detalii pot fi inexacte:"
+      },
+      "fields": {
+        "category": "Categorie",
+        "amount": "Sumă",
+        "currency": "Monedă",
+        "description": "Pentru ce a fost?",
+        "date": "Data",
+        "time": "Ora",
+        "fuelLiters": "Combustibil",
+        "energyKwh": "Energie",
+        "mileage": "Kilometraj (km)",
+        "notes": "Observații (opțional)"
+      },
+      "placeholders": {
+        "description": "Scurtă notă despre această cheltuială",
+        "descriptionBy": {
+          "FUEL": "Plin de combustibil",
+          "ACCOMMODATION": "Hotel, 2 nopți",
+          "FOOD": "Cină cu familia",
+          "TOLLS": "Vinietă auto Austria",
+          "PARKING": "Parcare în centru",
+          "ACTIVITIES": "Bilete la muzeu",
+          "SHOPPING": "Suveniruri",
+          "OTHER": "Scurtă notă despre această cheltuială"
+        },
+        "descriptionAuto": "Dacă rămâne gol, se salvează ca „{{text}}”",
+        "notes": "Orice merită ținut minte"
+      },
+      "convertHint": "Va fi convertită în {{currency}} la cursul BNR din acea zi",
+      "location": {
+        "title": "Locație",
+        "label": "Loc",
+        "placeholder": "Unde ai plătit?",
+        "useMine": "Folosește locația mea curentă",
+        "locating": "Se caută locația ta…",
+        "unavailable": "Locația nu este disponibilă. Poți scrie locul."
+      },
+      "photo": {
+        "title": "Poza bonului",
+        "remove": "Șterge poza"
+      },
+      "fuelLog": {
+        "info": "Se salvează și în jurnalul de alimentări al mașinii (Istoric)",
+        "inIstoric": "În Istoric",
+        "open": "Deschide",
+        "modeFuel": "Combustibil",
+        "modeElectric": "Electric",
+        "mileageHint": "Ajută la calculul consumului în Istoric"
+      },
+      "saveError": "Nu am putut salva cheltuiala. Încearcă din nou.",
+      "saveInvalid": "Nu am putut salva — verifică câmpurile marcate.",
+      "details": {
+        "title": "Detalii"
+      },
+      "summary": {
+        "notes": "observații",
+        "odometer": "kilometraj",
+        "receipt": "bon",
+        "edit": "modifică"
+      },
+      "when": {
+        "now": "Acum",
+        "today": "Azi",
+        "sameAsLastExpense": "Aceeași zi cu ultima cheltuială ({{date}})",
+        "lastDayOfTrip": "Ultima zi a călătoriei ({{date}})"
+      }
+    },
+    "tab": "Călătorii",
+    "title": "Călătorii",
+    "subtitle": "Vezi cât costă cu adevărat o excursie cu mașina",
+    "newTrip": "Călătorie nouă",
+    "ongoing": "În desfășurare",
+    "hubOngoing": "În desfășurare: {{name}}",
+    "hubCount": {
+      "one": "{{count}} călătorie",
+      "few": "{{count}} călătorii",
+      "many": "{{count}} de călătorii",
+      "other": "{{count}} de călătorii"
+    },
+    "detail": {
+      "loadError": "Nu am putut încărca această călătorie",
+      "editTrip": "Editează călătoria",
+      "deleteTrip": "Șterge călătoria",
+      "totalSpent": "Total cheltuit",
+      "stats": {
+        "expenses": "Cheltuieli",
+        "days": "Zile",
+        "perDay": "Pe zi",
+        "perKm": "Cost pe km",
+        "distance": "Distanță",
+        "countries": "Țări"
+      },
+      "budget": {
+        "spentOf": "{{spent}} din {{budget}}",
+        "remaining": "Au rămas {{amount}}",
+        "over": "{{amount}} peste buget"
+      },
+      "unconvertedBanner": "{{count}} cheltuială(i) nu au putut fi convertite încă în moneda călătoriei și nu sunt incluse în total.",
+      "byCategory": "Pe categorii",
+      "daily": "Cheltuieli pe zi",
+      "expenses": "Cheltuieli",
+      "addExpense": "Adaugă cheltuială",
+      "addMoment": "Adaugă moment",
+      "filterLabel": "Filtrează după categorie",
+      "all": "Toate",
+      "notConverted": "Neconvertită",
+      "empty": {
+        "title": "Nicio cheltuială încă",
+        "subtitle": "Adaugă prima cheltuială a acestei călătorii ca să începi raportul.",
+        "cta": "Adaugă prima cheltuială"
+      },
+      "deleteExpense": {
+        "header": "Ștergi cheltuiala?",
+        "message": "„{{name}}” va fi ștearsă definitiv.",
+        "messageLinked": "„{{name}}” va fi ștearsă definitiv și eliminată și din jurnalul de alimentări al mașinii (Istoric)."
+      },
+      "fuelLogBadge": "În Istoric",
+      "finished": "Încheiată",
+      "addMemory": "Adaugă amintire",
+      "memory": {
+        "add": "Adaugă amintire",
+        "open": "Amintire"
+      },
+      "tabs": {
+        "label": "Secțiunile călătoriei",
+        "expenses": "Cheltuieli",
+        "diary": "Jurnal"
+      },
+      "diary": {
+        "title": "Amintiri",
+        "emptyTitle": "Jurnalul călătoriei este gol",
+        "emptySubtitle": "Amintirile sunt mici notițe, evaluări și poze cu momentele pe care vrei să le păstrezi - o priveliște, o masă bună, o oprire amuzantă. Adaug-le oricând, cu sau fără o cheltuială.",
+        "emptyCta": "Adaugă o amintire"
+      },
+      "nudge": {
+        "msg0": "Salvat. Vrei să-ți amintești cum a fost?",
+        "msg1": "Salvat! Notezi o amintire despre asta?",
+        "msg2": "Gata. Păstrezi o mică amintire din acest moment?",
+        "cta": "Adaugă amintire"
+      },
+      "finish": {
+        "cta": "Încheie călătoria",
+        "reminder": "Ai ajuns acasă? Încheie călătoria ca să vezi raportul final.",
+        "title": "Încheie călătoria",
+        "subtitle": "Închide călătoria ca să vezi raportul final. Poți adăuga în continuare bonuri și amintiri uitate.",
+        "endDate": "Data de sfârșit",
+        "endKm": "Kilometraj final",
+        "submit": "Încheie călătoria"
+      },
+      "reopen": {
+        "cta": "Redeschide călătoria",
+        "header": "Redeschizi această călătorie?",
+        "message": "Călătoria revine la starea în desfășurare, iar raportul final este ascuns până o încheii din nou.",
+        "confirm": "Redeschide"
+      },
+      "wrapUp": {
+        "title": "Raport final",
+        "finishedOn": "Încheiată pe {{date}}"
+      }
+    },
+    "story": {
+      "title": "Povestea călătoriei",
+      "savedToast": "Ciornă salvată în Jurnal",
+      "card": {
+        "title": "Transformă această călătorie într-o poveste",
+        "subtitle": "Din cheltuielile, momentele și pozele tale facem o postare în Jurnal pe care o poți șlefui și publica.",
+        "notEnough": "Adaugă mai întâi câteva momente sau impresii, apoi povestea poate fi scrisă.",
+        "create": "Creează povestea",
+        "doneTitle": "Povestea ta e în Jurnal",
+        "doneSubtitle": "Deschide-o ca s-o citești, s-o îmbunătățești sau s-o publici.",
+        "open": "Deschide",
+        "newVersion": "Creează o versiune nouă"
+      },
+      "tone": {
+        "title": "Cum să sune?",
+        "funny": {
+          "name": "Haioasă",
+          "desc": "Ușoară, spirituală, cu un zâmbet în fiecare paragraf"
+        },
+        "warm": {
+          "name": "Călduroasă",
+          "desc": "Personală și din suflet, ca o scrisoare către un prieten"
+        },
+        "short": {
+          "name": "Scurtă",
+          "desc": "Doar esențialul, se citește repede"
+        }
+      },
+      "photos": {
+        "title": "Poze",
+        "counter": "{{count}}/{{max}}",
+        "hint": "Atinge o poză ca s-o incluzi sau s-o sari. Coperta e prima poză selectată.",
+        "empty": "Călătoria nu are încă poze. Povestea va fi scrisă fără ele.",
+        "toggle": "Include această poză",
+        "cover": "Copertă",
+        "setCover": "Fă-o copertă"
+      },
+      "setup": {
+        "write": "Scrie povestea mea"
+      },
+      "generating": {
+        "hint": "Poate dura până la un minut. Poți anula oricând.",
+        "msg0": "Numărăm barierele de taxă…",
+        "msg1": "Ne amintim de cina aceea…",
+        "msg2": "Căutăm cele mai bune poze…",
+        "msg3": "Verificăm cât combustibil a ars aventura…",
+        "msg4": "Lustruim cele mai amuzante momente…",
+        "msg5": "Întrebăm mașina ce-și amintește…",
+        "msg6": "Căutăm un titlu potrivit…",
+        "msg7": "Adăugăm un strop de praf de drum…"
+      },
+      "preview": {
+        "titleLabel": "Titlu",
+        "hint": "Nimic nu e publicat încă. Salvarea creează o ciornă în Jurnal pe care o poți edita în continuare.",
+        "regenerate": "Scrie din nou",
+        "save": "Salvează în Jurnal"
+      },
+      "errors": {
+        "generic": "Nu am putut scrie povestea. Încearcă din nou.",
+        "save": "Nu am putut salva povestea. Încearcă din nou.",
+        "notEnough": "Călătoria nu are încă destul conținut. Adaugă mai întâi câteva momente sau impresii.",
+        "invalidPhoto": "Una dintre pozele selectate nu aparține acestei călătorii. Redeschide povestea și alege din nou.",
+        "photoUnavailable": "O poză nu a putut fi citită acum. Încearcă din nou într-un moment.",
+        "busy": "Scriitorul de povești e ocupat acum. Încearcă din nou în câteva minute.",
+        "notFinished": "Povestea poate fi scrisă doar după ce călătoria s-a încheiat."
+      },
+      "step": "Pasul {{current}} din {{total}}",
+      "next": "Înainte",
+      "back": "Înapoi",
+      "points": {
+        "title": "Ce ar trebui să țină minte povestea?",
+        "hint": "Atinge ce vrei în poveste. Cu cât alegi mai multe, cu atât e mai personală.",
+        "own": "Punctele tale",
+        "add": "Adaugă punct",
+        "remove": "Elimină",
+        "placeholders": {
+          "flatTire": "Cauciucul spart din Austria",
+          "pizza": "Cea mai bună pizza din viața mea",
+          "sunrise": "Răsăritul peste munți"
+        },
+        "leaveOut": {
+          "link": "Ceva de lăsat deoparte?",
+          "label": "De lăsat deoparte",
+          "placeholder": "ex. sari peste cearta pentru traseu"
+        },
+        "countries": "Am trecut prin {{n}} țări: {{flags}}",
+        "distance": "{{km}} km pe drum",
+        "days": "{{days}} zile de aventură",
+        "nights": "{{count}} nopți departe de casă",
+        "best_rated": "Cel mai bun: {{text}} ({{rating}}★)",
+        "worst_rated": "Dezamăgire: {{text}} ({{rating}}★)",
+        "priciest": "Cel mai scump: {{description}} — {{amount}}",
+        "top_category": "Cei mai mulți bani pe {{category}} ({{percent}}%)",
+        "busiest_day": "Cea mai plină zi: {{date}} ({{total}} cheltuiți)",
+        "moments": "{{count}} amintiri pe drum",
+        "over_budget": "Am depășit bugetul cu {{percent}}%",
+        "under_budget": "Am rămas cu {{percent}}% sub buget"
+      }
+    },
+    "moment": {
+      "titleNew": "Adaugă amintire",
+      "fromPhoto": "Din poză",
+      "titleEdit": "Editează amintirea",
+      "fields": {
+        "comment": "Comentariu (opțional)",
+        "date": "Data",
+        "time": "Ora"
+      },
+      "placeholders": {
+        "comment": "Pe drum spre Viena…",
+        "linked": {
+          "ACCOMMODATION": "Cum a fost camera, priveliștea, micul dejun?",
+          "FOOD": "Ce ai mâncat? Ai reveni?",
+          "ACTIVITIES": "Cum a fost? Ai recomanda?",
+          "DEFAULT": "Ce vrei să ții minte despre asta?"
+        }
+      },
+      "photos": {
+        "title": "Poze",
+        "remove": "Șterge poza"
+      },
+      "location": {
+        "title": "Locație",
+        "label": "Loc",
+        "placeholder": "Unde erai?",
+        "useMine": "Folosește locația mea curentă",
+        "locating": "Se caută locația ta…",
+        "unavailable": "Locația nu este disponibilă. Poți scrie locul."
+      },
+      "delete": {
+        "header": "Ștergi amintirea?",
+        "message": "Această amintire și pozele ei vor fi șterse definitiv."
+      },
+      "saveError": "Nu am putut salva amintirea. Încearcă din nou.",
+      "rating": {
+        "label": "Notă",
+        "promptStandalone": "Dă o notă (opțional)",
+        "prompt": {
+          "ACCOMMODATION": "Cum a fost cazarea?",
+          "FOOD": "Cum a fost mâncarea?",
+          "ACTIVITIES": "A meritat?",
+          "DEFAULT": "Cum a fost?"
+        }
+      },
+      "link": {
+        "label": "Legată de o cheltuială (opțional)",
+        "none": "Nelegată",
+        "unlink": "Dezleagă"
+      },
+      "emptyError": "Adaugă o poză, o notiță sau o notă ca să salvezi amintirea.",
+      "when": {
+        "now": "Acum",
+        "today": "Azi"
+      },
+      "titleView": "Amintire"
+    },
+    "expenseCount": "Cheltuieli: {{count}}",
+    "budgetUsed": "{{percent}}% din buget",
+    "loadError": "Nu am putut încărca călătoriile",
+    "retry": "Încearcă din nou",
+    "empty": {
+      "title": "Nicio călătorie încă",
+      "subtitle": "Grupează combustibilul, cazarea, mâncarea și celelalte costuri ale unei excursii și vezi raportul complet.",
+      "cta": "Creează prima călătorie"
+    },
+    "delete": {
+      "header": "Ștergi călătoria?",
+      "message": "„{{name}}” și toate cheltuielile ei vor fi șterse definitiv."
+    },
+    "category": {
+      "FUEL": "Combustibil",
+      "ACCOMMODATION": "Cazare",
+      "FOOD": "Mâncare și băuturi",
+      "TOLLS": "Taxe de drum și autostradă",
+      "PARKING": "Parcare",
+      "ACTIVITIES": "Activități",
+      "SHOPPING": "Cumpărături",
+      "OTHER": "Altele"
+    },
+    "form": {
+      "titleNew": "Călătorie nouă",
+      "titleEdit": "Editează călătoria",
+      "cards": {
+        "trip": "Călătorie",
+        "money": "Bani",
+        "odometer": "Kilometraj"
+      },
+      "fields": {
+        "name": "Numele călătoriei",
+        "destination": "Destinație",
+        "startDate": "Data de început",
+        "endDate": "Data de sfârșit",
+        "currency": "Moneda raportului",
+        "budget": "Buget",
+        "startKm": "Km la plecare",
+        "endKm": "Km la întoarcere",
+        "notes": "Note"
+      },
+      "placeholders": {
+        "name": "ex. Vara în Croația",
+        "destination": "ex. Split, Croația",
+        "notes": "Orice merită ținut minte despre această călătorie"
+      },
+      "currencyHint": "Toate cheltuielile sunt convertite în această monedă în raportul călătoriei.",
+      "errors": {
+        "endDateBeforeStart": "Data de sfârșit nu poate fi înaintea celei de început",
+        "endKmBeforeStart": "Km la întoarcere nu pot fi mai puțini decât la plecare"
+      },
+      "saveError": "Nu am putut salva călătoria. Încearcă din nou.",
+      "saveInvalid": "Nu am putut salva — verifică câmpurile marcate."
+    },
+    "view": {
+      "openPhoto": "Deschide poza",
+      "linkedExpense": "Cheltuială asociată"
     }
   },
   "navHistory": {
@@ -1369,6 +1768,27 @@
     }
   },
   "shared": {
+    "placeField": {
+      "lastPlace": "Ultimul loc: {{name}}",
+      "onMap": "Pe hartă",
+      "pickHint": "Alege o sugestie pentru a salva locația exactă",
+      "useMine": "Folosește locația mea curentă",
+      "pickOnMap": "Alege pe hartă",
+      "locate": {
+        "denied": "Locația este blocată pentru acest site. Atinge pictograma 🔒 de lângă adresă → Permisiuni → Locație → Permite, apoi încearcă din nou.",
+        "denied-permanently": "Permisiunea de locație este dezactivată pentru HAU.",
+        "openSettings": "Deschide setările",
+        "unavailable": "Locația este oprită pe telefon. Pornește-o (din setările rapide) și încearcă din nou.",
+        "timeout": "Nu am putut obține locația ta. Încearcă din nou în aer liber sau alege locul prin căutare.",
+        "unsupported": "Acest dispozitiv nu poate partaja locația. Alege locul prin căutare sau pe hartă."
+      }
+    },
+    "mapPicker": {
+      "title": "Alege pe hartă",
+      "searchPlaceholder": "Caută un loc",
+      "resolving": "Se caută locul…",
+      "hint": "Mută harta pentru a plasa pinul"
+    },
     "photoCarousel": {
       "main": "Principală",
       "prev": "Fotografia anterioară",
@@ -1838,15 +2258,15 @@
       "reading": "Se citește fișierul…",
       "share": {
         "invalidFile": "Acest fișier nu este un export de încărcare MyBMW (.xlsx).",
-      "fileTitle": "Istoric de încărcare primit",
-      "sessions": "{{ count }} sesiuni de încărcare",
-      "carLabel": "Mașină",
-      "carPlaceholder": "Alege mașina",
-      "vinHint": "VIN …{{ suffix }}",
-      "continue": "Continuă",
-      "noCarTitle": "Nicio mașină electrică sau hibrid plug-in",
-      "noCarBody": "Nu există nicio mașină electrică sau hibrid plug-in în acest cont în care să se poată importa istoricul de încărcare.",
-      "noCarBusinessHint": "Dacă mașina ta este în contul personal, treci din contul de firmă în cel personal și partajează din nou fișierul."
+        "fileTitle": "Istoric de încărcare primit",
+        "sessions": "{{ count }} sesiuni de încărcare",
+        "carLabel": "Mașină",
+        "carPlaceholder": "Alege mașina",
+        "vinHint": "VIN …{{ suffix }}",
+        "continue": "Continuă",
+        "noCarTitle": "Nicio mașină electrică sau hibrid plug-in",
+        "noCarBody": "Nu există nicio mașină electrică sau hibrid plug-in în acest cont în care să se poată importa istoricul de încărcare.",
+        "noCarBusinessHint": "Dacă mașina ta este în contul personal, treci din contul de firmă în cel personal și partajează din nou fișierul."
       },
       "vin": {
         "title": "Fișierul pare să fie de la altă mașină",
@@ -2009,7 +2429,12 @@
         }
       }
     },
-    "changePassword": "Schimbă parola"
+    "changePassword": "Schimbă parola",
+    "tripDiary": {
+      "title": "Călătorii",
+      "label": "Jurnal de călătorie și povești",
+      "hint": "Amintiri, note și fotografii pentru călătoriile tale, transformate într-o poveste în Jurnal la final. Dezactivează pentru a folosi Călătoriile doar ca evidență a cheltuielilor."
+    }
   },
   "saleContract": {
     "title": "Contracte",
@@ -2501,7 +2926,8 @@
         "journal_correct": "Jurnal: corectare text",
         "journal_layout": "Jurnal: aranjare poze",
         "journal_generate": "Jurnal: generare postări",
-        "battery_lookup": "Căutare capacitate baterie"
+        "battery_lookup": "Căutare capacitate baterie",
+        "trip_receipt_extract": "Scanare bonuri călătorie"
       },
       "reasons": {
         "burst": "prea multe cereri",

@@ -1,0 +1,58 @@
+// Full-screen panel chrome (fixed host, safe-area navbar, bottom inset) lives in <app-fullscreen-panel>;
+// only the body content is styled here. Same card rhythm as the add-maintenance panel.
+:host { display: block; }
+
+.tf-spinner { width: 16px; height: 16px; }
+
+.tf-form {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tf-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: var(--hau-surface);
+  border: 1px solid var(--hau-border);
+  border-radius: var(--hau-radius-lg);
+}
+
+.tf-card-title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--hau-text-muted);
+}
+
+.tf-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+  > * { min-width: 0; }
+  @media (max-width: 420px) { grid-template-columns: 1fr; }
+}
+
+.tf-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--hau-text-muted);
+}
+
+.tf-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--hau-radius-md);
+  background: var(--hau-danger-soft);
+  color: var(--hau-danger-fg);
+  font-size: 0.85rem;
+  font-weight: 600;
+}

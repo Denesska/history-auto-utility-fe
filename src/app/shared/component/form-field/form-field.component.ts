@@ -255,6 +255,7 @@ export enum InputType {
   Number = 'number',
   Password = 'password',
   Text = 'text',
+  Time = 'time',
   File = 'file',
 }
 

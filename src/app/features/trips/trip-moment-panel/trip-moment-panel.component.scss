@@ -1,0 +1,188 @@
+// Full-screen panel chrome lives in <app-fullscreen-panel>; only the body is styled here.
+:host { display: block; }
+
+.tmp-form {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tmp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: var(--hau-surface);
+  border: 1px solid var(--hau-border);
+  border-radius: var(--hau-radius-lg);
+}
+
+.tmp-card-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--hau-text-muted);
+  ion-icon { font-size: 1rem; }
+}
+
+.tmp-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--hau-text-muted);
+}
+
+// The big friendly text box.
+.tmp-text { font-size: 1.05rem; line-height: 1.5; min-height: 140px; }
+
+.tmp-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+  > * { min-width: 0; }
+}
+
+// ── Location ──
+// ── Photos (mirrors the Istoric attachments card) ──
+.tmp-attachments { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.tmp-attachment-tile {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: var(--hau-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--hau-bg);
+  border: 1px solid var(--hau-border);
+  overflow: hidden;
+  ion-icon { font-size: 1.4rem; color: var(--hau-text-muted); }
+}
+
+.tmp-attachment-preview { width: 100%; height: 100%; object-fit: cover; }
+
+.tmp-attachment-name {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 2px 4px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.6rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tmp-attachment-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.tmp-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--hau-radius-md);
+  background: var(--hau-danger-soft);
+  color: var(--hau-danger-fg);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+// Save/close live in the panel's navbar (fspStart/fspEnd); only the in-flight spinner is styled here.
+.header-btn-spinner {
+  width: 16px;
+  height: 16px;
+  --color: var(--hau-primary);
+}
+
+// ── Linked expense chip ──
+.tmp-link { flex-direction: row; align-items: center; gap: 10px; padding: 10px 14px; }
+.tmp-link-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--cat-tint, var(--hau-primary-soft));
+  color: var(--cat-color, var(--hau-primary));
+  ion-icon { font-size: 1.2rem; }
+}
+.tmp-link-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.tmp-link-title { font-size: 0.9rem; font-weight: 700; color: var(--hau-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tmp-link-sub { font-size: 0.75rem; color: var(--hau-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tmp-link-unlink {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--hau-radius-pill);
+  background: transparent;
+  color: var(--hau-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+// ── Rating ──
+.tmp-stars { display: flex; gap: 4px; justify-content: center; }
+.tmp-star {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  background: transparent;
+  color: var(--hau-primary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  ion-icon { font-size: 2.4rem; }
+}
+.tmp-card--rating .tmp-card-title { font-size: 0.95rem; text-transform: none; letter-spacing: 0; color: var(--hau-text); }
+
+// "From photo" tag, same look as the receipt scan's "From receipt".
+.tmp-auto-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px 1px 6px;
+  border-radius: var(--hau-radius-pill);
+  background: var(--hau-success-soft);
+  color: var(--hau-success-fg);
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  ion-icon { font-size: 0.8rem; }
+}
+
+// "Draft restored" notice: the shared in-panel toast, but informational instead of the red error look.
+.tmp-draft-toast {
+  background: var(--hau-primary, var(--ion-color-primary));
+}

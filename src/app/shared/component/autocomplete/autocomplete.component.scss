@@ -78,3 +78,39 @@
   &--selected { color: var(--hau-primary); }
   &--create { color: var(--hau-primary); }
 }
+
+.ac-spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  color: var(--hau-text-muted);
+}
+
+.ac-option__icon {
+  flex: none;
+  font-size: 1.15rem;
+  color: var(--hau-text-muted);
+}
+
+.ac-option__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.ac-option__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-option__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--hau-text-muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}

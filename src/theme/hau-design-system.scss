@@ -71,6 +71,17 @@
   --hau-cat-alimentare-tint: #F5ECD9;
   --hau-cat-alimentare-text: #8A6810;
 
+  // Trip expense categories (features/trips/trip-categories.config.ts) — mid-tones that read on both
+  // the light and the dark surface, so no per-theme override is needed.
+  --hau-trip-fuel:          #D9962B;
+  --hau-trip-accommodation: #6C7BD0;
+  --hau-trip-food:          #D9704F;
+  --hau-trip-tolls:         #3E9C8C;
+  --hau-trip-parking:       #4E8FD4;
+  --hau-trip-activities:    #B05FB0;
+  --hau-trip-shopping:      #D4577F;
+  --hau-trip-other:         #8A8F98;
+
   // Typography
   --hau-font-heading: 'Space Grotesk', sans-serif;
   --hau-font-body:    'Manrope', sans-serif;

@@ -19,6 +19,7 @@ import {BlogFacade, BlogState, provideBlogCarPage, provideBlogNav} from '@hau/fe
 import {DocumentsFacade, DocumentsState, provideDocumentsCarPage, provideDocumentsNav} from '@hau/features/documents';
 import {MaintenanceFacade, MaintenanceState, provideMaintenanceCarPage, provideMaintenanceNav} from '@hau/features/maintenance';
 import {provideReportsCarPage, provideReportsNav} from '@hau/features/reports';
+import {provideTripsCarPage} from '@hau/features/trips';
 import {provideSupplierNav} from '@hau/features/supplier';
 import {provideOrganizationNav} from '@hau/features/organization';
 import {provideSaleContractNav} from '@hau/features/sale-contract';
@@ -75,6 +76,7 @@ export const mainRoutes: Routes = [
             ...provideMaintenanceCarPage(),
             ...provideDocumentsCarPage(),
             provideReportsCarPage(),
+            provideTripsCarPage(),
             provideBlogCarPage(),
             ...provideCarsCarPage(),
             // The mobile bottom bar's configurable destinations (see core/navigation/FEATURE.md)
@@ -119,6 +121,13 @@ export const mainRoutes: Routes = [
                 path: `${HAU_ROUTES.cars.path}/details`,
                 data: BOTH,
                 loadChildren: () => import('../reports/reports.car-tab.routes').then(mod => mod.reportsCarTabRoutes),
+            },
+            {
+                // Trips' own car-tab routes (Călătorii: list + trip report) — same mount point as
+                // above; personal context only (ACCOUNT-CONTEXT.md).
+                path: `${HAU_ROUTES.cars.path}/details`,
+                data: PERSONAL_ONLY,
+                loadChildren: () => import('../trips/trips.car-tab.routes').then(mod => mod.tripsCarTabRoutes),
             },
             {
                 // Documents' own car-tab route (Documente) — same mount point as above; see
