@@ -1,8 +1,12 @@
-<app-fullscreen-panel [title]="'maintenance.bmwImport.title' | transloco" (closeRequested)="close()">
-  <button fspStart type="button" class="hau-header-icon-btn" [attr.aria-label]="'common.close' | transloco" (click)="close()">
+<!-- Routed page: close lives in the shared shell header (see ionViewWillEnter). Not
+     <app-fullscreen-panel>, whose navbar would end up under that header here. -->
+<ng-template #headerStartActionsTpl>
+  <button type="button" class="hau-header-icon-btn" [attr.aria-label]="'common.close' | transloco" (click)="close()">
     <ion-icon name="close-outline"></ion-icon>
   </button>
+</ng-template>
 
+<ion-content class="bsi-page">
   <div class="bsi">
     @switch (view()) {
       @case ('loading') {
@@ -60,7 +64,7 @@
       }
     }
   </div>
-</app-fullscreen-panel>
+</ion-content>
 
 @if (importCar(); as car) {
   <app-bmw-charging-import-panel

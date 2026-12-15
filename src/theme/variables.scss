@@ -191,8 +191,10 @@
   --ion-color-step-400: #433B2F;
   --ion-color-step-450: #494033;
   --ion-color-step-500: #4E4537;
-  --ion-color-step-550: #6B6155;
-  --ion-color-step-600: #877D72;
+  // Ionic's md styles use these two for secondary text (e.g. alert messages): keep both at 4.5:1 or
+  // more on the background above.
+  --ion-color-step-550: #8E8479;
+  --ion-color-step-600: #998F84;
   --ion-color-step-650: #A3998F;
   --ion-color-step-700: #BFB6AC;
   --ion-color-step-750: #D0C9C1;

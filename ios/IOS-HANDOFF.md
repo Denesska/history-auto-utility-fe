@@ -101,6 +101,21 @@ Format per session (newest at the top):
 **Requests for the server side (backend/nginx):** (exactly what you need and why, with logs or exact URLs)
 -->
 
+### 2026-12-15 (third session) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0 and iPhone XS (items 1b and 6, checked by Vlad), build a94b1ef, backend test
+
+| # | Item | Result | Note |
+|---|---|---|---|
+| 1b | Google login (cold start) | ✅ | Logged out, closed HAU completely, reopened and signed in. |
+| 6 | Keyboard over the field | ✅ on iPhone XS | Nickname in Add vehicle scrolls above the keyboard. |
+| 6b | Haptics | not tested | Hold a card in Maintenance plan for about half a second: one short tap is expected. |
+| 9 | Share MyBMW export | ⚠️ partly, Simulator | HAU appears in the share sheet for .xlsx, and the file reaches the server with the app running or fully closed. Only a dummy spreadsheet was used ("No charging sessions were found in the file."). Choosing a car and importing still need a real MyBMW export and an electric or plug-in hybrid car. |
+| – | Dialogs with Android (`md`) styling | ⚠️ fixed below | Sample dialog in a browser, not a real Android device. BMW theme: message text 5.9:1. Dark theme: 3.05:1, down from 3.9:1 before a94b1ef. |
+
+**Issues found:**
+1. **Import screen title and close button hidden** behind the shared header, because the routed page used `<app-fullscreen-panel>`. Fixed: the screen now uses the shared header. Checked in the Simulator with a cold-start share.
+2. **Dim message text in dark `md` dialogs.** Fixed: `--ion-color-step-550` and `-600` are lighter in `ionic-dark-md`; message text now measures 5.04:1 in the same browser check. Other secondary text using these shades gets lighter too. Still to check on a real Android device.
+3. **The app icon is still the default Capacitor one** (`AppIcon.appiconset`). Open: replace it before TestFlight.
+
 ### 2026-12-15 (follow-up) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0 and iPhone XS (camera only), build 8b51a0a + the fixes below, backend test
 
 Fixes for issues 2, 3 and 4 of the session below.
