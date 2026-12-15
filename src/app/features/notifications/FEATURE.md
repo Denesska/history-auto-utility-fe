@@ -98,7 +98,7 @@ loaded, and (except where noted above) a push notification is sent instead.
   `connect()`/`disconnect()` are called by `MainComponent` for the whole session.
   `notification$` is a raw `Subject<NotificationDto>` for components that need to react to a
   specific notification contextually without going through the store — currently
-  `features/cars/car-sharing/share-vehicle-panel.component.ts` uses it this way. Stays in `core/`
+  `features/cars/car-sharing/share-vehicle-panel.component.ts` (and `features/trips/trip-sharing/`) use it this way. Stays in `core/`
   because it's used directly by that `cars` feature as well as by `main`/`settings` — exactly the
   "other things use it" case called out when this refactor moved the panel component out.
 - Unread-count badges: `features/main/main.component.ts`'s `unreadNotifCount` and

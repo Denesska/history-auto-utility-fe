@@ -15,6 +15,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { CarDto } from '@hau/autogenapi/models';
 import { CARS_ROUTES } from '@hau/features/cars/cars.routes.const';
+import { SharedTripsSectionComponent } from '@hau/features/trips';
 import { CarsListItemComponent } from '@hau/features/cars/component/card-list-item/car-list-item.component';
 import { CarRowItemComponent } from '@hau/features/cars/component/car-row-item/car-row-item.component';
 import { CarListFacade } from '@hau/features/cars/state/car-list/car-list.facade';
@@ -73,6 +74,7 @@ const ATTENTION_VISIBLE_LIMIT = 5;
     IonList,
     CarsListItemComponent,
     CarRowItemComponent,
+    SharedTripsSectionComponent,
     AsyncPipe,
     NgTemplateOutlet,
     TitleCasePipe,

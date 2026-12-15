@@ -32,6 +32,8 @@ export type ListRowAction = SwipeAction;
 export class ActionListRowComponent {
   @Input() imageUrl: string | null | undefined;
   @Input() icon = 'construct-outline';
+  /** Swipe / inline delete action; false for rows the user may not delete. */
+  @Input() showDelete = true;
   @Input() showRenew = false;
   @Input() renewLabel = '';
   @Input() renewIcon = 'refresh-outline';

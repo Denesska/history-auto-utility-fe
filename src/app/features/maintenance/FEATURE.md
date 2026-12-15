@@ -283,6 +283,8 @@ files, each downloadable.
 - The "last oil change" figure in history is based only on records that ticked
   Engine oil.
 
+**Duplicate records.** When the car is shared and someone else already logged the same purchase (same car, day, type, amount within 1%, no contradicting detail), saving a new record does not create a second one: with a clear match it is merged into the existing record (missing details such as odometer or litres are filled in, notes are appended) and the app tells you who had already added it; with a weak match the app asks whether to merge or keep both. A look-alike from yourself is never merged, only asked about. Fuel entries also match refuels added from a trip. Details: the Trips FEATURE.md ("Duplicate entries").
+
 ### Plan
 
 The Plan tracks concrete items rather than broad categories. The items are:
@@ -382,7 +384,11 @@ months; A/C service 24 months; ITP 12 months.
   added only if the oil change you entered is newer than the car's latest one;
   nothing is duplicated.
 
+Adding a new record that looks like an expense already recorded (same amount/day, by you or someone else, possibly from a trip) asks before saving: add anyway / keep separate / merge. Merging keeps the existing entry and shows a "the expense already existed" toast. Editing is not checked.
+
 ## Implementation
+
+**Duplicate merge (backend, 2026-12-15).** `MaintenanceRecordService.createMaintenanceRecord` first asks `ExpenseDuplicateService.findForCar` (module `trip`) for another user's record of the same car/type/day/amount; SURE = merge (`updateMaintenanceRecord` with only-if-empty fields, response is the existing record + `merged_with`), UNSURE or own look-alike = 409 `POSSIBLE_DUPLICATE`. The create DTO takes `duplicate_resolution` / `merge_into`; `MaintenanceRecord.created_by_user_id` records the author. The frontend uploads photos against `getLastSavedId()` after create, so they attach to the returned (merged) record automatically - the facade must read the returned record's id (it does). The trip flow creates its mirror record with `skipDuplicateCheck`. Full rules: `features/trips/FEATURE.md`.
 
 **Photo/file inputs.** All four photo-adding spots in `add-maintenance-panel` and the add tile in `invoice-scan` use the shared `<app-image-source-picker>` (`shared/component/image-source-picker/`) — no hand-rolled `<input type="file">` is left in the feature. Fuel receipt/pump and odometer: `variant="split"` (`fullWidth`, `[busy]` bound to `receiptScan`/`odometerScan` status scanning|retrying), handlers `onReceiptFilesSelected`/`onOdometerFilesSelected` take the first file of the `ImageSourceSelection` and feed the unchanged `resize` -> `_scanPhoto` path; the done/scanning/failed status (thumbnail, hint, error) is a separate `.amp-capture-status` line under the picker, and the two pickers are stacked (one column) so the labels fit. Invoices (edit mode), attachments and the scan area: `variant="split"` (`fullWidth`), `[multiple]="true"`, `cameraAccept="image/*"`, `galleryAccept` = jpeg/png/webp/pdf (scan: `image/*,application/pdf`); `onInvoiceFilesSelected`/`onFilesSelected` take `event.files`. Same split look as everywhere; no host CSS constrains it.
 
@@ -1028,3 +1034,6 @@ Charging losses: the list endpoints (`getAll`/`getAllByUser`, also bootstrap) al
   worth knowing if that creation path is ever changed to carry a real cost.
 
 - **Record detail → edit (fixed 2026-12-10):** the detail page opens `add-maintenance-panel` for editing and must pass `[cars]` and `[selectedCarId]` (from `MaintenanceFacade.cars$` / `record.car_id`); without them the panel can't resolve the car and silently hides the whole "What was changed?" block. The detail's "What was changed" card is `workItems(rec)` in `maintenance-record-detail.component.ts` (group icon per item).
+
+### Possible-duplicate check on create (2026-12)
+Backend 409 `POSSIBLE_DUPLICATE` on `POST maintenance-record`. `MaintenanceState.createRecord` does not raise the error toast for it (just clears `submitting`); `add-maintenance-panel._send()` asks via the shared `DuplicateExpensePromptService` and resends with `duplicate_resolution`/`merge_into` (cast on the DTO - generated client untouched). A merged response (`merged_with`) replaces the existing row in state (no second row) and shows the merged toast instead of the create-success toast; uploads use the returned id via `getLastSavedId()`.

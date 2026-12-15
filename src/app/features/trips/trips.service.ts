@@ -5,7 +5,9 @@ import { environment } from '../../../environments/environment';
 import {
   CreateTripPayload,
   GeoReverseResult,
+  SharedTripDto,
   Trip,
+  TripAccessDto,
   TripExpense,
   TripExpensePayload,
   TripFinishBody,
@@ -26,7 +28,7 @@ export class TripsService {
   private readonly _http = inject(HttpClient);
   private readonly _base = `${environment.apiUrl}/trip`;
   private readonly _tripsChanged$ = new Subject<void>();
-  /** Emits after a trip was created, edited, finished, reopened or deleted (drives the car hub tile's subtitle). */
+  /** Emits after a trip was created, edited, finished, reopened, deleted or a share was accepted/declined/left (drives the car hub tile's subtitle). */
   readonly tripsChanged$ = this._tripsChanged$.asObservable();
 
   /** All trips of a car, each with its `summary` (no `expenses`). */
@@ -103,6 +105,40 @@ export class TripsService {
   /** Saves a (possibly edited) story as a DRAFT Jurnal entry linked to the trip. */
   saveStory(tripId: number, body: TripStorySaveBody): Observable<{ blog_entry_id: number }> {
     return this._http.post<{ blog_entry_id: number }>(`${this._base}/${tripId}/story/save`, body);
+  }
+
+  // ─── Sharing (one trip with another user, no roles) ────────────────────────
+  /** Trips other users shared with me, including pending invites. */
+  getSharedTrips(): Observable<SharedTripDto[]> {
+    return this._http.get<SharedTripDto[]>(`${this._base}/shared`);
+  }
+
+  /** Creator first, then accepted people and pending invites. */
+  getAccess(tripId: number): Observable<TripAccessDto[]> {
+    return this._http.get<TripAccessDto[]>(`${this._base}/${tripId}/access`);
+  }
+
+  /** Creator / car owner only. Errors: 404 unknown email, 400 `TRIP_SHARE_SELF|ALREADY_INVITED|ALREADY_HAS_ACCESS`. */
+  inviteUser(tripId: number, email: string): Observable<TripAccessDto> {
+    return this._http.post<TripAccessDto>(`${this._base}/${tripId}/access/invite`, { email });
+  }
+
+  acceptShare(tripId: number): Observable<TripAccessDto> {
+    return this._http.post<TripAccessDto>(`${this._base}/${tripId}/access/accept`, {}).pipe(tap(() => this._tripsChanged$.next()));
+  }
+
+  declineShare(tripId: number): Observable<unknown> {
+    return this._http.post(`${this._base}/${tripId}/access/decline`, {}).pipe(tap(() => this._tripsChanged$.next()));
+  }
+
+  /** The invited/shared user gives up their own access. */
+  leaveTrip(tripId: number): Observable<unknown> {
+    return this._http.delete(`${this._base}/${tripId}/access/leave`).pipe(tap(() => this._tripsChanged$.next()));
+  }
+
+  /** Creator / car owner removes a person (or cancels a pending invite). */
+  removeAccess(tripId: number, userId: number): Observable<unknown> {
+    return this._http.delete(`${this._base}/${tripId}/access/${userId}`);
   }
 
   /** Scans a receipt photo (multipart `file`, `lang`, `currency_hint`) and returns what could be read from it. */

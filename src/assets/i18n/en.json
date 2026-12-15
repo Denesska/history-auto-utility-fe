@@ -111,7 +111,8 @@
       "expired": "expired"
     },
     "invites": {
-      "accept": "Accept"
+      "accept": "Accept",
+      "decline": "Decline"
     },
     "notifications": {
       "title": "Notifications",
@@ -192,7 +193,10 @@
       "businessAccessRejected": "The request for \"{{company}}\" was rejected.",
       "businessAccessRejectedWithReason": "The request for \"{{company}}\" was rejected. Reason: {{reason}}",
       "aiQuotaBlocked": "{{user}} reached the AI limit ({{reason}}) on {{feature}}",
-      "aiQuotaGlobal": "The global daily AI limit was reached — automatic scanning is paused for everyone."
+      "aiQuotaGlobal": "The global daily AI limit was reached — automatic scanning is paused for everyone.",
+      "tripShared": "{{name}} shared the trip {{trip}} with you",
+      "tripShareAccepted": "{{name}} accepted the invitation to {{trip}}",
+      "tripShareRemoved": "{{name}} removed your access to the trip {{trip}}"
     },
     "addVehicle": "Add vehicle",
     "settings": "Settings",
@@ -275,6 +279,7 @@
           "FOOD": "Dinner with the family",
           "TOLLS": "Austrian motorway vignette",
           "PARKING": "City centre parking",
+          "FINES": "Traffic or parking fine",
           "ACTIVITIES": "Museum tickets",
           "SHOPPING": "Souvenirs",
           "OTHER": "Short note about this expense"
@@ -319,6 +324,14 @@
         "today": "Today",
         "sameAsLastExpense": "Same day as last expense ({{date}})",
         "lastDayOfTrip": "Last day of the trip ({{date}})"
+      },
+      "vignette": {
+        "label": "Vignette",
+        "no": "No",
+        "yes": "Yes",
+        "start": "Valid from (optional)",
+        "hint": "Automatically added to Documents as a vignette.",
+        "validUntil": "Valid until {{date}}."
       }
     },
     "tab": "Trips",
@@ -412,7 +425,8 @@
       "wrapUp": {
         "title": "Final report",
         "finishedOn": "Finished on {{date}}"
-      }
+      },
+      "vignetteUntil": "Valid until {{date}}"
     },
     "story": {
       "title": "Trip story",
@@ -589,6 +603,7 @@
       "FOOD": "Food & drinks",
       "TOLLS": "Road taxes & tolls",
       "PARKING": "Parking",
+      "FINES": "Fines",
       "ACTIVITIES": "Activities",
       "SHOPPING": "Shopping",
       "OTHER": "Other"
@@ -628,6 +643,26 @@
     "view": {
       "openPhoto": "Open photo",
       "linkedExpense": "Linked expense"
+    },
+    "share": {
+      "title": "Share trip",
+      "subtitle": "Manage who can see and edit {{name}}",
+      "button": "Share trip",
+      "owner": "Creator",
+      "sectionTitle": "Trips shared with me",
+      "expenseLocked": "This expense is linked to the car owner's records (Istoric / Documents) and can only be changed by someone with access to the car.",
+      "leave": {
+        "header": "Leave trip",
+        "message": "You will no longer see \"{{name}}\". The trip stays with its creator.",
+        "cta": "Leave trip"
+      },
+      "errors": {
+        "TRIP_SHARE_SELF": "You can't share a trip with yourself.",
+        "TRIP_SHARE_ALREADY_INVITED": "This person has already been invited.",
+        "TRIP_SHARE_ALREADY_HAS_ACCESS": "This person already has access to the trip.",
+        "notFound": "No user found with this email address.",
+        "generic": "Could not send the invitation."
+      }
     }
   },
   "navHistory": {
@@ -2010,17 +2045,8 @@
     },
     "shareVehicle": {
       "subtitle": "Manage who can access {{name}}",
-      "inviteUser": "Invite user",
       "emailAddress": "Email address",
-      "searchPlaceholder": "Search by name or email",
-      "searchHint": "Type at least 3 characters of a name or email address.",
-      "inviteAddress": "Invite",
-      "sending": "Sending…",
-      "sendInvite": "Send invite",
       "inviteError": "Could not send invitation.",
-      "peopleWithAccess": "People with access",
-      "pending": "Pending",
-      "cancelInvite": "Cancel",
       "roles": {
         "owner": "Owner",
         "full": "Full",
@@ -2236,6 +2262,22 @@
     }
   },
   "shared": {
+    "duplicateExpense": {
+      "at": "at",
+      "cancel": "Cancel",
+      "merged": "The expense already existed (added by {{name}}) — information merged.",
+      "same": {
+        "title": "Expense already added",
+        "message": "You already added an expense of {{amount}} {{currency}} on {{date}}{{description}}. Are you sure you want to record it again?",
+        "separate": "Add anyway"
+      },
+      "other": {
+        "title": "This looks like the same expense",
+        "message": "{{name}} already added {{amount}} {{currency}} on {{date}}{{description}}{{location}}. Is it the same expense?",
+        "separate": "No, it is a different one",
+        "merge": "Yes, merge"
+      }
+    },
     "placeField": {
       "lastPlace": "Last place: {{name}}",
       "onMap": "On map",
@@ -2321,6 +2363,17 @@
       "message": "You have unsaved changes. If you leave now, they will be lost.",
       "keepEditing": "Stay",
       "discard": "Discard"
+    },
+    "sharePeople": {
+      "inviteUser": "Invite user",
+      "searchPlaceholder": "Search by name or email",
+      "searchHint": "Type at least 3 characters of a name or email address.",
+      "inviteAddress": "Invite",
+      "sending": "Sending…",
+      "sendInvite": "Send invite",
+      "peopleWithAccess": "People with access",
+      "pending": "Pending",
+      "cancelInvite": "Cancel"
     }
   },
   "buildInfo": {

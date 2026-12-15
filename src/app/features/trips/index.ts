@@ -7,3 +7,6 @@
  * exported here — the shell lazy-loads them by relative path (loadChildren).
  */
 export { provideTripsCarPage } from './trips.car-page';
+export { TripsService } from './trips.service';
+export { tripRootPath } from './trips.routes.const';
+export { SharedTripsSectionComponent } from './shared-trips-section/shared-trips-section.component';

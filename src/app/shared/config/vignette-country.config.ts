@@ -35,7 +35,7 @@ const Y1: VignetteDuration = { key: 'year1', years: 1 };
  * stays editable, since a few (CH, HU annual) follow calendar rules we don't model.
  */
 export const VIGNETTE_COUNTRIES: readonly VignetteCountry[] = [
-    { code: 'RO', durations: [] },
+    { code: 'RO', durations: [D(1), D(7), D(30), D(90), Y1], defaultDuration: 'days7' },
     { code: 'HU', durations: [D(1), D(10), M(1), Y1], defaultDuration: 'days10' },
     { code: 'AT', durations: [D(1), D(10), M(2), Y1], defaultDuration: 'days10' },
     { code: 'BG', durations: [{ key: 'weekend', days: 3 }, D(7), M(1), M(3), Y1], defaultDuration: 'days7' },

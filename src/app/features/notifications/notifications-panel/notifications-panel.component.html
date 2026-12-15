@@ -34,6 +34,28 @@
             {{ acceptingNotifId === notif.id ? '...' : ('sidebar.invites.accept' | transloco) }}
           </button>
         </div>
+      } @else if (notif.type === 'TRIP_SHARED' && isTripSharePending(notif.data['tripId'])) {
+        <div class="np-row">
+          <div class="np-car-info">
+            <ion-icon name="map-outline" class="np-car-icon"></ion-icon>
+            <span class="np-car-name">{{ notif.data['tripTitle'] }}</span>
+            <span class="np-role">{{ notif.data['invitedByName'] }}</span>
+          </div>
+          <div class="np-btn-group">
+            <button
+              class="np-decline-btn"
+              [disabled]="acceptingNotifId === notif.id"
+              (click)="declineTripShareNotification(notif)">
+              {{ 'sidebar.invites.decline' | transloco }}
+            </button>
+            <button
+              class="np-accept-btn"
+              [disabled]="acceptingNotifId === notif.id"
+              (click)="acceptTripShareNotification(notif)">
+              {{ acceptingNotifId === notif.id ? '...' : ('sidebar.invites.accept' | transloco) }}
+            </button>
+          </div>
+        </div>
       } @else if (notif.type === 'ORG_INVITED' && !isOrgInviteAccepted(notif.data['organizationId'])) {
         <div class="np-row">
           <div class="np-car-info">
@@ -54,7 +76,7 @@
           [class.np-row--unread]="!notif.read_at"
           (click)="onNotificationClick(notif)">
           <div class="np-car-info">
-            <ion-icon [name]="notif.type === 'AI_QUOTA_BLOCKED' ? 'sparkles-outline' : 'car-outline'" class="np-car-icon"></ion-icon>
+            <ion-icon [name]="notif.type === 'AI_QUOTA_BLOCKED' ? 'sparkles-outline' : notif.type.startsWith('TRIP_') ? 'map-outline' : 'car-outline'" class="np-car-icon"></ion-icon>
             @if (notif.type === 'CAR_SHARED') {
               <span>{{ 'sidebar.notifications.carShared' | transloco:{ name: notif.data['invitedByName'], car: notif.data['carLabel'] } }}</span>
             } @else if (notif.type === 'CAR_ACCESS_REMOVED') {
@@ -63,6 +85,12 @@
               <span>{{ 'sidebar.notifications.roleChanged' | transloco:{ name: notif.data['changedByName'], car: notif.data['carLabel'], role: (notif.data['role'] | lowercase) } }}</span>
             } @else if (notif.type === 'CAR_ACCESS_ACCEPTED') {
               <span>{{ 'sidebar.notifications.accessAccepted' | transloco:{ name: notif.data['acceptedByName'], car: notif.data['carLabel'] } }}</span>
+            } @else if (notif.type === 'TRIP_SHARED') {
+              <span>{{ 'sidebar.notifications.tripShared' | transloco:{ name: notif.data['invitedByName'], trip: notif.data['tripTitle'] } }}</span>
+            } @else if (notif.type === 'TRIP_SHARE_ACCEPTED') {
+              <span>{{ 'sidebar.notifications.tripShareAccepted' | transloco:{ name: notif.data['acceptedByName'], trip: notif.data['tripTitle'] } }}</span>
+            } @else if (notif.type === 'TRIP_SHARE_REMOVED') {
+              <span>{{ 'sidebar.notifications.tripShareRemoved' | transloco:{ name: notif.data['removedByName'], trip: notif.data['tripTitle'] } }}</span>
             } @else if (notif.type === 'DOCUMENT_EXPIRING') {
               <span>{{ ('sidebar.notifications.documentExpiring.' + (notif.data['daysLeft'] < 0 ? 'expired' : notif.data['daysLeft'] === 0 ? 'today' : notif.data['daysLeft'] === 1 ? 'tomorrow' : 'days')) | transloco:{ doc: ('sidebar.notifications.docTypes.' + (notif.data['docType'] || 'OTHER') | transloco), car: notif.data['carLabel'], days: daysText(notif.data['daysLeft']) } }}</span>
             } @else if (notif.type === 'MAINTENANCE_DUE') {

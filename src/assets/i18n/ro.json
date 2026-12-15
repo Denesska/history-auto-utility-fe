@@ -111,7 +111,8 @@
       "expired": "a expirat"
     },
     "invites": {
-      "accept": "Acceptă"
+      "accept": "Acceptă",
+      "decline": "Refuză"
     },
     "notifications": {
       "title": "Notificări",
@@ -192,7 +193,10 @@
       "businessAccessRejected": "Cererea pentru „{{company}}” a fost respinsă.",
       "businessAccessRejectedWithReason": "Cererea pentru „{{company}}” a fost respinsă. Motiv: {{reason}}",
       "aiQuotaBlocked": "{{user}} a atins limita de AI ({{reason}}) la {{feature}}",
-      "aiQuotaGlobal": "Limita globală zilnică de AI a fost atinsă — scanarea automată e pusă pe pauză pentru toți."
+      "aiQuotaGlobal": "Limita globală zilnică de AI a fost atinsă — scanarea automată e pusă pe pauză pentru toți.",
+      "tripShared": "{{name}} a partajat călătoria {{trip}} cu tine",
+      "tripShareAccepted": "{{name}} a acceptat invitația la {{trip}}",
+      "tripShareRemoved": "{{name}} ți-a retras accesul la călătoria {{trip}}"
     },
     "addVehicle": "Adaugă vehicul",
     "settings": "Setări",
@@ -275,6 +279,7 @@
           "FOOD": "Cină cu familia",
           "TOLLS": "Vinietă auto Austria",
           "PARKING": "Parcare în centru",
+          "FINES": "Amendă de circulație",
           "ACTIVITIES": "Bilete la muzeu",
           "SHOPPING": "Suveniruri",
           "OTHER": "Scurtă notă despre această cheltuială"
@@ -319,6 +324,14 @@
         "today": "Azi",
         "sameAsLastExpense": "Aceeași zi cu ultima cheltuială ({{date}})",
         "lastDayOfTrip": "Ultima zi a călătoriei ({{date}})"
+      },
+      "vignette": {
+        "label": "Vignetă",
+        "no": "Nu",
+        "yes": "Da",
+        "start": "Valabilă de la (opțional)",
+        "hint": "Se adaugă automat în Documente ca rovinietă/vignetă.",
+        "validUntil": "Valabilă până la {{date}}."
       }
     },
     "tab": "Călătorii",
@@ -412,7 +425,8 @@
       "wrapUp": {
         "title": "Raport final",
         "finishedOn": "Încheiată pe {{date}}"
-      }
+      },
+      "vignetteUntil": "Valabilă până la {{date}}"
     },
     "story": {
       "title": "Povestea călătoriei",
@@ -589,6 +603,7 @@
       "FOOD": "Mâncare și băuturi",
       "TOLLS": "Taxe de drum și autostradă",
       "PARKING": "Parcare",
+      "FINES": "Amenzi",
       "ACTIVITIES": "Activități",
       "SHOPPING": "Cumpărături",
       "OTHER": "Altele"
@@ -628,6 +643,26 @@
     "view": {
       "openPhoto": "Deschide poza",
       "linkedExpense": "Cheltuială asociată"
+    },
+    "share": {
+      "title": "Partajează călătoria",
+      "subtitle": "Gestionează cine poate vedea și edita {{name}}",
+      "button": "Partajează călătoria",
+      "owner": "Creator",
+      "sectionTitle": "Călătorii partajate cu mine",
+      "expenseLocked": "Această cheltuială este legată de înregistrările proprietarului mașinii (Istoric / Documente) și poate fi modificată doar de cineva cu acces la mașină.",
+      "leave": {
+        "header": "Părăsește călătoria",
+        "message": "Nu vei mai vedea „{{name}}”. Călătoria rămâne la creatorul ei.",
+        "cta": "Părăsește călătoria"
+      },
+      "errors": {
+        "TRIP_SHARE_SELF": "Nu poți partaja o călătorie cu tine însuți.",
+        "TRIP_SHARE_ALREADY_INVITED": "Această persoană a fost deja invitată.",
+        "TRIP_SHARE_ALREADY_HAS_ACCESS": "Această persoană are deja acces la călătorie.",
+        "notFound": "Nu există niciun utilizator cu această adresă de email.",
+        "generic": "Invitația nu a putut fi trimisă."
+      }
     }
   },
   "navHistory": {
@@ -1517,17 +1552,8 @@
     },
     "shareVehicle": {
       "subtitle": "Gestionează cine are acces la {{name}}",
-      "inviteUser": "Invită utilizator",
       "emailAddress": "Adresă de email",
-      "searchPlaceholder": "Caută după nume sau email",
-      "searchHint": "Scrie cel puțin 3 caractere din nume sau adresa de email.",
-      "inviteAddress": "Invită",
-      "sending": "Se trimite…",
-      "sendInvite": "Trimite invitația",
       "inviteError": "Invitația nu a putut fi trimisă.",
-      "peopleWithAccess": "Persoane cu acces",
-      "pending": "În așteptare",
-      "cancelInvite": "Anulează",
       "roles": {
         "owner": "Proprietar",
         "full": "Complet",
@@ -1768,6 +1794,22 @@
     }
   },
   "shared": {
+    "duplicateExpense": {
+      "at": "la",
+      "cancel": "Anulează",
+      "merged": "Cheltuiala exista deja (adăugată de {{name}}) — am unit informațiile.",
+      "same": {
+        "title": "Cheltuială deja adăugată",
+        "message": "Ai adăugat deja o cheltuială de {{amount}} {{currency}} pe {{date}}{{description}}. Sigur vrei s-o înregistrezi din nou?",
+        "separate": "Adaugă oricum"
+      },
+      "other": {
+        "title": "Pare aceeași cheltuială",
+        "message": "{{name}} a adăugat deja {{amount}} {{currency}} pe {{date}}{{description}}{{location}}. E aceeași cheltuială?",
+        "separate": "Nu, e alta",
+        "merge": "Da, unește"
+      }
+    },
     "placeField": {
       "lastPlace": "Ultimul loc: {{name}}",
       "onMap": "Pe hartă",
@@ -1853,6 +1895,17 @@
       "message": "Ai modificări nesalvate. Dacă ieși acum, le vei pierde.",
       "keepEditing": "Rămân",
       "discard": "Renunț"
+    },
+    "sharePeople": {
+      "inviteUser": "Invită utilizator",
+      "searchPlaceholder": "Caută după nume sau email",
+      "searchHint": "Scrie cel puțin 3 caractere din nume sau adresa de email.",
+      "inviteAddress": "Invită",
+      "sending": "Se trimite…",
+      "sendInvite": "Trimite invitația",
+      "peopleWithAccess": "Persoane cu acces",
+      "pending": "În așteptare",
+      "cancelInvite": "Anulează"
     }
   },
   "login": {

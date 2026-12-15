@@ -15,6 +15,7 @@ import {
   businessOutline,
   carOutline,
   closeOutline,
+  mapOutline,
   notificationsOffOutline,
   notificationsOutline,
   sparklesOutline,
@@ -28,6 +29,7 @@ import { CARS_ROUTES, CarAccessFacade } from '@hau/features/cars';
 import { SessionContextService } from '@hau/core/session/session-context.service';
 import { OrganizationApiService } from '@hau/features/organization';
 import { AUTH_ROUTES } from '@hau/features/auth';
+import { TripsService, tripRootPath } from '@hau/features/trips';
 import { BootstrapFacade } from '@hau/shared/state/bootstrap/bootstrap.facade';
 import { NotificationsFacade } from '@hau/shared/state/notifications/notifications.facade';
 import { NotificationDto } from '@hau/core/notifications-api.service';
@@ -59,6 +61,7 @@ export class NotificationsPanelComponent implements OnInit {
   private readonly notificationsApi = inject(NotificationsApiService);
   private readonly toastCtrl = inject(ToastController);
   private readonly reminderMute = inject(ReminderMuteService);
+  private readonly tripsService = inject(TripsService);
   /** Id of the notification whose "mute this car" duration picker is open. */
   muteMenuFor: number | null = null;
 
@@ -66,6 +69,9 @@ export class NotificationsPanelComponent implements OnInit {
   unreadCount = 0;
   acceptedCarIds = new Set<number>();
   acceptedOrgIds = new Set<number>();
+  /** Trips whose share invite is still waiting for an answer (from `GET trip/shared`). */
+  pendingTripIds = new Set<number>();
+  private _knownTripShareIds = new Set<number>();
   acceptingNotifId: number | null = null;
 
   constructor() {
@@ -74,6 +80,7 @@ export class NotificationsPanelComponent implements OnInit {
       businessOutline,
       carOutline,
       closeOutline,
+      mapOutline,
       notificationsOffOutline,
       notificationsOutline,
       sparklesOutline,
@@ -85,6 +92,7 @@ export class NotificationsPanelComponent implements OnInit {
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe(items => {
         this.notifications = items;
+        this._refreshTripShares(items);
       });
 
     this.notificationsFacade.unreadCount$
@@ -113,6 +121,55 @@ export class NotificationsPanelComponent implements OnInit {
           orgs.filter(o => o.accepted_at).map(o => o.id),
         );
       });
+  }
+
+  /** Pending invites come from the trips API (the notification itself can't tell whether it was already answered). */
+  private _refreshTripShares(items: NotificationDto[]): void {
+    if (!this.sessionContext.isPersonal()) return;
+    const ids = items.filter(n => n.type === 'TRIP_SHARED').map(n => Number(n.data['tripId']));
+    if (ids.length === 0 || ids.every(id => this._knownTripShareIds.has(id))) return;
+    ids.forEach(id => this._knownTripShareIds.add(id));
+    this.tripsService
+      .getSharedTrips()
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe({
+        next: list => (this.pendingTripIds = new Set(list.filter(t => t.pending).map(t => t.id))),
+        error: () => {},
+      });
+  }
+
+  isTripSharePending(tripId: number): boolean {
+    return this.pendingTripIds.has(Number(tripId));
+  }
+
+  acceptTripShareNotification(notif: NotificationDto): void {
+    const tripId = Number(notif.data['tripId']);
+    this.acceptingNotifId = notif.id;
+    this.tripsService.acceptShare(tripId).subscribe({
+      next: () => {
+        this.pendingTripIds.delete(tripId);
+        this.acceptingNotifId = null;
+        this.notificationsFacade.markAsRead(notif.id);
+      },
+      error: () => {
+        this.acceptingNotifId = null;
+      },
+    });
+  }
+
+  declineTripShareNotification(notif: NotificationDto): void {
+    const tripId = Number(notif.data['tripId']);
+    this.acceptingNotifId = notif.id;
+    this.tripsService.declineShare(tripId).subscribe({
+      next: () => {
+        this.pendingTripIds.delete(tripId);
+        this.acceptingNotifId = null;
+        this.notificationsFacade.delete(notif.id);
+      },
+      error: () => {
+        this.acceptingNotifId = null;
+      },
+    });
   }
 
   isCarShareAccepted(carId: number): boolean {
@@ -290,6 +347,13 @@ export class NotificationsPanelComponent implements OnInit {
       }
       return;
     }
+
+    if (notif.type === 'TRIP_SHARED' || notif.type === 'TRIP_SHARE_ACCEPTED') {
+      void this.router.navigate([tripRootPath(Number(notif.data['tripId']))]);
+      return;
+    }
+
+    if (notif.type === 'TRIP_SHARE_REMOVED') return; // access is gone, nothing to open
 
     if (notif.type === 'BUSINESS_ACCESS_APPROVED' || notif.type === 'BUSINESS_ACCESS_REJECTED') {
       // Back to the org picker's create/request flow — `?create=1` opens it directly regardless
