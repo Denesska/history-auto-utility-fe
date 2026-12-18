@@ -75,9 +75,9 @@
     </dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Used to take photos of your vehicles and documents.</string>
+	<string>Used to take photos of your vehicles, documents, invoices, receipts, identity documents for sale contracts and trip memories.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Used to pre-fill the place and currency of trip expenses.</string>
+	<string>HAU uses your location only when you ask for it (Use my current location, the map or the Live screen) to fill in the place and currency of trip expenses and memories and to show your position, speed and altitude. It is never used in the background.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

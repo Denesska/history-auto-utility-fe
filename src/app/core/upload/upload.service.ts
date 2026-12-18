@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { from, Observable, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { shrinkImageIfLarge } from '@hau/shared/utils/image-resize.util';
+import { shrinkImageIfLarge, stripImageMetadata } from '@hau/shared/utils/image-resize.util';
 
 export type UploadContextType = 'car' | 'maintenance' | 'maintenance_invoice' | 'document' | 'inspection' | 'journal' | 'trip_expense' | 'trip_moment';
 
@@ -12,6 +12,13 @@ const UPLOAD_SHRINK: Partial<Record<UploadContextType, { maxDimension: number; q
   // Receipts stay sharp enough to read; the AI scan sends its own smaller copy.
   trip_expense: { maxDimension: 2400, quality: 0.9 },
 };
+
+/**
+ * Contexts whose images are always re-encoded WITHOUT metadata (EXIF / GPS), whatever their size: the privacy
+ * policy promises trip photos (memories and receipts) never reach storage with their location. An image whose
+ * metadata can't be removed fails the upload instead of going up as is.
+ */
+const STRIP_METADATA: ReadonlySet<UploadContextType> = new Set<UploadContextType>(['trip_moment', 'trip_expense']);
 
 export interface UploadResult {
   fileId: number;
@@ -85,9 +92,15 @@ export class UploadService {
 
   // ── Private helpers ────────────────────────────────────────────────────────
 
-  /** Shrinks big photos for the contexts that opt in (no-op when already small or not decodable). */
+  /**
+   * Trip contexts: always strip metadata (and shrink). Other contexts that opt in: shrink big photos only
+   * (no-op when already small or not decodable).
+   */
   private _prepare(file: File, contextType: UploadContextType): Promise<File> {
     const cfg = UPLOAD_SHRINK[contextType];
+    if (STRIP_METADATA.has(contextType)) {
+      return stripImageMetadata(file, cfg?.maxDimension ?? 2560, cfg?.quality ?? 0.85);
+    }
     return cfg ? shrinkImageIfLarge(file, cfg.maxDimension, cfg.quality) : Promise.resolve(file);
   }
 

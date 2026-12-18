@@ -1,4 +1,4 @@
-<p><em>Version 2026-11-28 · Last updated 28 November 2026</em></p>
+<p><em>Version 2026-12-18 · Last updated 18 December 2026</em></p>
 
 <p><em>This is an English translation provided for convenience. The <a href="/legal/privacy">Romanian version</a> is the authoritative text, and it prevails in case of any discrepancy.</em></p>
 
@@ -56,6 +56,36 @@
       <td>For as long as the account exists</td>
     </tr>
     <tr>
+      <td>Trips: name, destination, dates, odometer, budget, expenses (category, description, amount, currency, date/time, place, notes), memories (text, rating, date/time, place) and photos</td>
+      <td>Keeping track of trip expenses and the trip diary</td>
+      <td>Performance of the contract</td>
+      <td>Until the User deletes the entry, the trip, the vehicle or the account</td>
+    </tr>
+    <tr>
+      <td>Location: the device's GPS coordinates (approximate or precise, depending on the permission granted), altitude and speed, read only while the App is open and only when you choose "Use my current location", the map or the Live screen; the coordinates of a place picked on the map or found by search; the date, time and GPS coordinates in photos added to memories, read on the device to fill in the memory's date and place. The App does not collect location in the background, and photos are uploaded without this metadata.</td>
+      <td>Filling in the place and currency of expenses and memories, showing your position on the map and on the Live screen, saving a moment with its position, altitude and speed</td>
+      <td>Performance of the contract, at the User's request; the system location permission can be withdrawn at any time</td>
+      <td>Saved coordinates, altitude and speed are kept for as long as the entry exists; a position used only for display or search is not saved</td>
+    </tr>
+    <tr>
+      <td>Trip sharing: invitations and other users' access to a trip, including its expenses, memories, photos and their locations</td>
+      <td>Lets several users keep the same trip together</td>
+      <td>Performance of the contract</td>
+      <td>For as long as the sharing lasts</td>
+    </tr>
+    <tr>
+      <td>Photo of a receipt or a service invoice, sent to Google (Gemini API) to read the expense automatically</td>
+      <td>Pre-filling the trip expense or the service record</td>
+      <td>Performance of the contract, at the User's request</td>
+      <td>The photo stays attached to the entry; Google does not use the data to train its models (Section 6)</td>
+    </tr>
+    <tr>
+      <td>Trip story and Journal assistant: trip data (without GPS coordinates), the selected texts and photos, sent to Google (Gemini API)</td>
+      <td>Generating or correcting a Journal text, at the User's request</td>
+      <td>Performance of the contract, at the User's request</td>
+      <td>The result is saved as a Journal draft; Google does not use the data to train its models</td>
+    </tr>
+    <tr>
       <td>Vehicle sharing: invitations and roles granted to other users</td>
       <td>Allows multiple users to collaborate on the same vehicle</td>
       <td>Performance of the contract</td>
@@ -98,12 +128,6 @@
       <td>For as long as the account exists</td>
     </tr>
     <tr>
-      <td>Navigation relay: destination link sent to the vehicle's head unit (BMW)</td>
-      <td>Sending a destination to the vehicle's navigation system, at the User's request</td>
-      <td>Performance of the contract</td>
-      <td>Not stored after transmission</td>
-    </tr>
-    <tr>
       <td>Proof of acceptance of the Terms: date, document version, IP address, user agent</td>
       <td>Demonstrating acceptance of the Terms and Privacy Policy</td>
       <td>Legitimate interest / legal obligation</td>
@@ -125,6 +149,7 @@
   <li><strong>from Google Sign-In</strong> — email, name, profile picture, Google ID, upon sign-in;</li>
   <li><strong>from the Organization</strong> you belong to — if you hold an organization-managed account, the Organization creates your account and may enter data about you (e.g. driver assignments);</li>
   <li><strong>from other users</strong> — for example, when another user invites you to share a vehicle, or enters your data as a party in a sale-purchase contract.</li>
+  <li><strong>from your device</strong> — location (only with your permission and while the App is open) and the metadata (date, time, GPS coordinates) of photos you add to memories;</li>
 </ul>
 
 <h2>4. Is providing the data mandatory?</h2>
@@ -145,13 +170,13 @@
     </tr>
     <tr>
       <td>Cloudflare, Inc.</td>
-      <td>File storage (R2) — photos, documents, contract PDFs; network/CDN; extraction of data from the ID card scan (Workers AI)</td>
+      <td>File storage (R2) — photos, documents, contract PDFs; network/CDN; extraction of data from the ID card scan and, only when Gemini is unavailable, from vehicle documents (Workers AI)</td>
       <td>USA; Workers AI may process the request in Cloudflare data centres in several countries</td>
       <td>Data Privacy Framework (DPF) and Standard Contractual Clauses (SCC)</td>
     </tr>
     <tr>
       <td>Google (Google Ireland Limited / Google LLC)</td>
-      <td>Authentication (Google Sign-In); push notifications (Firebase Cloud Messaging — device token and notification content); automatic document extraction (Gemini API)</td>
+      <td>Authentication (Google Sign-In); push notifications (Firebase Cloud Messaging — device token and notification content); automatic extraction from documents, invoices and receipts, the trip story and the Journal assistant (Gemini API)</td>
       <td>USA / EU</td>
       <td>DPF and Standard Contractual Clauses (SCC)</td>
     </tr>
@@ -160,6 +185,24 @@
       <td>Sending transactional emails — reminders, invitations, account notifications</td>
       <td>EU</td>
       <td>—</td>
+    </tr>
+    <tr>
+      <td>OpenStreetMap Foundation (tile.openstreetmap.org, Nominatim)</td>
+      <td>Showing the map (requests go straight from the device: IP address and the map area shown, including on the Live screen); turning coordinates into place names (through our server, without account data; coordinates rounded to about 1 km, exact only for a point picked on the map or for the position on the Live screen)</td>
+      <td>United Kingdom; map tiles are delivered through a global CDN</td>
+      <td>European Commission adequacy decision for the United Kingdom</td>
+    </tr>
+    <tr>
+      <td>Komoot GmbH (Photon)</td>
+      <td>Place search: the search text and a reference position, through our server, without account data</td>
+      <td>Germany (EU)</td>
+      <td>Processing in the EU, no international transfer</td>
+    </tr>
+    <tr>
+      <td>Open-Meteo</td>
+      <td>Estimating altitude from coordinates, through our server, without account data, only when the phone does not provide it (Live screen)</td>
+      <td>Switzerland</td>
+      <td>European Commission adequacy decision for Switzerland</td>
     </tr>
     <tr>
       <td>National Bank of Romania (BNR)</td>
@@ -174,7 +217,9 @@
 <h2>6. Automated processing through artificial intelligence</h2>
 <p>To make data entry easier, the App may send:</p>
 <ul>
-  <li>images of vehicle documents (insurance policy, ITP, etc.) to <strong>Google (Gemini API)</strong>, for automatic extraction of relevant fields (e.g. policy number, validity period). We use the Gemini API on a paid plan, under which Google does not use request and response content to train its models;</li>
+  <li>images of vehicle documents (insurance policy, ITP, etc.) to <strong>Google (Gemini API)</strong>, for automatic extraction of relevant fields (e.g. policy number, validity period). We use the Gemini API on a paid plan, under which Google does not use request and response content to train its models. If Gemini is unavailable, the image may be processed by Cloudflare (Workers AI), under the conditions described below for Cloudflare;</li>
+  <li>a receipt photo, when scanning a trip expense, and service invoices, to <strong>Google (Gemini API)</strong>, to read the amount, date, place and other fields automatically;</li>
+  <li>at your request, the data of a finished trip (name, dates, expenses, place names and countries, the notes and photos you select — no GPS coordinates), or your Journal texts, to <strong>Google (Gemini API)</strong>, to generate or correct a text. Photos are sent without metadata;</li>
   <li>the ID card scan, within the contract generator, to <strong>Cloudflare (Workers AI)</strong>, for automatic extraction of the party's identification data. The image is not stored by the App, and the extracted values are not logged. The request may be processed in Cloudflare data centres outside the EU; the transfer relies on the safeguards in Section 5 (DPF and SCC).</li>
 </ul>
 <p>The result of this automatic extraction may occasionally be incorrect or incomplete — the User must check and, if necessary, correct the data before relying on it.</p>
@@ -191,6 +236,8 @@
   <li>Account data is kept for as long as the account is active.</li>
   <li>Upon account deletion: personal data is deleted immediately, the user record is anonymized, files are deleted from storage, and backups still containing them are rotated out <strong>within 30 days</strong>.</li>
   <li>Data entered by an Organization remains with the Organization, subject to its own policies.</li>
+  <li>Trips, expenses, memories and saved locations are kept until you delete them; deleting a trip, an expense or a memory also removes its photos.</li>
+  <li>Account deletion also deletes your trips with all their content (including photos other participants added), the expenses and memories you added to other users' trips, with their photos, and your trip invitations. A trip you created on another user's vehicle stays for the other participants only if they added expenses or memories to it, without your name and your notes. A refuel that also appears in the History of another user's vehicle stays in that vehicle's History, without your name, photos and location.</li>
   <li>Sale-purchase contract party data is automatically deleted 90 days after generation by default, or after up to 5 years if the User explicitly chose that duration.</li>
   <li>Server logs are kept for up to 30 days.</li>
   <li>Proof of acceptance of the Terms and Privacy Policy is kept for as long as the account exists.</li>
@@ -216,7 +263,8 @@
 <ul>
   <li><strong>httpOnly authentication cookies</strong> (access token and refresh token);</li>
   <li><strong>localStorage</strong>: selected language, theme (light/dark), view mode, last sign-in tab used, remembered business username (only if you check "remember me"), various UI hints;</li>
-  <li><strong>sessionStorage</strong>: navigation history within the App.</li>
+  <li><strong>sessionStorage</strong>: navigation history within the App and the draft of a trip expense or memory in progress;</li>
+  <li><strong>IndexedDB</strong>: photos of the draft in progress, removed on save or when the form is closed.</li>
 </ul>
 <p>We do not use analytics or advertising modules and we do not place marketing trackers. The fonts used by the App are served from our own servers, not third-party services.</p>
 <p>Because we use only storage strictly necessary for the Service to function, the App <strong>does not display a cookie consent banner</strong>, in accordance with the exemption under Art. 4(5) of Law no. 506/2004 on the processing of personal data in the electronic communications sector.</p>

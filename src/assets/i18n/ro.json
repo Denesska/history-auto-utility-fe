@@ -3337,6 +3337,7 @@
       "documents": "documentele auto și fișierele încărcate (scanări, PDF-uri);",
       "history": "istoricul de întreținere, cheltuielile, jurnalul și directorul de furnizori;",
       "contracts": "contractele de vânzare-cumpărare și datele de identitate salvate pentru ele;",
+      "trips": "călătoriile tale, cu cheltuielile, amintirile, fotografiile și locațiile lor (inclusiv fotografiile adăugate în ele de alți participanți), precum și cheltuielile și amintirile pe care le-ai adăugat în călătoriile altor utilizatori;",
       "settings": "setările, notificările și identificatorii de dispozitiv pentru notificări push."
     },
     "kept": {
@@ -3344,11 +3345,12 @@
       "anonymized": "înregistrarea contului rămâne doar în formă anonimizată, fără date care să te identifice;",
       "backups": "copiile de siguranță (backup) care mai conțin datele sunt eliminate în cel mult 30 de zile;",
       "logs": "jurnalele (logs) serverului sunt păstrate cel mult 30 de zile;",
+      "sharedTrips": "o călătorie creată de tine pe vehiculul altui utilizator rămâne pentru ceilalți participanți doar dacă au adăugat ei cheltuieli sau amintiri în ea, fără numele și notițele tale;",
       "organization": "datele introduse de o organizație în contul de business rămân la organizație, conform politicii acesteia."
     },
     "partial": {
       "title": "Ștergerea doar a unor date",
-      "body": "Fără să îți ștergi contul, poți șterge oricând din aplicație un vehicul, un document, o fotografie, o înregistrare din istoric, o notă din jurnal sau un contract. Pentru alte cereri de ștergere, scrie-ne la office@denhau.ro."
+      "body": "Fără să îți ștergi contul, poți șterge oricând din aplicație un vehicul, un document, o fotografie, o înregistrare din istoric, o notă din jurnal, un contract, o călătorie, o cheltuială sau o amintire de călătorie. Pentru alte cereri de ștergere, scrie-ne la office@denhau.ro."
     },
     "privacyLink": "Politica de confidențialitate",
     "backToApp": "Înapoi la HAU"
