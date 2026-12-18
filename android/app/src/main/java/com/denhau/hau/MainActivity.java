@@ -22,6 +22,8 @@ import org.json.JSONObject;
  * Adds an Android "share to this app" entry point on top of Capacitor's bridge. When the user
  * shares a Google Maps place (ACTION_SEND, text/plain), we hand the raw text to the web layer by
  * calling a global {@code window.__handleSharedText(text)} it registers (see NavShareService).
+ * The text/plain intent filter is declared only in the dev flavor's manifest (src/dev/), so the
+ * public prod flavor does not offer itself as a text share target.
  *
  * No Capacitor plugin is involved on purpose: the standard receive-intent plugins do not yet track
  * Capacitor 8, and org.json + evaluateJavascript are already on the platform. Because a cold start
