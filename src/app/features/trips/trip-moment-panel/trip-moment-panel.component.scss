@@ -186,3 +186,13 @@
 .tmp-draft-toast {
   background: var(--hau-primary, var(--ion-color-primary));
 }
+
+// Live snapshot chips (altitude / speed), read-only, under the place field.
+.tmp-snap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tmp-snap__chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: var(--hau-radius-pill);
+  font-size: 0.72rem; font-weight: 700;
+  background: var(--hau-primary-soft); color: var(--hau-primary);
+  ion-icon { font-size: 0.85rem; }
+}

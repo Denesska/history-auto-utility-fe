@@ -1,5 +1,5 @@
 /** How a place was set: GPS fix, receipt scan, typed free text, picked from the search list, or placed on the map. */
-export type PlaceSource = 'gps' | 'receipt' | 'manual' | 'search' | 'map';
+export type PlaceSource = 'gps' | 'receipt' | 'manual' | 'search' | 'map' | 'live';
 
 /** A place as the place field / map picker work with it. No coordinates = free text only. */
 export interface PlaceValue {

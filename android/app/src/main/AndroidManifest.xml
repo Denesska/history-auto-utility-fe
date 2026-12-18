@@ -59,8 +59,11 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Approximate location: pre-fills place + currency of trip expenses (@capacitor/geolocation). -->
+    <!-- Location (@capacitor/geolocation), foreground only, read when the user asks: place + currency of trip
+         expenses and memories, the map's position dot and the trips Live screen (speed / altitude).
+         COARSE must stay declared next to FINE: the user may grant only approximate location. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <!-- Package visibility (Android 11+, targetSdk >= 30): without this, Capacitor's file chooser
          can't resolve a camera app for <input capture="environment"> on some OEMs (e.g. Motorola)

@@ -665,6 +665,46 @@
         "notFound": "Nu există niciun utilizator cu această adresă de email.",
         "generic": "Invitația nu a putut fi trimisă."
       }
+    },
+    "live": {
+      "button": "Live",
+      "title": "Live",
+      "speed": "Viteză",
+      "altitude": "Altitudine",
+      "altitudeEstimated": "estimată (hartă de teren)",
+      "altitudeAccuracy": "GPS, ±{{m}} m",
+      "heading": "Direcție",
+      "compass": {
+        "n": "N",
+        "ne": "NE",
+        "e": "E",
+        "se": "SE",
+        "s": "S",
+        "sw": "SV",
+        "w": "V",
+        "nw": "NV"
+      },
+      "copyCoords": "Copiază coordonatele",
+      "copied": "Coordonate copiate",
+      "accuracy": "Precizie ±{{m}} m",
+      "updated": "actualizat {{time}}",
+      "poorAccuracy": "Poziție aproximativă (Wi-Fi / rețea). Ieși afară, cu cerul liber, pentru un semnal GPS.",
+      "waiting": {
+        "title": "Se așteaptă poziția ta…",
+        "hint": "Ieși afară, cu cerul liber. Prima poziție poate dura câteva secunde."
+      },
+      "retry": "Încearcă din nou",
+      "recentre": "Centrează pe poziția mea",
+      "saveMoment": "Salvează momentul",
+      "savingTo": "Se salvează în: {{name}}",
+      "tripLabel": "Călătorie",
+      "tripPlaceholder": "Alege o călătorie",
+      "noTrip": "Creează o călătorie pentru a salva momente.",
+      "chooseTrip": "Alege călătoria în care se salvează momentul.",
+      "noFix": "Se așteaptă o poziție…",
+      "saved": "Moment salvat",
+      "addDetails": "Adaugă detalii",
+      "saveFailed": "Momentul nu a putut fi salvat. Încearcă din nou."
     }
   },
   "navHistory": {
@@ -1831,7 +1871,9 @@
       "title": "Alege pe hartă",
       "searchPlaceholder": "Caută un loc",
       "resolving": "Se caută locul…",
-      "hint": "Mută harta pentru a plasa pinul"
+      "hint": "Mută harta pentru a plasa pinul",
+      "myLocation": "Locația mea",
+      "approximate": "Locație aproximativă (±{{m}} m)"
     },
     "photoCarousel": {
       "main": "Principală",
@@ -3295,6 +3337,7 @@
       "documents": "documentele auto și fișierele încărcate (scanări, PDF-uri);",
       "history": "istoricul de întreținere, cheltuielile, jurnalul și directorul de furnizori;",
       "contracts": "contractele de vânzare-cumpărare și datele de identitate salvate pentru ele;",
+      "trips": "călătoriile tale, cu cheltuielile, amintirile, fotografiile și locațiile lor (inclusiv fotografiile adăugate în ele de alți participanți), precum și cheltuielile și amintirile pe care le-ai adăugat în călătoriile altor utilizatori;",
       "settings": "setările, notificările și identificatorii de dispozitiv pentru notificări push."
     },
     "kept": {
@@ -3302,11 +3345,12 @@
       "anonymized": "înregistrarea contului rămâne doar în formă anonimizată, fără date care să te identifice;",
       "backups": "copiile de siguranță (backup) care mai conțin datele sunt eliminate în cel mult 30 de zile;",
       "logs": "jurnalele (logs) serverului sunt păstrate cel mult 30 de zile;",
+      "sharedTrips": "o călătorie creată de tine pe vehiculul altui utilizator rămâne pentru ceilalți participanți doar dacă au adăugat ei cheltuieli sau amintiri în ea, fără numele și notițele tale;",
       "organization": "datele introduse de o organizație în contul de business rămân la organizație, conform politicii acesteia."
     },
     "partial": {
       "title": "Ștergerea doar a unor date",
-      "body": "Fără să îți ștergi contul, poți șterge oricând din aplicație un vehicul, un document, o fotografie, o înregistrare din istoric, o notă din jurnal sau un contract. Pentru alte cereri de ștergere, scrie-ne la office@denhau.ro."
+      "body": "Fără să îți ștergi contul, poți șterge oricând din aplicație un vehicul, un document, o fotografie, o înregistrare din istoric, o notă din jurnal, un contract, o călătorie, o cheltuială sau o amintire de călătorie. Pentru alte cereri de ștergere, scrie-ne la office@denhau.ro."
     },
     "privacyLink": "Politica de confidențialitate",
     "backToApp": "Înapoi la HAU"

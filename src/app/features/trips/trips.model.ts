@@ -16,7 +16,7 @@ export type TripExpenseCategory =
   | 'SHOPPING'
   | 'OTHER';
 
-export type TripLocationSource = 'gps' | 'receipt' | 'manual' | 'search' | 'map';
+export type TripLocationSource = 'gps' | 'receipt' | 'manual' | 'search' | 'map' | 'live';
 
 export interface TripCategoryTotal {
   category: TripExpenseCategory;
@@ -170,6 +170,10 @@ export interface TripMoment {
   latitude: number | null;
   longitude: number | null;
   location_source: TripLocationSource | null;
+  /** Snapshot from the Live screen: metres above sea level (GPS or terrain-map estimate). */
+  altitude_m: number | null;
+  /** Snapshot from the Live screen: speed in km/h. */
+  speed_kmh: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -177,7 +181,7 @@ export interface TripMoment {
 export interface TripMomentPayload {
   happened_at: string;
   happened_time_known?: boolean;
-  /** Text and/or rating is required (backend 400 `TRIP_MOMENT_EMPTY`). */
+  /** UI rule (no backend check): a memory needs a text, a rating or Live snapshot data (altitude / speed). */
   text?: string | null;
   /** `null` unlinks (backend 400 `TRIP_MOMENT_INVALID_EXPENSE` for a foreign expense). */
   expense_id?: number | null;
@@ -187,6 +191,10 @@ export interface TripMomentPayload {
   latitude?: number | null;
   longitude?: number | null;
   location_source?: TripLocationSource | null;
+  /** -500..9000 */
+  altitude_m?: number | null;
+  /** 0..400 */
+  speed_kmh?: number | null;
 }
 
 /** One memory photo of a trip (`GET trip/:id/photos`); always a memory (`trip_moment`) photo. */

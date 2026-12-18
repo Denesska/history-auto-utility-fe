@@ -46,6 +46,8 @@ import {
   trailSignOutline,
   trashOutline,
   walletOutline,
+  speedometerOutline,
+  triangleOutline,
   warningOutline,
 } from 'ionicons/icons';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -74,11 +76,13 @@ import { Trip, TripExpense, TripExpenseCategory, TripMoment, TripPhoto } from '.
 import { TripDraftRestore, TripDraftService } from '../trip-draft.service';
 import { TripsService } from '../trips.service';
 import { TripDiarySettingService } from '../trip-diary-setting.service';
-import { tripSharePath, tripsListPath } from '../trips.routes.const';
+import { tripLivePath, tripSharePath, tripsListPath } from '../trips.routes.const';
 import {
   budgetPercent,
   compareWithinDay,
+  formatAltitude,
   formatMoney,
+  formatSpeed,
   formatTripDateRange,
   formatTripDay,
   formatTripTime,
@@ -587,10 +591,12 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
       refreshOutline,
       restaurantOutline,
       sparklesOutline,
+      speedometerOutline,
       star,
       starOutline,
       ticketOutline,
       trailSignOutline,
+      triangleOutline,
       trashOutline,
       walletOutline,
       warningOutline,
@@ -700,6 +706,15 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     const target = this.carId && this.carAccess() ? tripsListPath(this.carId) : HAU_ROUTES.cars.fullPath;
     void this._navCtrl.navigateBack(target);
   }
+
+  /** Live screen (position, speed, altitude, "Save moment") with this trip preselected. */
+  openLive(): void {
+    const t = this.trip();
+    if (t) void this._navCtrl.navigateForward(tripLivePath(), { queryParams: { tripId: t.id } });
+  }
+
+  protected readonly formatAltitude = formatAltitude;
+  protected readonly formatSpeed = formatSpeed;
 
   openShare(): void {
     const t = this.trip();

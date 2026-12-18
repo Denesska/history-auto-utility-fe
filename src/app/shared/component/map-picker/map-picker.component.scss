@@ -120,3 +120,89 @@ app-map-picker .fsp-navbar {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+// Device position: blue dot + accuracy circle (Leaflet paths, so CSS wins over its presentation attributes).
+.mp {
+  --mp-me: #2563eb;
+  // Leaflet's zoom bar: 2 x 30px + borders, 10px control margin; the locate button stacks 10px above it.
+  --mp-locate-bottom: calc(var(--mp-card-h) + var(--hau-safe-bottom, 0px) + 20px + 10px + 62px + 10px);
+}
+
+.mp .mp-me-dot {
+  fill: var(--mp-me);
+  fill-opacity: 1;
+  stroke: #fff;
+  stroke-opacity: 1;
+  stroke-width: 3px;
+}
+
+.mp .mp-me-accuracy {
+  fill: var(--mp-me);
+  fill-opacity: 0.15;
+  stroke: var(--mp-me);
+  stroke-opacity: 0.4;
+  stroke-width: 1px;
+}
+
+// Same look as Leaflet's zoom buttons (34px outer box, 2px translucent border, 4px radius).
+.mp-locate {
+  position: absolute;
+  z-index: 1000;
+  right: 10px;
+  bottom: var(--mp-locate-bottom);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: #fff;
+  background-clip: padding-box;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  color: #333;
+  font-size: 1.2rem;
+  cursor: pointer;
+
+  &:hover { background: #f4f4f4; }
+  ion-spinner { width: 18px; height: 18px; }
+}
+
+.mp-locate--active { color: var(--mp-me); }
+
+.mp-note {
+  position: absolute;
+  z-index: 1000;
+  left: 16px;
+  right: 64px;
+  bottom: calc(var(--mp-card-h) + var(--hau-safe-bottom, 0px) + 24px);
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--hau-surface);
+  border: 1px solid var(--hau-border);
+  border-radius: var(--hau-radius-md);
+  box-shadow: var(--hau-shadow-md);
+  color: var(--hau-text-muted);
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+.mp-note--error { color: var(--hau-text); }
+
+.mp-note__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--hau-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -15,13 +15,14 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Capacitor } from '@capacitor/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IonIcon, IonSpinner } from '@ionic/angular';
 import * as L from 'leaflet';
 import { addIcons } from 'ionicons';
-import { checkmarkOutline, closeOutline, locationSharp } from 'ionicons/icons';
+import { checkmarkOutline, closeOutline, locateOutline, locationSharp, settingsOutline } from 'ionicons/icons';
 import { Subscription } from 'rxjs';
-import { GeolocationService } from '@hau/core/device/geolocation.service';
+import { GeoFailReason, GeoFix, GeolocationService } from '@hau/core/device/geolocation.service';
 import { GeoApiService } from '@hau/core/geo/geo-api.service';
 import { GeoBias, PlaceValue } from '@hau/core/geo/geo.model';
 import { AutocompleteComponent } from '@hau/shared/component/autocomplete/autocomplete.component';
@@ -30,6 +31,10 @@ import { PlaceSearch } from '@hau/shared/component/place-field/place-search';
 
 const EUROPE: L.LatLngTuple = [50, 10];
 const REVERSE_DEBOUNCE_MS = 450;
+/** Up to this accuracy the device fix is shown at street zoom; a coarser one fits the accuracy circle instead. */
+const CLOSE_ZOOM_MAX_ACCURACY_M = 500;
+/** Above this the "approximate location" hint is shown. */
+const POOR_ACCURACY_M = 100;
 
 /** What the bottom card shows / what Confirm returns for the pin's current position. */
 interface Resolved {
@@ -72,14 +77,31 @@ export class MapPickerComponent implements AfterViewInit, OnDestroy {
   readonly resolving = signal(false);
   readonly resolved = signal<Resolved | null>(null);
   readonly searchText = signal('');
+  /** Latest device fix (drawn as the blue dot). */
+  readonly fix = signal<GeoFix | null>(null);
+  /** The user tapped "my location" before the first fix arrived: centre as soon as it does. */
+  readonly locating = signal(false);
+  /** Why the device position is unavailable (only while no fix is known). */
+  readonly geoError = signal<GeoFailReason | null>(null);
+  readonly isNative = Capacitor.isNativePlatform();
 
   private _map?: L.Map;
   private _timer: ReturnType<typeof setTimeout> | undefined;
   private _sub?: Subscription;
   private _userMoved = false;
+  /** True while the code itself moves the map, so that is not mistaken for the user dragging it. */
+  private _programmatic = false;
+  /** A device fix already centred the map (only the first one does, unless the user asks via the button). */
+  private _autoCentred = false;
+  /** The pin was placed by the device position: it is a choice to resolve even without a value or bias. */
+  private _pinArmed = false;
+  private _stopWatch?: () => void;
+  private _destroyed = false;
+  private _meDot?: L.CircleMarker;
+  private _meAccuracy?: L.Circle;
 
   constructor() {
-    addIcons({ checkmarkOutline, closeOutline, locationSharp });
+    addIcons({ checkmarkOutline, closeOutline, locateOutline, locationSharp, settingsOutline });
   }
 
   ngAfterViewInit(): void {
@@ -96,7 +118,9 @@ export class MapPickerComponent implements AfterViewInit, OnDestroy {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
       }).addTo(map);
       L.control.zoom({ position: 'bottomright' }).addTo(map);
-      map.on('movestart', () => (this._userMoved = true));
+      map.on('movestart', () => {
+        if (!this._programmatic) this._userMoved = true;
+      });
       map.on('moveend', () => this._zone.run(() => this._onMoved()));
     });
     // The panel slides in: measure again once it has settled.
@@ -105,18 +129,45 @@ export class MapPickerComponent implements AfterViewInit, OnDestroy {
     const v = this.value;
     if (v && v.lat != null && v.lng != null) {
       this.resolved.set({ lat: v.lat, lng: v.lng, name: v.name, label: v.label, country_code: v.country_code, currency: v.currency });
-    } else if (!this.bias) {
-      // Nothing known yet: try the device (may prompt) and follow it unless the user already moved the map.
-      void this._device.getCurrentPosition().then(pos => {
-        if (pos && this._map && !this._userMoved) this._map.setView([pos.lat, pos.lng], 15, { animate: false });
-      });
     }
+    void this._startWatch();
   }
 
   ngOnDestroy(): void {
+    this._destroyed = true;
     clearTimeout(this._timer);
     this._sub?.unsubscribe();
+    this._stopWatch?.();
     this._map?.remove();
+  }
+
+  get hasPoorAccuracy(): boolean {
+    const a = this.fix()?.accuracy;
+    return a != null && a > POOR_ACCURACY_M;
+  }
+
+  get accuracyMetres(): number {
+    return Math.round(this.fix()?.accuracy ?? 0);
+  }
+
+  /** "My location" button. */
+  onLocate(): void {
+    const f = this.fix();
+    if (f) {
+      this._centreOn(f);
+      return;
+    }
+    this.locating.set(true);
+    if (this.geoError()) {
+      // The watch gave up (permission / services off): try again, the user may have fixed it meanwhile.
+      this.geoError.set(null);
+      this._stopWatch?.();
+      void this._startWatch();
+    }
+  }
+
+  openSettings(): void {
+    void this._device.openAppSettings();
   }
 
   get canConfirm(): boolean {
@@ -164,6 +215,69 @@ export class MapPickerComponent implements AfterViewInit, OnDestroy {
     });
   }
 
+  private async _startWatch(): Promise<void> {
+    const stop = await this._device.watchPosition(
+      f => this._onFix(f),
+      reason => {
+        // A late timeout/error after a good fix is noise; only report when nothing is known.
+        if (this.fix()) return;
+        this.geoError.set(reason);
+        this.locating.set(false);
+      },
+      { highAccuracy: true },
+    );
+    if (this._destroyed) stop();
+    else this._stopWatch = stop;
+  }
+
+  private _onFix(f: GeoFix): void {
+    if (!this._map) return;
+    this.fix.set(f);
+    this.geoError.set(null);
+    this._drawMe(f);
+    const hasValue = !!this.value && this.value.lat != null && this.value.lng != null;
+    if (this.locating()) {
+      this.locating.set(false);
+      this._centreOn(f);
+    } else if (!hasValue && !this._autoCentred && !this._userMoved) {
+      this._centreOn(f);
+    }
+  }
+
+  /** Blue dot + translucent accuracy circle (styled in the scss through the class names). */
+  private _drawMe(f: GeoFix): void {
+    const map = this._map;
+    if (!map) return;
+    const ll: L.LatLngTuple = [f.lat, f.lng];
+    this._zone.runOutsideAngular(() => {
+      if (!this._meDot || !this._meAccuracy) {
+        this._meAccuracy = L.circle(ll, { radius: f.accuracy ?? 0, interactive: false, className: 'mp-me-accuracy' }).addTo(map);
+        this._meDot = L.circleMarker(ll, { radius: 8, interactive: false, className: 'mp-me-dot' }).addTo(map);
+      } else {
+        this._meAccuracy.setLatLng(ll).setRadius(f.accuracy ?? 0);
+        this._meDot.setLatLng(ll);
+      }
+    });
+  }
+
+  /** Moves the map (and so the pin) onto a device fix: street zoom when precise, else the whole accuracy circle. */
+  private _centreOn(f: GeoFix): void {
+    const map = this._map;
+    if (!map) return;
+    this._autoCentred = true;
+    this._pinArmed = true;
+    this._programmatic = true;
+    try {
+      if (f.accuracy != null && f.accuracy > CLOSE_ZOOM_MAX_ACCURACY_M && this._meAccuracy) {
+        map.fitBounds(this._meAccuracy.getBounds(), { animate: false });
+      } else {
+        map.setView([f.lat, f.lng], 15, { animate: false });
+      }
+    } finally {
+      this._programmatic = false;
+    }
+  }
+
   private _start(): { center: L.LatLngTuple; zoom: number } {
     const v = this.value;
     if (v && v.lat != null && v.lng != null) return { center: [v.lat, v.lng], zoom: 16 };
@@ -185,7 +299,7 @@ export class MapPickerComponent implements AfterViewInit, OnDestroy {
     // Already resolved for (almost exactly) this point, e.g. a search pick or the initial value.
     if (cur && Math.abs(cur.lat - c.lat) < 1e-6 && Math.abs(cur.lng - c.lng) < 1e-6) return;
     // The initial view of an unknown place (Europe, or a bias) is not a choice yet: wait for the user to move the map.
-    if (!this._userMoved && !cur && !this.bias) return;
+    if (!this._userMoved && !this._pinArmed && !cur && !this.bias) return;
     clearTimeout(this._timer);
     this._sub?.unsubscribe();
     this.resolving.set(true);

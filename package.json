@@ -1,6 +1,6 @@
 {
   "name": "history-auto-utility",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "author": "Ionic Framework",
   "homepage": "https://ionicframework.com/",
   "scripts": {
@@ -21,6 +21,8 @@
     "build": "ng build",
     "prebuild:test": "npm run generate-firebase-sw && npm run generate-build-info",
     "build:test": "ng build --configuration test",
+    "build:ios:appstore": "ng build --configuration production,ios-appstore",
+    "build:private-relay": "ng build --configuration production,private-relay",
     "api-gen": "ng-openapi-gen --input api-backend.yaml --output src/auto-gen/api",
     "generate-api": "openapi-generator-cli generate -i ../history-auto-utility-be/prisma/swagger.yaml -g typescript-angular -o src/auto-gen --additional-properties=providedInRoot=true,ngVersion=21.0,useRxJS6=true",
     "prewatch": "npm run generate-build-info",
@@ -54,6 +56,7 @@
     "@angular/platform-browser-dynamic": "^22.2.6",
     "@angular/router": "^22.2.6",
     "@auth0/angular-jwt": "^5.2.0",
+    "@capacitor-community/keep-awake": "^8.0.1",
     "@capacitor/android": "^8.6.2",
     "@capacitor/app": "^8.1.2",
     "@capacitor/browser": "^8.0.5",

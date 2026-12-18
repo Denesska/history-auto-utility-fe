@@ -665,6 +665,46 @@
         "notFound": "No user found with this email address.",
         "generic": "Could not send the invitation."
       }
+    },
+    "live": {
+      "button": "Live",
+      "title": "Live",
+      "speed": "Speed",
+      "altitude": "Altitude",
+      "altitudeEstimated": "estimated (terrain map)",
+      "altitudeAccuracy": "GPS, ±{{m}} m",
+      "heading": "Heading",
+      "compass": {
+        "n": "N",
+        "ne": "NE",
+        "e": "E",
+        "se": "SE",
+        "s": "S",
+        "sw": "SW",
+        "w": "W",
+        "nw": "NW"
+      },
+      "copyCoords": "Copy coordinates",
+      "copied": "Coordinates copied",
+      "accuracy": "Accuracy ±{{m}} m",
+      "updated": "updated {{time}}",
+      "poorAccuracy": "Approximate position (Wi-Fi / network). Go outdoors with a clear view of the sky for a GPS fix.",
+      "waiting": {
+        "title": "Waiting for your position…",
+        "hint": "Go outdoors with a clear view of the sky. The first fix can take a few seconds."
+      },
+      "retry": "Try again",
+      "recentre": "Centre on my position",
+      "saveMoment": "Save moment",
+      "savingTo": "Saving to: {{name}}",
+      "tripLabel": "Trip",
+      "tripPlaceholder": "Choose a trip",
+      "noTrip": "Create a trip to save moments.",
+      "chooseTrip": "Choose the trip to save the moment to.",
+      "noFix": "Waiting for a position…",
+      "saved": "Moment saved",
+      "addDetails": "Add details",
+      "saveFailed": "Couldn't save the moment. Try again."
     }
   },
   "navHistory": {
@@ -2300,7 +2340,9 @@
       "title": "Pick on map",
       "searchPlaceholder": "Search a place",
       "resolving": "Finding the place…",
-      "hint": "Move the map to place the pin"
+      "hint": "Move the map to place the pin",
+      "myLocation": "My location",
+      "approximate": "Approximate location (±{{m}} m)"
     },
     "photoCarousel": {
       "main": "Main",
@@ -3295,6 +3337,7 @@
       "documents": "vehicle documents and uploaded files (scans, PDFs);",
       "history": "maintenance history, expenses, journal and supplier directory;",
       "contracts": "sale contracts and the identity data saved for them;",
+      "trips": "your trips, with their expenses, memories, photos and locations (including photos other participants added to them), and the expenses and memories you added to other users' trips;",
       "settings": "settings, notifications and the device identifiers used for push notifications."
     },
     "kept": {
@@ -3302,11 +3345,12 @@
       "anonymized": "the account record is kept only in anonymized form, with no data that identifies you;",
       "backups": "backups that still contain the data are removed within 30 days at the latest;",
       "logs": "server logs are kept for 30 days at the latest;",
+      "sharedTrips": "a trip you created on another user's vehicle stays for the other participants only if they added expenses or memories to it, without your name and your notes;",
       "organization": "data entered by an organization in a business account stays with the organization, under its own policy."
     },
     "partial": {
       "title": "Deleting only some of your data",
-      "body": "Without deleting your account, you can delete a vehicle, a document, a photo, a history record, a journal entry or a contract in the app at any time. For any other deletion request, email us at office@denhau.ro."
+      "body": "Without deleting your account, you can delete a vehicle, a document, a photo, a history record, a journal entry, a contract, a trip, a trip expense or a memory in the app at any time. For any other deletion request, email us at office@denhau.ro."
     },
     "privacyLink": "Privacy Policy",
     "backToApp": "Back to HAU"

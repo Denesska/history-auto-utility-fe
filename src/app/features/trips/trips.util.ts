@@ -95,20 +95,6 @@ export function catchUpDay(
   return candidate.day && candidate.day !== todayIsoDay() ? candidate : null;
 }
 
-/**
- * True when a bill's date/time proves the user is at the place right now: dated today, with a time between
- * 60 minutes ago and 10 minutes ahead of the device clock. Without a time (or an older bill) it is false.
- */
-export function billProvesNow(date: string | null | undefined, time: string | null | undefined): boolean {
-  if (!date || !time || isoDay(date) !== todayIsoDay()) return false;
-  const m = /^(\d{1,2}):(\d{2})/.exec(time);
-  if (!m) return false;
-  const now = new Date();
-  const billMin = Number(m[1]) * 60 + Number(m[2]);
-  const diff = billMin - (now.getHours() * 60 + now.getMinutes());
-  return diff >= -60 && diff <= 10;
-}
-
 /** "1 250 RON" — whole units, grouped for the active locale. */
 export function formatMoney(amount: number | null | undefined, currency: string): string {
   const n = Number(amount ?? 0);
@@ -207,4 +193,19 @@ export function lastTripLocation(trip: Trip): { lat: number; lng: number } | nul
   for (const m of trip.moments ?? []) consider(m.happened_at, m.latitude, m.longitude);
   const b = best as { lat: number; lng: number } | null;
   return b ? { lat: b.lat, lng: b.lng } : null;
+}
+
+/** "1 234 m" (locale grouping) — altitude of a Live snapshot. */
+export function formatAltitude(metres: number): string {
+  return `${Math.round(metres).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })} m`;
+}
+
+/** "63 km/h" — speed of a Live snapshot. */
+export function formatSpeed(kmh: number): string {
+  return `${Math.round(kmh).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })} km/h`;
+}
+
+/** True when a memory carries Live snapshot data (altitude and/or speed). */
+export function hasSnapshotData(m: { altitude_m?: number | null; speed_kmh?: number | null }): boolean {
+  return m.altitude_m != null || m.speed_kmh != null;
 }

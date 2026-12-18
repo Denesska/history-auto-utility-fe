@@ -334,6 +334,14 @@ app-action-list-row { border-radius: var(--hau-radius-xl); }
 }
 .td-mem__stars { display: inline-flex; gap: 2px; ion-icon { font-size: 1rem; color: var(--hau-primary); } }
 .td-mem__text { font-size: 0.95rem; line-height: 1.45; color: var(--hau-text); overflow-wrap: anywhere; white-space: pre-line; }
+.td-mem__snap { display: flex; flex-wrap: wrap; gap: 6px; }
+.td-mem__snap-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: var(--hau-radius-pill);
+  font-size: 0.72rem; font-weight: 700;
+  background: var(--hau-primary-soft); color: var(--hau-primary);
+  ion-icon { font-size: 0.85rem; }
+}
 .td-mem__actions { align-self: flex-end; display: flex; align-items: center; gap: 4px; }
 .td-mem__edit,
 .td-mem__del {

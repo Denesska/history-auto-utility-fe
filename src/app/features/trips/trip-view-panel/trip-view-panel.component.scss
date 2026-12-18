@@ -62,3 +62,13 @@
 }
 .tvp-chip-desc { min-width: 0; flex: 1; text-align: left; font-size: 0.82rem; font-weight: 700; color: var(--hau-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tvp-chip-amount { display: inline-flex; align-items: center; gap: 3px; font-size: 0.82rem; font-weight: 800; color: var(--hau-text); white-space: nowrap; }
+
+// Live snapshot chips (altitude / speed), same look as the trips list chips.
+.tvp-snap { display: flex; flex-wrap: wrap; gap: 6px; }
+.tvp-snap__chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: var(--hau-radius-pill);
+  font-size: 0.72rem; font-weight: 700;
+  background: var(--hau-primary-soft); color: var(--hau-primary);
+  ion-icon { font-size: 0.85rem; }
+}

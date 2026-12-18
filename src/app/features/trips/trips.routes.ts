@@ -7,6 +7,12 @@ import { TRIPS_ROOT_ROUTES } from './trips.routes.const';
  * the trip share page. Personal context only (ACCOUNT-CONTEXT.md).
  */
 export const tripsRoutes: Routes = [
+  // Before ':tripId' so "live" is not read as a trip id.
+  {
+    path: TRIPS_ROOT_ROUTES.live.path,
+    data: { scope: ['personal'] },
+    loadComponent: () => import('./trip-live/trip-live.component').then(mod => mod.TripLiveComponent),
+  },
   {
     path: TRIPS_ROOT_ROUTES.detail.path,
     data: { scope: ['personal'] },

@@ -46,6 +46,16 @@
           <span class="tvp-summary-sub"><ion-icon name="location-outline" aria-hidden="true"></ion-icon>{{ place }}</span>
         }
       </div>
+      @if (altitude || speed) {
+        <div class="tvp-snap">
+          @if (altitude) {
+            <span class="tvp-snap__chip"><ion-icon name="triangle-outline" aria-hidden="true"></ion-icon>{{ altitude }}</span>
+          }
+          @if (speed) {
+            <span class="tvp-snap__chip"><ion-icon name="speedometer-outline" aria-hidden="true"></ion-icon>{{ speed }}</span>
+          }
+        </div>
+      }
     </section>
 
     @if (linked; as l) {

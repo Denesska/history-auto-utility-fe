@@ -34,12 +34,16 @@ npx cap sync ios
 
 # or test (only once the server side has deployed the fix to test — check the log below):
 # npm run build:test && CAP_WEB_DIR=www-test npx cap sync ios
+
+# App Store build (prod backend): ALWAYS this configuration, never plain `production` + a local relay.json.
+# npm run build:ios:appstore && npx cap sync ios      # = ng build --configuration production,ios-appstore
 ```
 
 Then open **`ios/App/App.xcodeproj`** (not the old `.xcworkspace`), select the device and Run.
 
 Notes:
 - `src/environments/firebase.json` and `relay.json` are gitignored. Copy them from the `*.example.json` files or get them from Denis. With empty placeholders the app runs, but push notifications and the navigation relay won't work.
+- **The navigation relay is a private feature (2026-12-18):** every public build (`production` web, `android-play`, `ios-appstore`) swaps `relay.json` for the empty `relay.example.json`, so it is off there whatever the local file holds. Only `npm run build:private-relay` keeps it.
 - **Prod (`app.denhau.ro`) does NOT have the login fix yet.** A build pointed at prod will get stuck after Google login until the next release.
 - If `cap sync` modifies `ios/App/CapApp-SPM/Package.swift`, that's expected (it is managed by the Capacitor CLI). Commit it.
 
@@ -100,6 +104,19 @@ Format per session (newest at the top):
 **Changes made in the iOS project during testing:** (files + why; commit hash)
 **Requests for the server side (backend/nginx):** (exactly what you need and why, with logs or exact URLs)
 -->
+
+### 2026-12-15 (fifth session) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0, build df2261e (0.6.4), backend dev
+
+| # | Item | Result | Note |
+|---|---|---|---|
+| – | Photo on a trip memory | ✅ | Storage preflight 204, `PUT` 200; the photo shows in the memory. |
+| 5 | Documents/PDF: upload and view | ✅ | PDF attached from Files and uploaded; **Open** shows it in the in-app browser. |
+| – | Date/time fields left-aligned | ✅ | Add memory and Add document. |
+| – | Storage CORS on test | ❌ | Not set yet: a preflight to `hau-test-uploads` returns 403 for both app origins. On `hau-dev-uploads` both return 204. Prod was not checked. |
+
+Not tested: the new "photo did not upload" messages (uploads no longer fail on dev), receipt photos, maintenance attachments, the map picker header.
+
+**Test data added on dev:** on the BMW i3, one memory with a photo in trip "TEST", and one Registration Certificate with a PDF.
 
 ### 2026-12-15 (fourth session) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0 and iPhone XS ("Open settings", checked by Vlad), build c8e6f48 (develop with 0.6.2), backend dev (Trips) and test
 
@@ -189,7 +206,13 @@ Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed 
 ### Pending device check: trip expense location (new plugin)
 
 - New plugin `@capacitor/geolocation` (8.x) was added for the Trips expense panel; `npx cap sync ios` is needed before building.
-- New `Info.plist` key `NSLocationWhenInUseUsageDescription` ("Used to pre-fill the place and currency of trip expenses."). To verify on device: opening "Add expense" in a trip asks for location permission once; denying it leaves the form usable (empty location field with a quiet hint).
+- `Info.plist` key `NSLocationWhenInUseUsageDescription`. To verify on device: opening "Add expense" in a trip asks for location permission once; denying it leaves the form usable (empty location field with a quiet hint).
+
+### Pending device check: permission texts and photo metadata (privacy policy 2026-12-18)
+
+- New `Info.plist` texts: `NSLocationWhenInUseUsageDescription` ("HAU uses your location only when you ask for it (Use my current location, the map or the Live screen) ...") and `NSCameraUsageDescription` (vehicles, documents, invoices, receipts, identity documents, trip memories). Check that the iOS prompts show them. They are English only (no `InfoPlist.strings` yet).
+- Location is read ONLY after a tap: scanning a receipt must NOT show the location prompt any more.
+- Trip memory photos and receipts are uploaded without EXIF (incl. GPS): add a memory photo taken with location on, save, download it from the trip and check it has no GPS metadata. A HEIC the WebView can't decode fails with the usual "photo did not upload" message instead of being uploaded with its metadata.
 
 ---
 
@@ -197,6 +220,6 @@ Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed 
 
 Short list of things the iOS side needs from the backend/server. The server-side agent marks them `[x]` once done, with the commit.
 
-- [ ] **Allow the iOS origin in the storage (R2) bucket CORS rules:** origin `capacitor://localhost`, method `PUT` (plus `GET`/`HEAD` if files are fetched from the app), header `Content-Type`. Seen on test and dev on 2026-12-15 (preflight 403); please check prod too. *Server side, 2026-12-15:* the same problem blocks Android APK uploads (origin `https://localhost`). Our R2 API key can't change CORS, so the owner has to add it in the Cloudflare dashboard on `hau-dev-uploads`, `hau-test-uploads` and the prod bucket. The origins are `capacitor://localhost` and `https://localhost`, the methods `PUT`, `GET` and `HEAD`, and the header `Content-Type`.
+- [ ] **Allow the iOS origin in the storage (R2) bucket CORS rules:** origin `capacitor://localhost`, method `PUT` (plus `GET`/`HEAD` if files are fetched from the app), header `Content-Type`. Seen on test and dev on 2026-12-15 (preflight 403); please check prod too. *Server side, 2026-12-15:* the same problem blocks Android APK uploads (origin `https://localhost`). Our R2 API key can't change CORS, so the owner has to add it in the Cloudflare dashboard on `hau-dev-uploads`, `hau-test-uploads` and the prod bucket. The origins are `capacitor://localhost` and `https://localhost`, the methods `PUT`, `GET` and `HEAD`, and the header `Content-Type`. *iOS side, 2026-12-15 16:27:* **dev works** (uploads tested in the app). **Still to do: `hau-test-uploads`** (preflight 403 for both origins) and the prod bucket (not checked).
 - [x] **Deploy a backend with the Trips API to test:** `https://test.denhau.ro/api/trip/car/1` returns 404 (2026-12-15), so Trips cannot load there. *Done 2026-12-15 15:51:* test now runs develop with Trips, trip sharing and the photo-upload error messages. `/api/trip/car/1` returns 401 without a login. Photo uploads from the apps still need the R2 CORS change in the Cloudflare dashboard (owner).
 - [x] **`dev.denhau.ro` returns 502** for the site and for `/api/auth/google` (2026-12-15, from 10:26 CET). The dev servers were deliberately stopped for a while that day. They are back up: the site and `/api/version` return 200.

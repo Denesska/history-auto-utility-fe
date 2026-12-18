@@ -1,4 +1,4 @@
-<p><em>Versiunea 2026-11-28 · Ultima actualizare: 28 noiembrie 2026</em></p>
+<p><em>Versiunea 2026-12-18 · Ultima actualizare: 18 decembrie 2026</em></p>
 
 <h2>1. Operatorul de date</h2>
 <p><strong>DENHAU SOLUTIONS SRL</strong>, cu sediul în Str. Vișinului nr. 1A, Bl. 7P, Ap. 38, 500322 Brașov, România, Nr. Reg. Com. J2021002168084, CUI 44667066 ("<strong>DENHAU</strong>", "<strong>noi</strong>"), este operatorul datelor cu caracter personal prelucrate prin aplicația "denhau" (History Auto Utility) ("<strong>Aplicația</strong>"), cu excepția cazurilor descrise la Secțiunea 8 (conturi de business), în care Organizația dvs. este operator, iar DENHAU este persoana împuternicită.</p>
@@ -54,6 +54,36 @@
       <td>Pe durata existenței contului</td>
     </tr>
     <tr>
+      <td>Călătorii: nume, destinație, perioadă, kilometraj, buget, cheltuieli (categorie, descriere, sumă, monedă, dată/oră, loc, note), amintiri (text, notă, dată/oră, loc) și fotografii</td>
+      <td>Evidența cheltuielilor și a jurnalului de călătorie</td>
+      <td>Executarea contractului</td>
+      <td>Până la ștergerea de către Utilizator a înregistrării, a călătoriei, a vehiculului sau a contului</td>
+    </tr>
+    <tr>
+      <td>Locația: coordonatele GPS ale dispozitivului (aproximative sau precise, în funcție de permisiunea acordată), altitudinea și viteza, citite numai cât aplicația este deschisă și numai când alegeți „Folosește locația mea”, harta sau ecranul Live; coordonatele unui loc ales pe hartă sau prin căutare; data, ora și coordonatele GPS din fotografiile adăugate la amintiri, citite pe dispozitiv ca să completeze data și locul amintirii. Aplicația nu colectează locația în fundal, iar fotografiile sunt încărcate fără aceste metadate.</td>
+      <td>Completarea locului și a monedei cheltuielilor și amintirilor, afișarea poziției pe hartă și în ecranul Live, salvarea unui moment cu poziția, altitudinea și viteza lui</td>
+      <td>Executarea contractului, la cererea Utilizatorului; permisiunea de locație a sistemului poate fi retrasă oricând</td>
+      <td>Coordonatele, altitudinea și viteza salvate rămân cât timp există înregistrarea; poziția folosită doar pentru afișare sau căutare nu este salvată</td>
+    </tr>
+    <tr>
+      <td>Partajare călătorie: invitații și accesul altor utilizatori la o călătorie, inclusiv la cheltuielile, amintirile, fotografiile și locațiile ei</td>
+      <td>Permite mai multor utilizatori să țină împreună aceeași călătorie</td>
+      <td>Executarea contractului</td>
+      <td>Pe durata partajării</td>
+    </tr>
+    <tr>
+      <td>Fotografia unui bon sau a unei facturi de service, transmisă către Google (Gemini API) pentru citirea automată a cheltuielii</td>
+      <td>Pre-completarea cheltuielii de călătorie sau a înregistrării de service</td>
+      <td>Executarea contractului, la cererea Utilizatorului</td>
+      <td>Fotografia rămâne atașată înregistrării; Google nu folosește datele pentru antrenarea modelelor (Secțiunea 6)</td>
+    </tr>
+    <tr>
+      <td>Povestea călătoriei și asistentul Jurnalului: datele călătoriei (fără coordonate GPS), textele și fotografiile alese, transmise către Google (Gemini API)</td>
+      <td>Generarea sau corectarea unui text de Jurnal, la cererea Utilizatorului</td>
+      <td>Executarea contractului, la cererea Utilizatorului</td>
+      <td>Textul rezultat se salvează ca ciornă în Jurnal; Google nu folosește datele pentru antrenarea modelelor</td>
+    </tr>
+    <tr>
       <td>Partajare vehicul: invitații și roluri acordate altor utilizatori</td>
       <td>Permite colaborarea mai multor utilizatori pe același vehicul</td>
       <td>Executarea contractului</td>
@@ -96,12 +126,6 @@
       <td>Pe durata existenței contului</td>
     </tr>
     <tr>
-      <td>Legătură de navigație: link de destinație trimis către unitatea centrală a autovehiculului (BMW)</td>
-      <td>Trimiterea unei destinații către sistemul de navigație al vehiculului, la cererea Utilizatorului</td>
-      <td>Executarea contractului</td>
-      <td>Nu este stocată după transmitere</td>
-    </tr>
-    <tr>
       <td>Dovada acceptării Termenilor: data, versiunea documentului, adresa IP, user agent</td>
       <td>Demonstrarea acceptării Termenilor și Politicii de Confidențialitate</td>
       <td>Interes legitim / obligație legală</td>
@@ -123,6 +147,7 @@
   <li><strong>de la Google Sign-In</strong> — e-mail, nume, fotografie de profil, ID Google, la autentificare;</li>
   <li><strong>de la Organizația</strong> din care faceți parte — dacă dețineți un cont administrat de organizație, Organizația este cea care creează contul și poate introduce date despre dvs. (de exemplu, asignări de șofer);</li>
   <li><strong>de la alți utilizatori</strong> — de exemplu, atunci când un alt utilizator vă invită să partajați un vehicul sau introduce datele dvs. ca parte într-un contract de vânzare-cumpărare.</li>
+  <li><strong>de la dispozitivul dvs.</strong> — locația (numai cu permisiunea dvs. și cât aplicația este deschisă) și metadatele (dată, oră, coordonate GPS) fotografiilor pe care le adăugați la amintiri;</li>
 </ul>
 
 <h2>4. Furnizarea datelor este obligatorie?</h2>
@@ -143,13 +168,13 @@
     </tr>
     <tr>
       <td>Cloudflare, Inc.</td>
-      <td>Stocare fișiere (R2) — fotografii, documente, PDF-uri de contract; rețea/CDN; extragerea datelor din scanarea cărții de identitate (Workers AI)</td>
+      <td>Stocare fișiere (R2) — fotografii, documente, PDF-uri de contract; rețea/CDN; extragerea datelor din scanarea cărții de identitate și, numai când Gemini nu este disponibil, din documentele auto (Workers AI)</td>
       <td>SUA; Workers AI poate procesa cererea în centre de date Cloudflare din mai multe țări</td>
       <td>Data Privacy Framework (DPF) și clauze contractuale standard (SCC)</td>
     </tr>
     <tr>
       <td>Google (Google Ireland Limited / Google LLC)</td>
-      <td>Autentificare (Google Sign-In); notificări push (Firebase Cloud Messaging — token de dispozitiv și conținutul notificării); extragere automată a documentelor (Gemini API)</td>
+      <td>Autentificare (Google Sign-In); notificări push (Firebase Cloud Messaging — token de dispozitiv și conținutul notificării); extragere automată din documente, facturi și bonuri, povestea călătoriei și asistentul Jurnalului (Gemini API)</td>
       <td>SUA / UE</td>
       <td>DPF și clauze contractuale standard (SCC)</td>
     </tr>
@@ -158,6 +183,24 @@
       <td>Trimiterea e-mailurilor tranzacționale — reamintiri, invitații, notificări de cont</td>
       <td>UE</td>
       <td>—</td>
+    </tr>
+    <tr>
+      <td>OpenStreetMap Foundation (tile.openstreetmap.org, Nominatim)</td>
+      <td>Afișarea hărții (cererile pleacă direct de pe dispozitiv: adresa IP și zona de hartă afișată, inclusiv în ecranul Live); transformarea coordonatelor în nume de loc (prin serverul nostru, fără date de cont; coordonate rotunjite la aproximativ 1 km, exacte doar pentru un punct ales pe hartă sau pentru poziția din ecranul Live)</td>
+      <td>Regatul Unit; hărțile sunt livrate printr-o rețea CDN globală</td>
+      <td>Decizia de adecvare a Comisiei Europene pentru Regatul Unit</td>
+    </tr>
+    <tr>
+      <td>Komoot GmbH (Photon)</td>
+      <td>Căutarea locurilor: textul căutat și o poziție de referință, prin serverul nostru, fără date de cont</td>
+      <td>Germania (UE)</td>
+      <td>Prelucrare în UE, fără transfer internațional</td>
+    </tr>
+    <tr>
+      <td>Open-Meteo</td>
+      <td>Estimarea altitudinii din coordonate, prin serverul nostru, fără date de cont, numai când telefonul nu o furnizează (ecranul Live)</td>
+      <td>Elveția</td>
+      <td>Decizia de adecvare a Comisiei Europene pentru Elveția</td>
     </tr>
     <tr>
       <td>Banca Națională a României (BNR)</td>
@@ -172,7 +215,9 @@
 <h2>6. Prelucrarea automată prin inteligență artificială</h2>
 <p>Pentru a vă ușura introducerea datelor, Aplicația poate trimite:</p>
 <ul>
-  <li>imagini ale documentelor auto (poliță de asigurare, ITP etc.) către <strong>Google (Gemini API)</strong>, pentru extragerea automată a câmpurilor relevante (de exemplu, numărul poliței, perioada de valabilitate). Folosim Gemini API în regim plătit, în care Google nu folosește conținutul cererilor și al răspunsurilor pentru a-și antrena modelele;</li>
+  <li>imagini ale documentelor auto (poliță de asigurare, ITP etc.) către <strong>Google (Gemini API)</strong>, pentru extragerea automată a câmpurilor relevante (de exemplu, numărul poliței, perioada de valabilitate). Folosim Gemini API în regim plătit, în care Google nu folosește conținutul cererilor și al răspunsurilor pentru a-și antrena modelele. Dacă Gemini nu este disponibil, imaginea poate fi procesată de Cloudflare (Workers AI), în condițiile descrise mai jos pentru Cloudflare;</li>
+  <li>fotografia unui bon, la scanarea unei cheltuieli de călătorie, și facturile de service, către <strong>Google (Gemini API)</strong>, pentru citirea automată a sumei, datei, locului și a celorlalte câmpuri;</li>
+  <li>la cererea dvs., datele unei călătorii încheiate (nume, perioadă, cheltuieli, nume de locuri și țări, notele și fotografiile alese — fără coordonate GPS), respectiv textele din Jurnal, către <strong>Google (Gemini API)</strong>, pentru generarea sau corectarea unui text. Fotografiile sunt trimise fără metadate;</li>
   <li>scanarea cărții de identitate, în cadrul generatorului de contract, către <strong>Cloudflare (Workers AI)</strong>, pentru extragerea automată a datelor de identificare ale părții. Imaginea nu este stocată de Aplicație, iar valorile extrase nu sunt înregistrate în jurnale (logs). Cererea poate fi procesată în centre de date Cloudflare din afara UE; transferul se face în baza garanțiilor din Secțiunea 5 (DPF și SCC).</li>
 </ul>
 <p>Rezultatul acestor extrageri automate poate fi, ocazional, incorect sau incomplet — Utilizatorul trebuie să verifice și, dacă este cazul, să corecteze datele înainte de a le folosi.</p>
@@ -189,6 +234,8 @@
   <li>Datele contului sunt păstrate pe toată durata în care contul este activ.</li>
   <li>La ștergerea contului: datele cu caracter personal sunt șterse imediat, înregistrarea de utilizator este anonimizată, fișierele sunt șterse din stocare, iar copiile de rezervă (backup) care le mai conțin sunt rotite și eliminate <strong>în termen de 30 de zile</strong>.</li>
   <li>Datele introduse de o Organizație rămân la Organizație, conform politicilor proprii ale acesteia.</li>
+  <li>Călătoriile, cheltuielile, amintirile și locațiile salvate se păstrează până le ștergeți; ștergerea unei călătorii, cheltuieli sau amintiri elimină și fotografiile ei.</li>
+  <li>La ștergerea contului se șterg și călătoriile dvs., cu tot conținutul lor (inclusiv fotografiile adăugate de alți participanți), cheltuielile și amintirile adăugate de dvs. în călătoriile altor utilizatori, cu fotografiile lor, precum și invitațiile dvs. la călătorii. O călătorie creată de dvs. pe vehiculul altui utilizator rămâne pentru ceilalți participanți numai dacă aceștia au adăugat cheltuieli sau amintiri în ea, fără numele și notițele dvs. O alimentare care figurează și în Istoricul vehiculului altui utilizator rămâne în Istoricul acelui vehicul, fără numele, fotografiile și locația dvs.</li>
   <li>Datele părților din contractul de vânzare-cumpărare se șterg automat după 90 de zile de la generare, implicit, sau după până la 5 ani, dacă Utilizatorul a ales expres această durată.</li>
   <li>Jurnalele (logs) serverului sunt păstrate cel mult 30 de zile.</li>
   <li>Dovada acceptării Termenilor și Politicii de Confidențialitate este păstrată pe toată durata existenței contului.</li>
@@ -214,7 +261,8 @@
 <ul>
   <li><strong>cookie-uri httpOnly de autentificare</strong> (token de acces și token de reîmprospătare);</li>
   <li><strong>localStorage</strong>: limba selectată, tema (luminos/întunecat), modul de vizualizare, ultimul tab de autentificare folosit, numele de utilizator reținut pentru conturile de business (numai dacă bifați "ține-mă minte"), diverse indicii de interfață (UI hints);</li>
-  <li><strong>sessionStorage</strong>: istoricul de navigare în Aplicație.</li>
+  <li><strong>sessionStorage</strong>: istoricul de navigare în Aplicație și ciorna unei cheltuieli sau amintiri de călătorie în curs;</li>
+  <li><strong>IndexedDB</strong>: fotografiile din ciorna în curs, șterse la salvare sau la închiderea formularului.</li>
 </ul>
 <p>Nu folosim module de analiză (analytics) sau de publicitate și nu plasăm trackere de marketing. Fonturile folosite de Aplicație sunt servite de propriile noastre servere, nu de servicii terțe.</p>
 <p>Întrucât folosim exclusiv stocare strict necesară funcționării Serviciului, Aplicația <strong>nu afișează un banner de consimțământ pentru cookie-uri</strong>, în conformitate cu excepția prevăzută la art. 4 alin. (5) din Legea nr. 506/2004 privind prelucrarea datelor cu caracter personal în sectorul comunicațiilor electronice.</p>
