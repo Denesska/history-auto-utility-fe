@@ -95,20 +95,6 @@ export function catchUpDay(
   return candidate.day && candidate.day !== todayIsoDay() ? candidate : null;
 }
 
-/**
- * True when a bill's date/time proves the user is at the place right now: dated today, with a time between
- * 60 minutes ago and 10 minutes ahead of the device clock. Without a time (or an older bill) it is false.
- */
-export function billProvesNow(date: string | null | undefined, time: string | null | undefined): boolean {
-  if (!date || !time || isoDay(date) !== todayIsoDay()) return false;
-  const m = /^(\d{1,2}):(\d{2})/.exec(time);
-  if (!m) return false;
-  const now = new Date();
-  const billMin = Number(m[1]) * 60 + Number(m[2]);
-  const diff = billMin - (now.getHours() * 60 + now.getMinutes());
-  return diff >= -60 && diff <= 10;
-}
-
 /** "1 250 RON" — whole units, grouped for the active locale. */
 export function formatMoney(amount: number | null | undefined, currency: string): string {
   const n = Number(amount ?? 0);

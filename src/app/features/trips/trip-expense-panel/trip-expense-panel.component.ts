@@ -35,7 +35,7 @@ import { CarDto } from '@hau/autogenapi/models';
 import { CARS_ROUTES, CarDetailsFacade } from '@hau/features/cars';
 import { AiQuotaService } from '@hau/core/ai-quota.service';
 import { GeolocationService, GeoFailReason } from '@hau/core/device/geolocation.service';
-import { OdometerScanService } from '@hau/core/odometer-scan.service';
+import { stripImageMetadata } from '@hau/shared/utils/image-resize.util';
 import { ContextFile, UploadService } from '@hau/core/upload/upload.service';
 import { SegmentedControlComponent } from '@hau/shared/component/segmented-control/segmented-control.component';
 import { DropdownComponent, DropdownOption } from '@hau/shared/component/dropdown/dropdown.component';
@@ -69,7 +69,6 @@ import { QuickChip, QuickChipsComponent } from '@hau/shared/component/quick-chip
 import { TripDraftRestore, TripDraftService } from '../trip-draft.service';
 import { TripsService } from '../trips.service';
 import {
-  billProvesNow,
   catchUpDay,
   formatTripDay,
   invalidFieldsFromError,
@@ -134,7 +133,6 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
   private readonly _renderer = inject(Renderer2);
   private readonly _tripsService = inject(TripsService);
   private readonly _upload = inject(UploadService);
-  private readonly _scanService = inject(OdometerScanService);
   private readonly _aiQuota = inject(AiQuotaService);
   private readonly _geo = inject(GeolocationService);
   private readonly _transloco = inject(TranslocoService);
@@ -592,7 +590,17 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
     this.scanWarnings.set([]);
     this.scanning.set(true);
 
-    const file = await this._scanService.resize(picked);
+    // Metadata (EXIF / GPS) is removed before the photo goes to the scan service or is staged for upload;
+    // a photo whose metadata can't be removed is not sent at all.
+    let file: File;
+    try {
+      file = await stripImageMetadata(picked, 1600, 0.7);
+    } catch {
+      if (this._destroyed) return;
+      this.scanning.set(false);
+      this.scanMessage.set({ kind: 'error', text: this._t('scan.error') });
+      return;
+    }
     if (this._destroyed) return;
     // The scanned photo doubles as the receipt attachment; a re-scan replaces the previous one.
     this._unstageScanPhoto();
@@ -678,9 +686,7 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
     this.scanFilled.set(filled);
     this.form.markAsDirty();
     this._scheduleDraft();
-
-    // Only a bill that proves "now" (dated today, printed time within -60/+10 min) justifies asking for the GPS.
-    if (!this.isEdit && billProvesNow(r.date, r.time)) void this._locate(false);
+    // The device position is never read automatically after a scan: only the "Use my current location" button does.
   }
 
   private _clearFilled(name: string): void {

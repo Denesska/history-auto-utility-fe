@@ -21,6 +21,8 @@
     "build": "ng build",
     "prebuild:test": "npm run generate-firebase-sw && npm run generate-build-info",
     "build:test": "ng build --configuration test",
+    "build:ios:appstore": "ng build --configuration production,ios-appstore",
+    "build:private-relay": "ng build --configuration production,private-relay",
     "api-gen": "ng-openapi-gen --input api-backend.yaml --output src/auto-gen/api",
     "generate-api": "openapi-generator-cli generate -i ../history-auto-utility-be/prisma/swagger.yaml -g typescript-angular -o src/auto-gen --additional-properties=providedInRoot=true,ngVersion=21.0,useRxJS6=true",
     "prewatch": "npm run generate-build-info",

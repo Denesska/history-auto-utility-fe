@@ -4,7 +4,7 @@
 
 When a place is shared from Google Maps to the app, it is sent to the car's navigation. The "Sent destinations" screen lists the places shared recently, newest first (up to 100), each with its name (or coordinates when it has no name) and the date and time it was sent. Each entry has a "Send again" button that sends that place to the car once more, so it shows up as a fresh destination. Sharing a place from Maps also adds it to the list immediately.
 
-The screen is reachable from the sidebar and from the Navigation card in Settings, for app administrators only, in a personal session only (same visibility as the Admin page); it is hidden for everyone else. Pull down to refresh. If the relay cannot be reached, the last saved list is shown with a notice that it may be out of date; with no saved list, an error with a retry button is shown. When the navigation relay is not configured for the build, the screen says history is unavailable.
+The screen is reachable from the sidebar and from the Navigation card in Settings, for app administrators only, in a personal session only (same visibility as the Admin page); it is hidden for everyone else. Pull down to refresh. If the relay cannot be reached, the last saved list is shown with a notice that it may be out of date; with no saved list, an error with a retry button is shown. When the navigation relay is not configured for the build, the screen says history is unavailable. The relay is a private feature: the public builds (web production, Play `android-play`, App Store `ios-appstore`) always ship with it off; only the private `production,private-relay` build has it (2026-12-18).
 
 The list is the history of the one navigation channel configured for the app, not a per-user list.
 

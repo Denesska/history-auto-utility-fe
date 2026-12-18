@@ -34,12 +34,16 @@ npx cap sync ios
 
 # or test (only once the server side has deployed the fix to test — check the log below):
 # npm run build:test && CAP_WEB_DIR=www-test npx cap sync ios
+
+# App Store build (prod backend): ALWAYS this configuration, never plain `production` + a local relay.json.
+# npm run build:ios:appstore && npx cap sync ios      # = ng build --configuration production,ios-appstore
 ```
 
 Then open **`ios/App/App.xcodeproj`** (not the old `.xcworkspace`), select the device and Run.
 
 Notes:
 - `src/environments/firebase.json` and `relay.json` are gitignored. Copy them from the `*.example.json` files or get them from Denis. With empty placeholders the app runs, but push notifications and the navigation relay won't work.
+- **The navigation relay is a private feature (2026-12-18):** every public build (`production` web, `android-play`, `ios-appstore`) swaps `relay.json` for the empty `relay.example.json`, so it is off there whatever the local file holds. Only `npm run build:private-relay` keeps it.
 - **Prod (`app.denhau.ro`) does NOT have the login fix yet.** A build pointed at prod will get stuck after Google login until the next release.
 - If `cap sync` modifies `ios/App/CapApp-SPM/Package.swift`, that's expected (it is managed by the Capacitor CLI). Commit it.
 
@@ -202,7 +206,13 @@ Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed 
 ### Pending device check: trip expense location (new plugin)
 
 - New plugin `@capacitor/geolocation` (8.x) was added for the Trips expense panel; `npx cap sync ios` is needed before building.
-- New `Info.plist` key `NSLocationWhenInUseUsageDescription` ("Used to pre-fill the place and currency of trip expenses."). To verify on device: opening "Add expense" in a trip asks for location permission once; denying it leaves the form usable (empty location field with a quiet hint).
+- `Info.plist` key `NSLocationWhenInUseUsageDescription`. To verify on device: opening "Add expense" in a trip asks for location permission once; denying it leaves the form usable (empty location field with a quiet hint).
+
+### Pending device check: permission texts and photo metadata (privacy policy 2026-12-18)
+
+- New `Info.plist` texts: `NSLocationWhenInUseUsageDescription` ("HAU uses your location only when you ask for it (Use my current location, the map or the Live screen) ...") and `NSCameraUsageDescription` (vehicles, documents, invoices, receipts, identity documents, trip memories). Check that the iOS prompts show them. They are English only (no `InfoPlist.strings` yet).
+- Location is read ONLY after a tap: scanning a receipt must NOT show the location prompt any more.
+- Trip memory photos and receipts are uploaded without EXIF (incl. GPS): add a memory photo taken with location on, save, download it from the trip and check it has no GPS metadata. A HEIC the WebView can't decode fails with the usual "photo did not upload" message instead of being uploaded with its metadata.
 
 ---
 
