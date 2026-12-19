@@ -42,6 +42,7 @@ npx cap sync ios
 Then open **`ios/App/App.xcodeproj`** (not the old `.xcworkspace`), select the device and Run.
 
 Notes:
+- `ios/App/App/GoogleService-Info.plist` (Firebase iOS config, project `denhau-16612`) is gitignored, like Android's `google-services.json`. Get it from the Firebase console (iOS app `ro.denhau.hau`) or from Vlad. Without it the app builds and runs (a build step prints a warning) but push is off.
 - `src/environments/firebase.json` and `relay.json` are gitignored. Copy them from the `*.example.json` files or get them from Denis. With empty placeholders the app runs, but push notifications and the navigation relay won't work.
 - **The navigation relay is a private feature (2026-12-18):** every public build (`production` web, `android-play`, `ios-appstore`) swaps `relay.json` for the empty `relay.example.json`, so it is off there whatever the local file holds. Only `npm run build:private-relay` keeps it.
 - **Prod (`app.denhau.ro`) does NOT have the login fix yet.** A build pointed at prod will get stuck after Google login until the next release.
@@ -73,11 +74,7 @@ Mark each item ✅ / ❌ / ⚠️ in the Test log, with a short note.
 
 ## 4. Known open issues (not done yet)
 
-- **Push on iOS — unverified, probably incomplete.** In the project there is no `GoogleService-Info.plist`, no `.entitlements` file (Push Notifications capability / `aps-environment`), and no `CODE_SIGN_ENTITLEMENTS` in `project.pbxproj`. Also check:
-  - whether an APNs key is uploaded in the Firebase console;
-  - whether the token obtained on iOS (via `@capacitor/push-notifications` it is an APNs token, not an FCM token) is accepted by the backend, which sends through Firebase.
-
-  To investigate on the Mac.
+- **Push on iOS — app side done 2026-12-19, waiting for the backend (section 6).** The app has the Push Notifications capability (`App.entitlements`, `aps-environment`), Firebase Messaging 13.3 through SPM, and `AppDelegate.swift` swaps the APNs token for an FCM token, so the backend gets the same kind of token as on Android. `push-notifications.service.ts` registers it with platform `IOS`; tapping a notification opens its page on iOS too. Swizzling is off (`FirebaseAppDelegateProxyEnabled` = NO in `Info.plist`). An APNs key (Sandbox & Production, team scoped) was created by Vlad; it must be uploaded in Firebase project `denhau-16612` > Project settings > Cloud Messaging > Apple app configuration.
 - **Universal Links (more secure than a custom scheme)** — not set up. A custom scheme can in theory be claimed by another installed app. A hardened version needs:
   - `apple-app-site-association` served as JSON on `app.denhau.ro` (server side — tell Denis's agent; today it returns the SPA's index.html);
   - the Associated Domains capability (`applinks:app.denhau.ro`) in the iOS project;
@@ -221,5 +218,10 @@ Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed 
 Short list of things the iOS side needs from the backend/server. The server-side agent marks them `[x]` once done, with the commit.
 
 - [ ] **Allow the iOS origin in the storage (R2) bucket CORS rules:** origin `capacitor://localhost`, method `PUT` (plus `GET`/`HEAD` if files are fetched from the app), header `Content-Type`. Seen on test and dev on 2026-12-15 (preflight 403); please check prod too. *Server side, 2026-12-15:* the same problem blocks Android APK uploads (origin `https://localhost`). Our R2 API key can't change CORS, so the owner has to add it in the Cloudflare dashboard on `hau-dev-uploads`, `hau-test-uploads` and the prod bucket. The origins are `capacitor://localhost` and `https://localhost`, the methods `PUT`, `GET` and `HEAD`, and the header `Content-Type`. *iOS side, 2026-12-15 16:27:* **dev works** (uploads tested in the app). **Still to do: `hau-test-uploads`** (preflight 403 for both origins) and the prod bucket (not checked).
+- [ ] **Push on iOS (2026-12-19):** the app now sends `POST /notifications/push-token` with `platform: "IOS"` and an **FCM** token (not an APNs one).
+  1. Add `IOS` to `enum PushPlatform` in `schema.prisma` (+ migration); today the DTO rejects it with 400.
+  2. In `push.service.ts` `sendToUser`, also send to `IOS` tokens. Same content as Android (`notification` + `data`) works; add `apns: { payload: { aps: { sound: 'default' } } }` if a sound is wanted. Tapping opens the page from `data.type` / `data.payload`, as on Android.
+  3. Confirm the server sends through Firebase project **`denhau-16612`** (the one the iOS app is registered in), with `FIREBASE_SERVICE_ACCOUNT_PATH` set on dev, test and prod. Tokens from another project fail with `mismatched-credential`.
+  4. Check the APNs key is uploaded in that project (see section 4).
 - [x] **Deploy a backend with the Trips API to test:** `https://test.denhau.ro/api/trip/car/1` returns 404 (2026-12-15), so Trips cannot load there. *Done 2026-12-15 15:51:* test now runs develop with Trips, trip sharing and the photo-upload error messages. `/api/trip/car/1` returns 401 without a login. Photo uploads from the apps still need the R2 CORS change in the Cloudflare dashboard (owner).
 - [x] **`dev.denhau.ro` returns 502** for the site and for `/api/auth/google` (2026-12-15, from 10:26 CET). The dev servers were deliberately stopped for a while that day. They are back up: the site and `/api/version` return 200.
