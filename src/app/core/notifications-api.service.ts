@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export type NotificationType = 'CAR_SHARED' | 'CAR_ACCESS_REMOVED' | 'CAR_ACCESS_ROLE_CHANGED' | 'CAR_ACCESS_ACCEPTED' | 'DOCUMENT_EXPIRING' | 'MAINTENANCE_DUE' | 'VIN_CONFLICT' | 'LICENSE_PLATE_CONFLICT' | 'ORG_INVITED' | 'ORG_INVITE_ACCEPTED' | 'BUSINESS_ACCESS_REQUESTED' | 'BUSINESS_ACCESS_APPROVED' | 'BUSINESS_ACCESS_REJECTED' | 'AI_QUOTA_BLOCKED' | 'TRIP_SHARED' | 'TRIP_SHARE_ACCEPTED' | 'TRIP_SHARE_REMOVED';
-export type PushPlatform = 'ANDROID' | 'WEB';
+export type PushPlatform = 'ANDROID' | 'IOS' | 'WEB';
 
 export interface NotificationDto {
   id: number;
