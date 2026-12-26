@@ -26,13 +26,10 @@
                 <data android:scheme="https" android:host="localhost" android:pathPrefix="/auth/token" />
             </intent-filter>
 
-            <!-- "Share to" a Google Maps place: appears in the Android share sheet, handled in
-                 MainActivity -> NavShareService and posted to the car's nav relay. -->
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
+            <!-- The text/plain "share to" filter (a Google Maps place -> nav relay) is NOT declared here:
+                 the relay is a private feature, so the filter lives only in the dev flavor's manifest
+                 (src/dev/AndroidManifest.xml). The prod flavor (Play listing) does not show up in the
+                 share sheet for text. -->
 
             <!-- "Share to" the MyBMW charging export (.xlsx): handled in MainActivity -> SharedFilePlugin,
                  opens the charging import in the web layer. -->

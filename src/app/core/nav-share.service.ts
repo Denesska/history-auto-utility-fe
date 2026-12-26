@@ -53,7 +53,8 @@ export class NavShareService {
       return;
     }
     if (!environment.navRelaySlug) {
-      await this.showToast('Nav relay is not configured', 'danger');
+      // Public builds ship with the relay off (and the Play flavor doesn't register the text share
+      // filter at all). If a text share still reaches us, ignore it quietly rather than erroring.
       return;
     }
 

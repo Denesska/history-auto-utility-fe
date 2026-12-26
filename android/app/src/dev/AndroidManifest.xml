@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Dev flavor only (private builds: com.denhau.hau.pilot). Merged into src/main/AndroidManifest.xml.
+     The prod flavor (Play listing) builds with the relay off, so it must not advertise itself as a
+     text share target. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name=".MainActivity">
+            <!-- "Share to" a Google Maps place: appears in the Android share sheet, handled in
+                 MainActivity -> NavShareService and posted to the car's nav relay. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
