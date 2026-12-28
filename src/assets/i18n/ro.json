@@ -417,7 +417,8 @@
         "subtitle": "Închide călătoria ca să vezi raportul final. Poți adăuga în continuare bonuri și amintiri uitate.",
         "endDate": "Data de sfârșit",
         "endKm": "Kilometraj final",
-        "submit": "Încheie călătoria"
+        "submit": "Încheie călătoria",
+        "saveError": "Nu am putut încheia călătoria. Încearcă din nou."
       },
       "reopen": {
         "cta": "Redeschide călătoria",
