@@ -102,7 +102,8 @@
       "admin": "Admin",
       "organization": "Organizație",
       "supplier": "Furnizori",
-      "sentDestinations": "Destinații trimise"
+      "sentDestinations": "Destinații trimise",
+      "trips": "Călătorii"
     },
     "attention": {
       "title": "Necesită atenție",
@@ -238,6 +239,7 @@
       "addNote": "Adaugă notiță",
       "addWish": "Adaugă dorință",
       "carActions": "Acțiuni mașină",
+      "choose": "Alege ce adaugi",
       "disabled": "Nimic de adăugat aici"
     }
   },
@@ -627,7 +629,8 @@
         "budget": "Buget",
         "startKm": "Km la plecare",
         "endKm": "Km la întoarcere",
-        "notes": "Note"
+        "notes": "Note",
+        "car": "Mașină"
       },
       "placeholders": {
         "name": "ex. Vara în Croația",
@@ -705,7 +708,9 @@
       "saved": "Moment salvat",
       "addDetails": "Adaugă detalii",
       "saveFailed": "Momentul nu a putut fi salvat. Încearcă din nou."
-    }
+    },
+    "allCars": "Toate mașinile",
+    "carFilter": "Filtrează după mașină"
   },
   "navHistory": {
     "title": "Destinații trimise",
@@ -1307,10 +1312,13 @@
           "scanFailed": "Nu am putut citi kilometrajul din poză. Introdu-l manual.",
           "scanning": "Citim kilometrajul din poză…"
         },
-        "alert": {
-          "expiresOn": "{{doc}} expiră pe {{date}}",
-          "daysLeft": "mai sunt {{days}} zile",
-          "schedule": "Programează"
+        "expiryStrip": {
+          "ariaLabel": "Expiră curând sau restante",
+          "chipLabel": "{{name}}: {{remaining}}",
+          "days": "{{count}} z",
+          "overdueDays": "−{{count}} z",
+          "km": "{{km}} km",
+          "overdueKm": "−{{km}} km"
         },
         "upcoming": {
           "title": "Urmează la întreținere",
@@ -2900,7 +2908,8 @@
         "car_wishlist": "Wishlist",
         "journal": "Jurnal",
         "reports": "Rapoarte",
-        "driver_assignment": "Alocare șofer"
+        "driver_assignment": "Alocare șofer",
+        "trips": "Călătorii"
       }
     },
     "businessAccess": {

@@ -9,6 +9,9 @@
  * `/main/maintenance`, the sidebar's "Întreținere" item; `driver_assignment` gates the car
  * page's "Sofer" tab/route instead of a global one, see `features/cars/FEATURE.md`).
  *
+ * `trips` backs the Călătorii car tab, its routes and its bottom-bar destination. Trips is
+ * personal-only, so switching it off for an organization currently changes nothing.
+ *
  * Also the source for the admin "organizations & features" screen's labels
  * (`features/admin/admin.component.ts`) — a key missing from this array is shown there as its
  * raw backend string instead of a translated label.
@@ -24,5 +27,6 @@ export const FEATURE_KEYS = [
   'journal',
   'reports',
   'driver_assignment',
+  'trips',
 ] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];

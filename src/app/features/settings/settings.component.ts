@@ -44,6 +44,7 @@ import {
   downloadOutline,
   trashOutline,
   navigateOutline,
+  mapOutline,
   bookOutline,
 } from 'ionicons/icons';
 import { ThemeMode, ThemeService } from '@hau/core/theme.service';
@@ -206,6 +207,7 @@ export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
       downloadOutline,
       trashOutline,
       navigateOutline,
+      mapOutline,
     });
     // NavigationPreferencesService swallows a failed PUT for its other callers (the car hub's
     // favourite star); this screen is the one place the user is actively editing these prefs,

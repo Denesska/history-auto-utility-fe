@@ -48,13 +48,6 @@ export interface CarDeadlineItem {
   /** Set for a foreign (travel) vignette: the country whose flag to show next to the label. */
   countryCode: string | null;
   /**
-   * True for an RCA/ITP/ITP-like document deadline eligible for the car hub's expiry alert
-   * banner — set only by the documents source (see its `document-deadline-items.util.ts`).
-   * `cars-details.component.ts`'s `getNextExpiry()` derives the banner from this flag alone,
-   * so cars never needs to know which document *types* exist.
-   */
-  alert: boolean;
-  /**
    * Set (documents source only) when a newer document of the same type starts after a gap: this item
    * then already shows the newer document's days/state, and the note is purely informational.
    */

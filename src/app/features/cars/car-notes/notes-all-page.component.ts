@@ -10,6 +10,7 @@ import { CarListState } from '@hau/features/cars/state/car-list/car-list.state';
 import { FabActionService } from '@hau/core/fab-action.service';
 import { HeaderActionsService } from '@hau/core/header-actions.service';
 import { NavigationPreferencesService } from '@hau/core/navigation/navigation-preferences.service';
+import { pickAddCarId } from '@hau/core/navigation/nav-takeover';
 import { SingleCarService } from '@hau/core/navigation/single-car.service';
 import { DropdownComponent, DropdownOption } from '@hau/shared/component/dropdown/dropdown.component';
 import { ViewWillEnter, ViewWillLeave } from '@ionic/angular';
@@ -115,7 +116,11 @@ export class NotesAllPageComponent implements ViewWillEnter, ViewWillLeave {
     return s === ALL_CARS ? null : Number(s);
   });
 
-  readonly defaultAddCarId = computed<number | null>(() => this._prefs.favoriteCarId());
+  readonly defaultAddCarId = computed<number | null>(() =>
+    pickAddCarId(
+      [this._prefs.defaultAddCarId(), this._prefs.favoriteCarId()],
+      this.cars().filter(c => c.canEdit).map(c => c.id),
+    ));
 
   readonly carOptions = computed<DropdownOption[]>(() => [
     { value: ALL_CARS, label: this._transloco.translate('cars.notes.allCars') },

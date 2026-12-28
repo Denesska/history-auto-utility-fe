@@ -2,7 +2,7 @@ import { Provider } from '@angular/core';
 import { HAU_ROUTES } from '@hau/app.routes.const';
 import { provideNavDestinations } from '@hau/core/navigation/nav-destinations';
 
-/** Reports' nav destination (see core/navigation/FEATURE.md): the global (all-cars) Rapoarte page. */
+/** Reports' nav destination (see core/navigation/BOTTOM-BAR.md): the global (all-cars) Rapoarte page. */
 export function provideReportsNav(): Provider {
   return provideNavDestinations(() => [
     {

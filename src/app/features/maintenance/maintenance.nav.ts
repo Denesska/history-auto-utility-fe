@@ -3,7 +3,7 @@ import { HAU_ROUTES } from '@hau/app.routes.const';
 import { provideNavDestinations } from '@hau/core/navigation/nav-destinations';
 
 /**
- * Maintenance's nav destinations (see core/navigation/FEATURE.md): "Istoric" (history) and
+ * Maintenance's nav destinations (see core/navigation/BOTTOM-BAR.md): "Istoric" (history) and
  * "Plan", both `car`-kind destinations reusing their matching `CarTabContribution`s (see
  * `maintenance.car-page.ts`) for their actual link.
  */

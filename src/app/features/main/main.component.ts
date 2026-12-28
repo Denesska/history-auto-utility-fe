@@ -9,6 +9,7 @@ import {
   OnInit,
   ViewChild,
   computed,
+  effect,
   inject,
   signal,
   ChangeDetectionStrategy,
@@ -46,6 +47,7 @@ import {
   settingsOutline,
   cashOutline,
   documentAttachOutline,
+  mapOutline,
 } from 'ionicons/icons';
 import { combineLatest, filter } from 'rxjs';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -80,7 +82,8 @@ import {
 } from '@hau/shared/utils/attention-items.util';
 import { FeatureService } from '@hau/core/features/feature.service';
 import { HeaderActionsService } from '@hau/core/header-actions.service';
-import { FabActionService } from '@hau/core/fab-action.service';
+import { FabAction, FabActionService } from '@hau/core/fab-action.service';
+import { FabChoiceSheetComponent } from '@hau/features/main/fab-choice-sheet/fab-choice-sheet.component';
 import { CarTabContribution } from '@hau/core/car-page/car-page.contributions';
 import { CarPageContributionsService } from '@hau/core/car-page/car-page-contributions.service';
 import { NotificationsPanelComponent } from '@hau/features/notifications';
@@ -127,6 +130,7 @@ const ICON_BASE = 'assets/icons';
     NotificationsPanelComponent,
     ContextBadgeComponent,
     BuildInfoComponent,
+    FabChoiceSheetComponent,
   ],
 })
 export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck {
@@ -137,6 +141,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
   private readonly adminApi = inject(AdminApiService);
   readonly sessionContext = inject(SessionContextService);
   readonly fabAction = inject(FabActionService);
+  /** The "+" choice sheet (takeover action or the page's own), see core/navigation/BOTTOM-BAR.md. */
+  readonly fabSheetOpen = signal(false);
   private readonly _contributions = inject(CarPageContributionsService);
   private readonly navHistory = inject(NavigationHistoryService);
   private readonly _hostEl = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -162,6 +168,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
   vehicleCount = 0;
   sharedVehicleCount = 0;
   currentPath = this.router.url;
+  /** Signal mirror of `currentPath`, so the takeover effect re-runs on navigation. */
+  private readonly _path = signal(this.router.url);
   selectedMenuItem = this.resolveActiveMenuItem(this.router.url);
   attentionItems: AttentionItem[] = [];
   unreadNotifCount = 0;
@@ -241,6 +249,15 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
       disabled: false,
       scope: ['personal', 'business'],
       feature: 'journal',
+    },
+    {
+      key: 'trips',
+      labelKey: 'sidebar.nav.trips',
+      icon: `${ICON_BASE}/hau-navigation.svg`,
+      route: HAU_ROUTES.trips.fullPath,
+      disabled: false,
+      scope: ['personal'],
+      feature: 'trips',
     },
     // App-owner tool: personal context only, and still needs User.is_admin (resolved once per shell lifetime).
     {
@@ -323,6 +340,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
       settingsOutline,
       cashOutline,
       documentAttachOutline,
+      mapOutline,
     });
     this.router.events
       .pipe(
@@ -330,13 +348,25 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
         takeUntilDestroyed(this._destroyRef),
       )
       .subscribe(() => {
+        if (this.router.url !== this.currentPath) this.fabSheetOpen.set(false);
         this.currentPath = this.router.url;
+        this._path.set(this.currentPath);
         this.selectedMenuItem = this.resolveActiveMenuItem(this.currentPath);
         const scopedCarId = MainComponent.scopedCarIdFromPath(this.currentPath);
         if (scopedCarId !== null) {
           this.expandedCarId = scopedCarId;
         }
       });
+    // A nav takeover adds its action to the "+" everywhere except on the urls it leaves to the page.
+    effect(() => {
+      const takeover = this.navPrefs.activeTakeover();
+      const path = this._path();
+      this.fabAction.setTakeover(takeover && !takeover.pageKeepsFab(path) ? takeover.fab : null);
+    });
+    // The takeover ended (or the page's action went away) while the sheet was open.
+    effect(() => {
+      if (!this.fabAction.needsChoice()) this.fabSheetOpen.set(false);
+    });
   }
 
   ngOnInit(): void {
@@ -418,6 +448,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
 
   ngOnDestroy(): void {
     this.device.setBottomBarVisible(false);
+    this.fabAction.setTakeover(null);
     this._hostEl.nativeElement.removeEventListener('click', this._onBackClick, true);
     this._headerResizeObserver?.disconnect();
   }
@@ -512,7 +543,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
       new URLSearchParams(this.currentPath.split('?')[1] ?? '').get('carId'),
     );
     if (!carId) return false;
-    return this.navPrefs.resolvedBottomBar().some(entry => {
+    return this.navPrefs.displayedBottomBar().some(entry => {
       if (entry.destination.kind !== 'car' || entry.carId !== carId) return false;
       const tab = this._contributions.tabById(entry.destination.carTabId!);
       return !!tab?.isActive?.(this.currentPath, carId);
@@ -574,7 +605,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
   /**
    * Car-scoped routes normally hide the bottom bar/FAB entirely ("drilled into a car"). Two
    * exceptions keep it visible instead — the bar must stay where the user arrived *through*
-   * it (see "Bottom bar visibility on car-scoped routes" in core/navigation/FEATURE.md):
+   * it (see "When the bar is hidden" in core/navigation/BOTTOM-BAR.md):
    *  1. The car hub root, in single-car mode, for that one car (its "My car" destination).
    *  2. A car tab route that exactly matches a destination currently in the user's chosen
    *     bottom bar, for that same car (e.g. Documents in the bar -> `.../documents`).
@@ -593,9 +624,9 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
       );
     }
     // The slot must also resolve to THIS car — each car-kind slot now has its own assigned car
-    // (see "Per-slot car" in core/navigation/FEATURE.md), so Documents stays visible for the
+    // (see "Slots" in core/navigation/BOTTOM-BAR.md), so Documents stays visible for the
     // slot's own car, not for every car's Documents page.
-    return this.navPrefs.resolvedBottomBar().some(entry => {
+    return this.navPrefs.displayedBottomBar().some(entry => {
       if (entry.destination.kind !== 'car' || entry.carId !== carId) return false;
       const tab = this._contributions.tabById(entry.destination.carTabId!);
       return !!tab?.isActive?.(this.currentPath, carId);
@@ -648,6 +679,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
     '/main/reports',
     '/main/reports/',
     '/main/blog',
+    HAU_ROUTES.trips.fullPath,
     '/main/settings',
     '/main/settings/',
   ]);
@@ -743,18 +775,30 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
   }
 
   // The FAB's action is registered by whichever routed page is currently
-  // active (see FabActionService). A page that hasn't registered one renders
-  // the FAB disabled (`.hau-fab--disabled`, `aria-disabled`, `pointer-events:
+  // active; a nav takeover adds its own, and with both the tap opens the choice
+  // sheet (see FabActionService.choices). With neither, the FAB is disabled (`.hau-fab--disabled`, `aria-disabled`, `pointer-events:
   // none`) instead of a silent no-op, so this guard is belt-and-suspenders.
   onFabTap(): void {
-    this.fabAction.action()?.run();
+    if (this.fabAction.needsChoice()) this.fabSheetOpen.set(true);
+    else this.fabAction.choices()[0]?.run();
+  }
+
+  onFabChoice(action: FabAction): void {
+    this.fabSheetOpen.set(false);
+    action.run();
+  }
+
+  /** Icon of the destination the takeover put in the bar, for its row in the choice sheet. */
+  get takeoverIcon(): string | undefined {
+    const id = this.navPrefs.activeTakeover()?.destinationId;
+    return this.navPrefs.displayedBottomBar().find(e => e.destination.id === id)?.destination.icon;
   }
 
   isActive(item: { route: string; key: string }) {
     return this.selectedMenuItem === item.key;
   }
 
-  // ── Mobile bottom bar — configurable destinations (see core/navigation/FEATURE.md) ──
+  // ── Mobile bottom bar — configurable destinations (see core/navigation/BOTTOM-BAR.md) ──
 
   /**
    * The bottom bar's resolved slots (1-3), split around the center FAB. Right-side count always
@@ -763,12 +807,12 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
    * (journal, account), unchanged from before this was made configurable.
    */
   get bottomBarLeftItems(): ResolvedBottomBarEntry[] {
-    const items = this.navPrefs.resolvedBottomBar();
+    const items = this.navPrefs.displayedBottomBar();
     return items.slice(0, Math.ceil(items.length / 2));
   }
 
   get bottomBarRightItems(): ResolvedBottomBarEntry[] {
-    const items = this.navPrefs.resolvedBottomBar();
+    const items = this.navPrefs.displayedBottomBar();
     return items.slice(Math.ceil(items.length / 2));
   }
 
@@ -798,7 +842,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
       }
       return !this.isScopedCarRoute && this.isTabActive(HAU_ROUTES.cars.fullPath);
     }
-    if (dest.kind === 'global') {
+    // Not for `isAll`: a takeover slot is "all cars" whatever the destination's kind.
+    if (dest.kind === 'global' && !entry.isAll) {
       return this.isTabActive((dest.link?.().commands[0] as string) ?? '');
     }
     // "All cars" slot: active on the destination's global page (no ?carId= — that one belongs to
@@ -810,8 +855,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
       const [base, query] = this.currentPath.split('?');
       return base === (allLink.commands[0] as string) && !new URLSearchParams(query ?? '').has('carId');
     }
-    // Car destination: active only on THIS slot's own car (see "Per-slot car" in
-    // core/navigation/FEATURE.md) — not any car's Documents/History/... page.
+    // Car destination: active only on THIS slot's own car (see "Slots" in
+    // core/navigation/BOTTOM-BAR.md) — not any car's Documents/History/... page.
     const tab = this._contributions.tabById(dest.carTabId!);
     if (!tab?.isActive || entry.carId == null) return false;
     const carId = MainComponent.scopedCarIdFromPath(this.currentPath);
@@ -822,7 +867,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
    * A car-kind slot now always carries its own resolved car (explicit, favourite, "all cars", or first
    * active car — see `NavigationPreferencesService.resolvedBottomBar`'s doc), so a tap never
    * needs to ask which car: no more car-picker sheet (removed 2026-10-04, see
-   * core/navigation/FEATURE.md).
+   * core/navigation/BOTTOM-BAR.md).
    */
   goToDestination(entry: ResolvedBottomBarEntry): void {
     const dest = entry.destination;
@@ -830,7 +875,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
       this.navigateToGarage();
       return;
     }
-    if (dest.kind === 'global') {
+    if (dest.kind === 'global' && !entry.isAll) {
       const { commands, queryParams } = dest.link!();
       void this.router.navigate([commands[0] as string], queryParams ? { queryParams } : undefined);
       return;
@@ -942,6 +987,9 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
     }
     if (path.startsWith(HAU_ROUTES.blog.fullPath)) {
       return 'blog';
+    }
+    if (path.startsWith(HAU_ROUTES.trips.fullPath)) {
+      return 'trips';
     }
     if (path.startsWith(HAU_ROUTES.reports.fullPath)) {
       return 'reports';

@@ -102,7 +102,8 @@
       "admin": "Admin",
       "organization": "Organization",
       "supplier": "Suppliers",
-      "sentDestinations": "Sent destinations"
+      "sentDestinations": "Sent destinations",
+      "trips": "Trips"
     },
     "attention": {
       "title": "Attention needed",
@@ -238,6 +239,7 @@
       "addNote": "Add note",
       "addWish": "Add wish",
       "carActions": "Car actions",
+      "choose": "Choose what to add",
       "disabled": "Nothing to add here"
     }
   },
@@ -627,7 +629,8 @@
         "budget": "Budget",
         "startKm": "Start km",
         "endKm": "End km",
-        "notes": "Notes"
+        "notes": "Notes",
+        "car": "Car"
       },
       "placeholders": {
         "name": "e.g. Summer in Croatia",
@@ -705,7 +708,9 @@
       "saved": "Moment saved",
       "addDetails": "Add details",
       "saveFailed": "Couldn't save the moment. Try again."
-    }
+    },
+    "allCars": "All cars",
+    "carFilter": "Filter by car"
   },
   "navHistory": {
     "title": "Sent destinations",
@@ -1786,10 +1791,13 @@
           "scanFailed": "Couldn't read the mileage from the photo. Please enter it manually.",
           "scanning": "Reading the odometer…"
         },
-        "alert": {
-          "expiresOn": "{{doc}} expires on {{date}}",
-          "daysLeft": "{{days}} days left",
-          "schedule": "Schedule"
+        "expiryStrip": {
+          "ariaLabel": "Expiring soon or overdue",
+          "chipLabel": "{{name}}: {{remaining}}",
+          "days": "{{count}} d",
+          "overdueDays": "−{{count}} d",
+          "km": "{{km}} km",
+          "overdueKm": "−{{km}} km"
         },
         "upcoming": {
           "title": "Upcoming maintenance",
@@ -2900,7 +2908,8 @@
         "car_wishlist": "Wishlist",
         "journal": "Journal",
         "reports": "Reports",
-        "driver_assignment": "Driver assignment"
+        "driver_assignment": "Driver assignment",
+        "trips": "Trips"
       }
     },
     "businessAccess": {

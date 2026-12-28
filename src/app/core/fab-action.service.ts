@@ -21,14 +21,28 @@ import { computed, Injectable, signal } from '@angular/core';
 export interface FabAction {
   run: () => void;
   ariaLabelKey: string;
+  /** Plain (already translated or user-entered) second line for the action's row in the "+" choice sheet. */
+  description?: string;
 }
 
 @Injectable({ providedIn: 'root' })
 export class FabActionService {
   readonly action = signal<FabAction | null>(null);
 
-  /** Whether a page has registered an action right now — drives the shell FAB's disabled state. */
+  /** Whether a page has registered an action right now. */
   readonly hasAction = computed(() => this.action() !== null);
+
+  /** The nav takeover's action, set by the shell while it applies (see core/navigation/BOTTOM-BAR.md), else null. */
+  readonly takeover = signal<FabAction | null>(null);
+
+  /**
+   * What the shell FAB offers, in order: the takeover's action, then the page's. Empty = disabled,
+   * one = a tap runs it, two = a tap asks which (the shell's choice sheet).
+   */
+  readonly choices = computed<FabAction[]>(() =>
+    [this.takeover(), this.action()].filter((a): a is FabAction => a !== null));
+
+  readonly needsChoice = computed(() => this.choices().length > 1);
 
   set(action: FabAction): void {
     this.action.set(action);
@@ -36,5 +50,9 @@ export class FabActionService {
 
   clear(): void {
     this.action.set(null);
+  }
+
+  setTakeover(action: FabAction | null): void {
+    this.takeover.set(action);
   }
 }

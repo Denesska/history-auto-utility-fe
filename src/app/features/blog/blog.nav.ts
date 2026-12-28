@@ -3,7 +3,7 @@ import { HAU_ROUTES } from '@hau/app.routes.const';
 import { provideNavDestinations } from '@hau/core/navigation/nav-destinations';
 
 /**
- * Blog's nav destination (see core/navigation/FEATURE.md): the bottom bar's "Jurnal" entry, a
+ * Blog's nav destination (see core/navigation/BOTTOM-BAR.md): the bottom bar's "Jurnal" entry, a
  * `car`-kind destination reusing the `jurnal` `CarTabContribution` (see `blog.car-page.ts`) for
  * its actual link — that tab already points at the global `/main/blog` route scoped with
  * `?carId=`, so there's one source of truth for where a car's journal lives, same convention as

@@ -37,6 +37,7 @@ import { SessionContextService } from '@hau/core/session/session-context.service
 import { SupplierApiService, SupplierDto, WithSupplierId } from '@hau/features/supplier';
 import { DocumentsFacade } from '@hau/features/documents/state/documents.facade';
 import { NavigationPreferencesService } from '@hau/core/navigation/navigation-preferences.service';
+import { pickAddCarId } from '@hau/core/navigation/nav-takeover';
 import { BootstrapFacade } from '@hau/shared/state/bootstrap/bootstrap.facade';
 import { UploadService } from '@hau/core/upload/upload.service';
 import { AiQuotaService } from '@hau/core/ai-quota.service';
@@ -605,13 +606,16 @@ export class DocumentsFormComponent
   private _viewerCarIds = new Set<number>();
   private readonly _prefs = inject(NavigationPreferencesService);
 
-  /** Adding without a fixed car: preselect the favorite car if selectable, else the first one. */
+  /**
+   * Adding without a fixed car: preselect the first selectable of `?preferCarId=` (the list's car
+   * filter; unlike `?carId=` it doesn't lock), the ongoing trip's car, the favorite; else the first one.
+   */
   private _applyDefaultCar(): void {
     const ctrl = this.form.get('car_id');
     if (this.editDoc || this.lockedCarId || !ctrl || ctrl.value) return;
     const ids = this.selectableCars.map(c => c.id);
-    const fav = this._prefs.favoriteCarId();
-    const def = fav != null && ids.includes(fav) ? fav : ids[0];
+    const preferred = Number(this._route.snapshot.queryParamMap.get('preferCarId'));
+    const def = pickAddCarId([preferred, this._prefs.defaultAddCarId(), this._prefs.favoriteCarId()], ids);
     if (def != null) ctrl.setValue(def);
   }
 

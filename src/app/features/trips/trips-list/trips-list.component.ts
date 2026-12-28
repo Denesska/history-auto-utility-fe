@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   AlertController,
   IonContent,
@@ -14,21 +15,34 @@ import {
   ViewWillLeave,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { add, addOutline, alertCircleOutline, mapOutline, speedometerOutline, walletOutline } from 'ionicons/icons';
+import { add, addOutline, alertCircleOutline, carOutline, mapOutline, speedometerOutline, walletOutline } from 'ionicons/icons';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HeaderActionsService } from '@hau/core/header-actions.service';
 import { FabActionService } from '@hau/core/fab-action.service';
 import { DeviceContextService } from '@hau/core/device/device-context.service';
+import { NavigationPreferencesService } from '@hau/core/navigation/navigation-preferences.service';
+import { pickAddCarId } from '@hau/core/navigation/nav-takeover';
+import { SingleCarService } from '@hau/core/navigation/single-car.service';
+import { DropdownComponent, DropdownOption } from '@hau/shared/component/dropdown/dropdown.component';
 import { ActionListRowComponent, ListRowAction } from '@hau/shared/component/action-list-row/action-list-row.component';
+import { CarDto } from '@hau/autogenapi/models';
+import { Observable } from 'rxjs';
 import { TripFormComponent } from '../trip-form/trip-form.component';
 import { tripCategoryConfig } from '../trip-categories.config';
-import { Trip } from '../trips.model';
+import { Trip, UserTripDto } from '../trips.model';
 import { TripsService } from '../trips.service';
-import { tripDetailPath, tripLivePath } from '../trips.routes.const';
+import { tripDetailPath, tripLivePath, tripRootPath } from '../trips.routes.const';
 import { budgetPercent, formatMoney, formatTripDateRange, isTripOngoing } from '../trips.util';
 
+const ALL_CARS = 'all';
+
+/** A car-tab list item, or (all-cars page) one that also says which car it belongs to. */
+type ListTrip = Trip & Partial<Pick<UserTripDto, 'car_label'>>;
+
 interface TripCardVm {
-  trip: Trip;
+  trip: ListTrip;
+  /** Shown in the meta line on the all-cars page when there is more than one car. */
+  carLabel: string | null;
   total: string;
   dateRange: string;
   ongoing: boolean;
@@ -40,6 +54,10 @@ interface TripCardVm {
   segments: { colorVar: string; percent: number; labelKey: string }[];
 }
 
+/**
+ * A car's trip list (`cars/details/:id/calatorii`) and, without the `:id` param, the all-cars page
+ * (`/main/trips`, optional `?carId=`).
+ */
 @Component({
   selector: 'app-trips-list',
   templateUrl: 'trips-list.component.html',
@@ -54,6 +72,7 @@ interface TripCardVm {
     IonRefresherContent,
     IonSkeletonText,
     ActionListRowComponent,
+    DropdownComponent,
     TripFormComponent,
     TranslocoPipe,
   ],
@@ -66,22 +85,61 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
   private readonly _tripsService = inject(TripsService);
   private readonly _headerActions = inject(HeaderActionsService);
   private readonly _fabAction = inject(FabActionService);
+  private readonly _router = inject(Router);
+  private readonly _prefs = inject(NavigationPreferencesService);
+  private readonly _singleCar = inject(SingleCarService);
   /** Page FAB is redundant while the shell "+" shows and has an action (see DeviceContextService.pageFabHidden). */
   readonly device = inject(DeviceContextService);
 
   @ViewChild('headerActionsTpl') private _headerActionsTpl!: TemplateRef<unknown>;
 
   carId = 0;
+  readonly allMode = !this._route.snapshot.paramMap.has('id');
+  private readonly _queryParams = toSignal(this._route.queryParamMap, {
+    initialValue: this._route.snapshot.queryParamMap,
+  });
+  private readonly _viewActive = signal(false);
   readonly loading = signal(true);
   readonly loadFailed = signal(false);
-  readonly trips = signal<Trip[]>([]);
+  readonly trips = signal<ListTrip[]>([]);
   readonly formOpen = signal(false);
   readonly editingTrip = signal<Trip | null>(null);
 
-  readonly cards = computed<TripCardVm[]>(() => this.trips().map(t => this._toCard(t)));
+  /** All-cars page: the `?carId=` filter, else null. */
+  readonly filterCarId = computed<number | null>(() => {
+    const raw = Number(this._queryParams().get('carId'));
+    return this.allMode && Number.isInteger(raw) && raw > 0 ? raw : null;
+  });
+  readonly cars = this._singleCar.activeCars;
+  readonly carOptions = computed<DropdownOption[]>(() => [
+    { value: ALL_CARS, label: this._transloco.translate('trips.allCars') },
+    ...this.cars().map(c => ({ value: c.id, label: c.nickname || `${c.make} ${c.model}` })),
+  ]);
+  readonly selectedCar = computed<string | number>(() => this.filterCarId() ?? ALL_CARS);
+  /** Creating needs a car: always true on a car's own tab. */
+  readonly canAdd = computed(() => !this.allMode || this.cars().length > 0);
+
+  readonly cards = computed<TripCardVm[]>(() => {
+    const filter = this.filterCarId();
+    const showCar = this.allMode && filter === null && this.cars().length > 1;
+    return this.trips()
+      .filter(t => filter === null || t.car_id === filter)
+      .map(t => this._toCard(t, showCar));
+  });
+
+  // Form state for a new trip on the all-cars page.
+  readonly formCarId = signal(0);
+  /** Cars to choose from in the form; empty when the car is already decided. */
+  readonly formCars = signal<CarDto[]>([]);
 
   constructor() {
-    addIcons({ add, addOutline, alertCircleOutline, mapOutline, speedometerOutline, walletOutline });
+    // Shell "+": follows the car list, which may still be loading when the page is entered.
+    effect(() => {
+      if (!this._viewActive()) return;
+      if (this.canAdd()) this._fabAction.set({ run: () => this.openCreate(), ariaLabelKey: 'trips.newTrip' });
+      else this._fabAction.clear();
+    });
+    addIcons({ add, addOutline, alertCircleOutline, carOutline, mapOutline, speedometerOutline, walletOutline });
   }
 
   ngOnInit(): void {
@@ -92,18 +150,22 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
   ionViewWillEnter(): void {
     this._headerActions.setTitle(this._transloco.translate('trips.title'));
     this._headerActions.set(this._headerActionsTpl);
-    this._fabAction.set({ run: () => this.openCreate(), ariaLabelKey: 'trips.newTrip' });
+    this._viewActive.set(true);
     this.load();
   }
 
   ionViewWillLeave(): void {
+    this._viewActive.set(false);
     this._headerActions.clearTitle();
     this._headerActions.clear();
     this._fabAction.clear();
   }
 
   load(done?: () => void): void {
-    this._tripsService.getTripsForCar(this.carId).subscribe({
+    const request$: Observable<ListTrip[]> = this.allMode
+      ? this._tripsService.getAllTrips()
+      : this._tripsService.getTripsForCar(this.carId);
+    request$.subscribe({
       next: trips => {
         this.trips.set(this._sorted(trips));
         this.loadFailed.set(false);
@@ -123,13 +185,46 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
   }
 
   openCreate(): void {
+    if (!this.canAdd()) return;
     this.editingTrip.set(null);
+    this._prepareNewTripCar();
     this.formOpen.set(true);
   }
 
   openEdit(trip: Trip): void {
     this.editingTrip.set(trip);
+    this.formCarId.set(trip.car_id);
+    this.formCars.set([]);
     this.formOpen.set(true);
+  }
+
+  onCarFilter(value: string | number): void {
+    void this._router.navigate([], {
+      relativeTo: this._route,
+      queryParams: { carId: value === ALL_CARS ? null : value },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** Car tab: that car. All cars: the filtered one, else the only one, else a choice (ongoing trip's car or favourite preselected). */
+  private _prepareNewTripCar(): void {
+    this.formCars.set([]);
+    if (!this.allMode) {
+      this.formCarId.set(this.carId);
+      return;
+    }
+    const cars = this.cars();
+    const filtered = this.filterCarId();
+    if (filtered !== null && cars.some(c => c.id === filtered)) {
+      this.formCarId.set(filtered);
+      return;
+    }
+    this.formCarId.set(pickAddCarId(
+      [this._prefs.defaultAddCarId(), this._prefs.favoriteCarId()],
+      cars.map(c => c.id),
+    ) ?? cars[0].id);
+    if (cars.length > 1) this.formCars.set(cars);
   }
 
   /** Live screen without a preselected trip (it picks the ongoing one). */
@@ -138,7 +233,8 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
   }
 
   openDetail(trip: Trip): void {
-    void this._navCtrl.navigateForward(tripDetailPath(this.carId, trip.id));
+    // All-cars page: the root route, which keeps the bottom bar on screen.
+    void this._navCtrl.navigateForward(this.allMode ? tripRootPath(trip.id) : tripDetailPath(this.carId, trip.id));
   }
 
   onFormClosed(): void {
@@ -184,7 +280,7 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
   }
 
   /** Ongoing first, then newest start date first. */
-  private _sorted(trips: Trip[]): Trip[] {
+  private _sorted(trips: ListTrip[]): ListTrip[] {
     return [...trips].sort((a, b) => {
       const oa = !a.finished_at && isTripOngoing(a) ? 1 : 0;
       const ob = !b.finished_at && isTripOngoing(b) ? 1 : 0;
@@ -193,7 +289,7 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
     });
   }
 
-  private _toCard(trip: Trip): TripCardVm {
+  private _toCard(trip: ListTrip, showCar: boolean): TripCardVm {
     const summary = trip.summary;
     const total = summary?.total ?? 0;
     const pct = budgetPercent(trip);
@@ -206,6 +302,7 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
       });
     return {
       trip,
+      carLabel: showCar ? (trip.car_label ?? null) : null,
       total: formatMoney(total, trip.currency),
       dateRange: formatTripDateRange(trip),
       ongoing: !trip.finished_at && isTripOngoing(trip),

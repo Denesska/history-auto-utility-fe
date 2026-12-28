@@ -10,12 +10,12 @@ import { TRIPS_ROUTES } from './trips.routes.const';
 export const tripsCarTabRoutes: Routes = [
   {
     path: `:id/${TRIPS_ROUTES.list.path}`,
-    data: { navTab: 'car', scope: ['personal'] },
+    data: { navTab: 'car', scope: ['personal'], feature: 'trips' },
     loadComponent: () => import('./trips-list/trips-list.component').then(mod => mod.TripsListComponent),
   },
   {
     path: `:id/${TRIPS_ROUTES.detail.path}`,
-    data: { navTab: 'car', scope: ['personal'] },
+    data: { navTab: 'car', scope: ['personal'], feature: 'trips' },
     loadComponent: () => import('./trip-detail/trip-detail.component').then(mod => mod.TripDetailComponent),
   },
 ];

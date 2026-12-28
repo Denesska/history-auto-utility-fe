@@ -118,6 +118,11 @@ export class NavigationHistoryService {
     if (path.startsWith('/main/cars')) return '/main/cars';
     if (path.startsWith('/main/blog')) return '/main/blog';
     if (path.startsWith('/main/documents')) return '/main/documents';
+    if (path.startsWith('/main/trips/')) {
+      // `/main/trips/:id/partajare` goes up to the trip's report, everything else to the trip list.
+      const [id, sub] = path.slice('/main/trips/'.length).split('/').filter(Boolean);
+      return sub ? `/main/trips/${id}` : '/main/trips';
+    }
     // Reached from the Account screen's Navigation section (mobile) or the
     // sidebar (desktop) — fall back there when there's nothing to go back to.
     if (

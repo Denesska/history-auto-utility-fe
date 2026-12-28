@@ -101,6 +101,7 @@ import {
   shieldCheckmarkOutline,
 } from 'ionicons/icons';
 import { NavigationPreferencesService } from '@hau/core/navigation/navigation-preferences.service';
+import { pickAddCarId } from '@hau/core/navigation/nav-takeover';
 import { BootstrapFacade } from '@hau/shared/state/bootstrap/bootstrap.facade';
 import {
   PLAN_ITEM_CONFIG,
@@ -375,11 +376,10 @@ export class AddMaintenancePanelComponent implements OnInit, OnChanges, OnDestro
       .map(c => ({ value: c.id, label: c.nickname || `${c.make} ${c.model}` }));
   }
 
-  /** Favorite car if editable, else the first editable one. */
+  /** The ongoing trip's car, else the favorite, if editable; else the first editable one. */
   private _defaultPickerCarId(): number | null {
     const ids = this.editableCarOptions.map(o => Number(o.value));
-    const fav = this._prefs.favoriteCarId();
-    return fav != null && ids.includes(fav) ? fav : (ids[0] ?? null);
+    return pickAddCarId([this._prefs.defaultAddCarId(), this._prefs.favoriteCarId()], ids);
   }
 
   /**

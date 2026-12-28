@@ -350,19 +350,54 @@
         </button>
       </div>
 
-      <!-- ── Alert banner (soonest expiring RCA/ITP/ROV, if within 60 days) ── -->
-      @if (getNextExpiry(); as exp) {
-        <div class="vd-alert-banner">
-          <span class="vd-alert-dot"></span>
-          <div class="vd-alert-body">
-            <span class="vd-alert-title">{{ 'cars.details.hub.alert.expiresOn' | transloco:{ doc: (exp.labelKey | transloco), date: formatDate(exp.dueDate) } }}</span>
-            <span class="vd-alert-sub">{{ 'cars.details.hub.alert.daysLeft' | transloco:{ days: exp.daysLeft } }}</span>
-          </div>
-          <button type="button" class="vd-alert-action" (click)="onDeadlineAction(exp, car)">
-            {{ 'cars.details.hub.alert.schedule' | transloco }} ›
-          </button>
+      <!-- ── Compact expiry strip: only what needs attention; tap scrolls to the card below ── -->
+      @let chips = deadlineChips;
+      @if (chips.length) {
+        <div class="vd-expiry-strip" role="group" [attr.aria-label]="'cars.details.hub.expiryStrip.ariaLabel' | transloco">
+          @for (chip of chips; track chip.key) {
+            <button type="button" class="vd-expiry-chip" [class.vd-expiry-chip--overdue]="chip.state === 'overdue'"
+                    [attr.aria-label]="'cars.details.hub.expiryStrip.chipLabel' | transloco:{
+                      name: (chip.labelKey | transloco) + (chip.flagCode ? ' ' + chip.flagCode : ''),
+                      remaining: (chip.full.key | transloco: chip.full.params)
+                    }"
+                    (click)="focusDeadline(chip.key)">
+              <span class="vd-expiry-chip__pill">
+                <ion-icon [name]="chip.icon" aria-hidden="true"></ion-icon>
+                @if (chip.flagCode) {
+                  <app-country-flag [code]="chip.flagCode" aria-hidden="true" />
+                }
+                @if (chip.short; as short) {
+                  <span>{{ short.key | transloco: short.params }}</span>
+                }
+              </span>
+            </button>
+          }
         </div>
       }
+
+      <!-- ── Hub grid: quick navigation to car sections ───────────── -->
+      <!-- Tiles come from whatever features registered/enabled a car tab — see
+           core/car-page/FEATURE.md. Documente's expiring-vs-total message isn't a plain count,
+           so it comes through tab.subLabel (already-resolved text) instead of tab.count/countKey —
+           see CarTabContribution.subLabel's doc. Rapoarte's current year is cars' own, generic
+           (not from any feature's data), so it stays a small tab-id-keyed exception. -->
+      <div class="vd-hub-grid">
+        @for (tab of hubTabs; track tab.id) {
+          <button type="button" class="vd-hub-tile" [class.vd-hub-tile--desktop-only]="tab.desktopOnly" (click)="goToTab(tab, car)">
+            <span class="vd-hub-title">{{ tab.labelKey | transloco }}</span>
+            @if (tab.subLabel) {
+              @let sub = subLabels.get(tab.id);
+              @if (sub) {
+                <span class="vd-hub-sub" [class.vd-hub-sub--danger]="sub.danger">{{ sub.text }}</span>
+              }
+            } @else if (tab.id === 'rapoarte') {
+              <span class="vd-hub-sub">{{ currentYear }}</span>
+            } @else if (tab.countKey && tabCounts.has(tab.id)) {
+              <span class="vd-hub-sub">{{ tab.countKey | transloco:{ count: tabCounts.get(tab.id) } }}</span>
+            }
+          </button>
+        }
+      </div>
 
       <!-- ── Stare & scadențe ──────────────────────────────────────── -->
       <!-- Collapsed: just the first 3 items. Expanded: everything, in the
@@ -396,6 +431,8 @@
 
               <div class="vd-deadline-card"
                    cdkDrag
+                   [attr.data-deadline-key]="item.key"
+                   [class.vd-deadline-card--highlight]="item.key === highlightedDeadlineKey"
                    [cdkDragDisabled]="!reorderModeActive"
                    cdkDragBoundary=".vd-deadline-list"
                    [class.vd-deadline-card--reordering]="reorderModeActive"
@@ -495,30 +532,6 @@
           }
         </section>
       }
-
-      <!-- ── Hub grid: quick navigation to car sections ───────────── -->
-      <!-- Tiles come from whatever features registered/enabled a car tab — see
-           core/car-page/FEATURE.md. Documente's expiring-vs-total message isn't a plain count,
-           so it comes through tab.subLabel (already-resolved text) instead of tab.count/countKey —
-           see CarTabContribution.subLabel's doc. Rapoarte's current year is cars' own, generic
-           (not from any feature's data), so it stays a small tab-id-keyed exception. -->
-      <div class="vd-hub-grid">
-        @for (tab of hubTabs; track tab.id) {
-          <button type="button" class="vd-hub-tile" [class.vd-hub-tile--desktop-only]="tab.desktopOnly" (click)="goToTab(tab, car)">
-            <span class="vd-hub-title">{{ tab.labelKey | transloco }}</span>
-            @if (tab.subLabel) {
-              @let sub = subLabels.get(tab.id);
-              @if (sub) {
-                <span class="vd-hub-sub" [class.vd-hub-sub--danger]="sub.danger">{{ sub.text }}</span>
-              }
-            } @else if (tab.id === 'rapoarte') {
-              <span class="vd-hub-sub">{{ currentYear }}</span>
-            } @else if (tab.countKey && tabCounts.has(tab.id)) {
-              <span class="vd-hub-sub">{{ tab.countKey | transloco:{ count: tabCounts.get(tab.id) } }}</span>
-            }
-          </button>
-        }
-      </div>
 
       <!-- ── Vehicle details (collapsible, secondary info not in the primary design) ── -->
       <div class="vd-top-grid">

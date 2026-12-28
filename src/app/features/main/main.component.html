@@ -306,7 +306,7 @@
 
     <!-- ── Mobile bottom tab bar + FAB (<1024px) — global screens only, absent on scoped-per-car hub/sub-screens ──
          Items are the user's configured destinations (1-3, default: garage/reports/journal —
-         see core/navigation/FEATURE.md), split around the FAB with Account fixed last. -->
+         see core/navigation/BOTTOM-BAR.md), split around the FAB with Account fixed last. -->
     @if (!hideBottomNav) {
       <nav class="hau-bottom-tabs">
         @for (entry of bottomBarLeftItems; track entry.rawId) {
@@ -353,18 +353,27 @@
       <button
         type="button"
         class="hau-fab"
-        [class.hau-fab--disabled]="!fabAction.hasAction()"
-        [attr.aria-disabled]="!fabAction.hasAction()"
+        [class.hau-fab--disabled]="!fabAction.choices().length"
+        [attr.aria-disabled]="!fabAction.choices().length"
+        [attr.aria-haspopup]="fabAction.needsChoice() ? 'dialog' : null"
         [attr.aria-label]="
-          (fabAction.hasAction()
-            ? fabAction.action()!.ariaLabelKey
-            : 'nav.fab.disabled'
-          ) | transloco
+          (fabAction.needsChoice()
+            ? 'nav.fab.choose'
+            : (fabAction.choices()[0]?.ariaLabelKey ?? 'nav.fab.disabled')) | transloco
         "
         (click)="onFabTap()"
       >
         <ion-icon name="add-outline"></ion-icon>
       </button>
+
+      @if (fabSheetOpen()) {
+        <app-fab-choice-sheet
+          [choices]="fabAction.choices()"
+          [takeoverIcon]="takeoverIcon"
+          (chosen)="onFabChoice($event)"
+          (closed)="fabSheetOpen.set(false)"
+        />
+      }
     }
   </div>
 </div>

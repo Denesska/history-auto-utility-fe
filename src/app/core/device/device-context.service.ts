@@ -78,8 +78,9 @@ export class DeviceContextService {
   readonly bottomBarVisible = this._bottomBarVisible.asReadonly();
 
   /**
-   * True when the shell tab bar shows its centre "+" AND the routed page registered an action for it:
-   * the page's own bottom-right FAB would then be a duplicate, so templates guard it with this.
+   * True when the shell tab bar shows its centre "+" AND the routed page registered an action, which
+   * that "+" then offers (directly, or in its choice sheet during a nav takeover): the page's own
+   * bottom-right FAB would be a second "+", so templates guard it with this.
    */
   readonly pageFabHidden = computed(() => this.bottomBarHeight() > 0 && this.fabAction.hasAction());
 
@@ -145,7 +146,7 @@ export class DeviceContextService {
       this.setVar('--hau-page-safe-bottom', this.bottomBarHeight() > 0 ? '0px' : `${this.safeBottom()}px`);
       this.attr(root, 'data-nav-mode', this.navigationMode());
       this.attr(root, 'data-platform', this.platform);
-      // Page FABs hide themselves via global.scss when the shell tab bar AND a registered shell "+" action are both present.
+      // global.scss trims the padding that cleared the page FAB when the shell tab bar shows and its "+" offers the page's action.
       this.attr(root, 'data-bottom-bar', this.bottomBarHeight() > 0 ? 'visible' : 'hidden');
       this.attr(root, 'data-shell-fab', this.fabAction.hasAction() ? 'on' : 'off');
     });

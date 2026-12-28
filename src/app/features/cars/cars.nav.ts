@@ -2,7 +2,7 @@ import { Provider } from '@angular/core';
 import { provideNavDestinations } from '@hau/core/navigation/nav-destinations';
 
 /**
- * Cars' own extra nav destinations (see core/navigation/FEATURE.md): "Notițe" and "Wishlist",
+ * Cars' own extra nav destinations (see core/navigation/BOTTOM-BAR.md): "Notițe" and "Wishlist",
  * both `car`-kind destinations reusing their matching `CarTabContribution`s (see
  * `cars.car-page.ts`). The Garage destination itself is core-owned (see
  * `core/navigation/navigation-destinations.service.ts`), not contributed here.
