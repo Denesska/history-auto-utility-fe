@@ -1,0 +1,17 @@
+// On top of the shared sheet look (reminder-mute-sheet): the app's primary colour and a second line.
+.rms-icon {
+  background: var(--hau-primary-soft);
+
+  ion-icon { color: var(--hau-primary); }
+}
+
+.fcs-desc {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--hau-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

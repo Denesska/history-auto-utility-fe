@@ -48,6 +48,7 @@ export class AppComponent implements OnInit {
     HAU_ROUTES.reports.fullPath,
     HAU_ROUTES.blog.fullPath,
     HAU_ROUTES.maintenance.fullPath,
+    HAU_ROUTES.trips.fullPath,
     HAU_ROUTES.settings.fullPath,
   ]);
   private lastBackPressAt = 0;

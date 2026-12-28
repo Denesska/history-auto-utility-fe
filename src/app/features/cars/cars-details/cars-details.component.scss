@@ -343,55 +343,52 @@
 }
 
 // ─────────────────────────────────────────────────────────────────
-// Alert banner
+// Compact expiry strip
 // ─────────────────────────────────────────────────────────────────
-.vd-alert-banner {
+.vd-expiry-strip {
   display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  row-gap: 2px;
+  // The 44px tap targets are taller than the 38px pills — don't let that read as extra spacing.
+  margin-block: -3px;
+}
+
+// The button is the tap target; the pill inside is what's visible.
+.vd-expiry-chip {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--hau-warning-soft);
-  border-radius: var(--vd-r-lg);
-}
-
-.vd-alert-dot {
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--hau-warning-fg);
-}
-
-.vd-alert-body {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.vd-alert-title {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--vd-text);
-}
-
-.vd-alert-sub {
-  font-size: 0.8rem;
-  color: var(--vd-muted);
-}
-
-.vd-alert-action {
-  flex-shrink: 0;
-  background: none;
-  border: none;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
-  color: var(--vd-primary);
-  font-weight: 700;
-  font-size: 0.86rem;
+  border: none;
+  background: none;
+  color: var(--hau-warning-fg);
+  font: inherit;
   cursor: pointer;
 
-  &:hover { text-decoration: underline; }
+  &--overdue { color: var(--hau-danger-fg); }
+  &:focus-visible { outline: none; }
+  &:focus-visible .vd-expiry-chip__pill { outline: 2px solid var(--vd-primary); outline-offset: 2px; }
+}
+
+.vd-expiry-chip__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--hau-radius-pill);
+  background: var(--hau-warning-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+
+  .vd-expiry-chip--overdue & { background: var(--hau-danger-soft); }
+
+  ion-icon { font-size: 1.05rem; }
+  app-country-flag { --country-flag-width: 16px; }
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -471,7 +468,17 @@
   flex-direction: column;
   gap: 10px;
   cursor: pointer;
-  transition: background-color 120ms ease;
+  transition: background-color 120ms ease, box-shadow 250ms ease, border-color 250ms ease;
+  // Read by _scrollToDeadline: keeps a card jumped to from the expiry strip below the floating header.
+  scroll-margin-top: calc(64px + var(--ion-safe-area-top, 0px));
+
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+
+  // Flash after its expiry chip was tapped.
+  &--highlight {
+    border-color: var(--vd-primary);
+    box-shadow: 0 0 0 3px var(--vd-primary);
+  }
 
   &:active:not(.vd-deadline-card--reordering) { background: var(--hau-surface-soft); }
   &:focus-visible { outline: 2px solid var(--vd-primary); outline-offset: 2px; }

@@ -11,9 +11,12 @@ import {
 } from '@angular/cdk/drag-drop';
 import {
   Component,
+  ElementRef,
   Injector,
   OnInit,
   inject,
+  afterNextRender,
+  viewChild,
   ChangeDetectionStrategy,
   DestroyRef,
 } from '@angular/core';
@@ -37,6 +40,13 @@ import {
   PhotoItem,
 } from '@hau/shared/component/photo-carousel/photo-carousel.component';
 import { CountryTagComponent } from '@hau/shared/component/country-flag/country-tag.component';
+import { CountryFlagComponent } from '@hau/shared/component/country-flag/country-flag.component';
+import {
+  buildDeadlineChips,
+  DeadlineChip,
+  deadlineRemaining,
+  DeadlineRemaining,
+} from './deadline-chips.util';
 import { LocalDatePipe } from '@hau/shared/pipes/local-date.pipe';
 import { CoverageBarComponent } from '@hau/shared/component/coverage-bar/coverage-bar.component';
 import { FullscreenPanelComponent } from '@hau/shared/component/fullscreen-panel/fullscreen-panel.component';
@@ -111,6 +121,26 @@ import {
   notificationsOffOutline,
   gitCompareOutline,
   waterOutline,
+  batteryChargingOutline,
+  buildOutline,
+  bulbOutline,
+  carSportOutline,
+  cashOutline,
+  clipboardOutline,
+  colorFilterOutline,
+  constructOutline,
+  discOutline,
+  documentOutline,
+  filterOutline,
+  funnelOutline,
+  listOutline,
+  settingsOutline,
+  shieldCheckmarkOutline,
+  shieldOutline,
+  snowOutline,
+  syncOutline,
+  thermometerOutline,
+  trailSignOutline,
 } from 'ionicons/icons';
 import { HAU_ROUTES } from '@hau/app.routes.const';
 import {
@@ -150,6 +180,7 @@ const NICKNAME_NOTICE_DISMISSED_KEY =
     CdkDragHandle,
     CdkDragPlaceholder,
     CountryTagComponent,
+    CountryFlagComponent,
     CoverageBarComponent,
     LocalDatePipe,
     VehicleSilhouetteComponent,
@@ -218,6 +249,13 @@ export class CarsDetailsComponent
   private _deadlineOrder: string[] = [];
   /** Document-kind deadline keys the user dismissed (maintenance uses `tracked` instead). */
   private _dismissedKeys: string[] = [];
+  /** Card briefly highlighted after its expiry chip was tapped. */
+  highlightedDeadlineKey: string | null = null;
+  private _highlightTimer: ReturnType<typeof setTimeout> | null = null;
+  private static readonly HIGHLIGHT_MS = 1800;
+  private readonly _content = viewChild(IonContent);
+  private readonly _host: ElementRef<HTMLElement> = inject(ElementRef);
+
   private _pressStart: { x: number; y: number } | null = null;
   private _longPressTimer: ReturnType<typeof setTimeout> | null = null;
   private static readonly LONG_PRESS_MS = 500;
@@ -397,6 +435,27 @@ export class CarsDetailsComponent
       starOutline,
       notificationsOutline,
       notificationsOffOutline,
+      // Deadline items' own icons (document-type.config / plan-item.catalog), shown on the expiry chips.
+      batteryChargingOutline,
+      buildOutline,
+      bulbOutline,
+      carSportOutline,
+      cashOutline,
+      clipboardOutline,
+      colorFilterOutline,
+      constructOutline,
+      discOutline,
+      documentOutline,
+      filterOutline,
+      funnelOutline,
+      listOutline,
+      settingsOutline,
+      shieldCheckmarkOutline,
+      shieldOutline,
+      snowOutline,
+      syncOutline,
+      thermometerOutline,
+      trailSignOutline,
     });
     // Custom icon (Ionicons has no gas-pump glyph) — see fuel-pump.icon.ts.
     addIcons({ [FUEL_PUMP_ICON_NAME]: FUEL_PUMP_ICON_SRC });
@@ -499,6 +558,7 @@ export class CarsDetailsComponent
     this._headerActions.clearTitle();
     this._headerActions.setHeroOverlay(false);
     this._fabAction.clear();
+    this._clearHighlight();
   }
 
   /** Closes the "…" sheet and opens the shared mute-duration sheet (see ReminderMuteActionsService.chooseAndMute). */
@@ -795,21 +855,6 @@ export class CarsDetailsComponent
       .map(p => ({ url: p.url, isDefault: p.is_default }));
   }
 
-  /**
-   * The alert banner's soonest expiring RCA/ITP/ROV, if within 60 days — derived generically
-   * from `this.deadlines`' `alert` flag (set by the documents source; see
-   * `CarDeadlineItem.alert`'s doc), so cars never needs to know which document types exist.
-   */
-  getNextExpiry(): CarDeadlineItem | null {
-    const candidates = this.deadlines
-      .filter(item => item.alert && item.daysLeft != null && item.daysLeft > 0)
-      .sort((a, b) => a.daysLeft! - b.daysLeft!);
-
-    if (!candidates.length) return null;
-    const soonest = candidates[0];
-    return soonest.daysLeft! < 60 ? soonest : null;
-  }
-
   getFuelLabel(fuel: CarDto['fuel_type']): string {
     const map: Record<string, string> = {
       PETROL: 'Petrol',
@@ -1009,31 +1054,57 @@ export class CarsDetailsComponent
   }
 
   /** The big right-hand number: days or km, positive until it goes overdue. */
-  getDeadlineRemaining(item: CarDeadlineItem): {
-    key: string;
-    params: Record<string, unknown>;
-    isOverdue: boolean;
-  } {
-    if (item.trackingUnit === 'km' && item.kmRemaining != null) {
-      const isOverdue = item.kmRemaining < 0;
-      return {
-        key: isOverdue
-          ? 'cars.details.hub.upcoming.overdueKm'
-          : 'cars.details.hub.upcoming.remainingKm',
-        params: { km: Math.abs(item.kmRemaining).toLocaleString() },
-        isOverdue,
-      };
-    }
+  getDeadlineRemaining(item: CarDeadlineItem): DeadlineRemaining {
+    return deadlineRemaining(item);
+  }
 
-    const days = item.daysLeft ?? 0;
-    const isOverdue = days < 0;
-    return {
-      key: isOverdue
-        ? 'cars.details.hub.upcoming.overdueDays'
-        : 'cars.details.hub.upcoming.remainingDays',
-      params: { count: Math.abs(days) },
-      isOverdue,
-    };
+  // ── Compact expiry strip ─────────────────────────────────────────────
+
+  get deadlineChips(): DeadlineChip[] {
+    return buildDeadlineChips(this.deadlines);
+  }
+
+  /** A chip tap: reveal that item's card (expanding the list if it is folded away), scroll to it, flash it. */
+  focusDeadline(key: string): void {
+    if (!this.visibleDeadlines.some(item => item.key === key))
+      this.deadlinesExpanded = true;
+    this._clearHighlight();
+    this.highlightedDeadlineKey = key;
+    this._highlightTimer = setTimeout(
+      () => this._clearHighlight(),
+      CarsDetailsComponent.HIGHLIGHT_MS,
+    );
+    // The card may only exist once the expanded list has rendered.
+    afterNextRender(() => void this._scrollToDeadline(key), {
+      injector: this._injector,
+    });
+  }
+
+  private async _scrollToDeadline(key: string): Promise<void> {
+    const content = this._content();
+    const card = Array.from(
+      this._host.nativeElement.querySelectorAll<HTMLElement>('[data-deadline-key]'),
+    ).find(el => el.dataset['deadlineKey'] === key);
+    if (!content || !card) return;
+
+    const scrollEl = await content.getScrollElement();
+    // scroll-margin-top (see the SCSS) keeps the card clear of the floating header.
+    const clearance = parseFloat(getComputedStyle(card).scrollMarginTop) || 0;
+    const top =
+      scrollEl.scrollTop +
+      card.getBoundingClientRect().top -
+      scrollEl.getBoundingClientRect().top -
+      clearance;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    card.focus({ preventScroll: true });
+    await content.scrollToPoint(0, Math.max(0, top), reduceMotion ? 0 : 400);
+  }
+
+  private _clearHighlight(): void {
+    if (this._highlightTimer) clearTimeout(this._highlightTimer);
+    this._highlightTimer = null;
+    this.highlightedDeadlineKey = null;
   }
 
   /** The small line under the bar — where the item comes from, in its own terms. */

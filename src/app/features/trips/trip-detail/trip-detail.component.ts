@@ -63,6 +63,8 @@ import { take } from 'rxjs';
 import { CarDetailsFacade } from '@hau/features/cars';
 import { SegmentedControlComponent, SegmentedOption } from '@hau/shared/component/segmented-control/segmented-control.component';
 import { HeaderActionsService } from '@hau/core/header-actions.service';
+import { FabActionService } from '@hau/core/fab-action.service';
+import { NavigationHistoryService } from '@hau/core/navigation/navigation-history.service';
 import { FormFieldComponent, InputType } from '@hau/shared/component/form-field/form-field.component';
 import { revealInvalidFields } from '@hau/shared/utils/form-validation';
 import { TripFormComponent } from '../trip-form/trip-form.component';
@@ -310,6 +312,12 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
 
   private readonly _fab = viewChild<ElementRef<HTMLElement>>('fab');
   private readonly _headerActions = inject(HeaderActionsService);
+  private readonly _fabAction = inject(FabActionService);
+  private readonly _navHistory = inject(NavigationHistoryService);
+  /** `?addExpense=1` seen and not handled yet. */
+  private _addExpenseRequested = false;
+  /** The draft-restore attempt of this view entry is over (a restored draft wins over `addExpense`). */
+  private _draftChecked = false;
   /** Expenses | Diary switch, projected into the shell header (end slot) while this page is the active view. */
   private readonly _headerActionsTpl = viewChild<TemplateRef<unknown>>('headerActionsTpl');
   private readonly _viewActive = signal(false);
@@ -569,6 +577,15 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
       const tpl = this._headerActionsTpl();
       if (this._viewActive() && tpl) this._headerActions.set(tpl, { stretch: this.diaryOn() });
     });
+    // Shell "+": same action as the page FAB, following the tab.
+    effect(() => {
+      if (!this._viewActive() || !this.trip()) return;
+      const diary = this.tab() === 'diary';
+      this._fabAction.set({
+        run: () => (diary ? this.openAddMemory() : this.openAddExpense()),
+        ariaLabelKey: diary ? 'trips.detail.addMemory' : 'trips.detail.addExpense',
+      });
+    });
     addIcons({
       bookOutline,
       shareOutline,
@@ -609,6 +626,11 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     this.tripId = this._readTripId();
     this._route.queryParamMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(q => {
       this._requestedTab.set(q.get('tab') === 'diary' ? 'diary' : 'expenses');
+      if (q.get('addExpense') === '1') {
+        this._addExpenseRequested = true;
+        // Already on screen with a loaded trip; otherwise `load()` handles it.
+        if (this._viewActive() && this._draftChecked) this._openRequestedExpense();
+      }
     });
   }
 
@@ -617,12 +639,17 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     // A cached page can be re-entered for another trip; re-read the param.
     this.tripId = this._readTripId();
     this._checkDraft = true;
+    this._draftChecked = false;
+    // Read it here too: on an in-app navigation the param subscription alone misses it (shell "+").
+    if (this._router.parseUrl(this._router.url).queryParamMap.get('addExpense') === '1') this._addExpenseRequested = true;
     this.load();
   }
 
   ionViewWillLeave(): void {
     this._viewActive.set(false);
+    this._addExpenseRequested = false;
     this._headerActions.clear();
+    this._fabAction.clear();
   }
 
   ionViewDidLeave(): void {
@@ -657,7 +684,12 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
         this._loadPhotos();
         if (this._checkDraft) {
           this._checkDraft = false;
-          void this._restoreDraft(trip);
+          void this._restoreDraft(trip).finally(() => {
+            this._draftChecked = true;
+            this._openRequestedExpense();
+          });
+        } else if (this._draftChecked) {
+          this._openRequestedExpense();
         }
       },
       error: () => {
@@ -665,6 +697,20 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
         this.loading.set(false);
         done?.();
       },
+    });
+  }
+
+  /** Opens the add-expense panel once for `?addExpense=1` and drops the param, so refresh / Back don't reopen it. */
+  private _openRequestedExpense(): void {
+    if (!this._addExpenseRequested || !this._viewActive() || !this.trip()) return;
+    this._addExpenseRequested = false;
+    // A restored draft (or anything already open) wins.
+    if (!this.overlayOpen()) this.openAddExpense();
+    void this._router.navigate([], {
+      relativeTo: this._route,
+      queryParams: { addExpense: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 
@@ -699,12 +745,6 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
 
   onRefresh(event: CustomEvent): void {
     this.load(() => (event.target as HTMLIonRefresherElement).complete());
-  }
-
-  back(): void {
-    // A shared-only user has no car page to go back to: their garage lists the shared trips.
-    const target = this.carId && this.carAccess() ? tripsListPath(this.carId) : HAU_ROUTES.cars.fullPath;
-    void this._navCtrl.navigateBack(target);
   }
 
   /** Live screen (position, speed, altitude, "Save moment") with this trip preselected. */
@@ -1063,8 +1103,12 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     if (Date.now() - this._lastNudgeAt() < NUDGE_MIN_GAP_MS) return;
     this._markNudged();
     const fab = this._fab()?.nativeElement;
-    // The FAB is hidden on desktop, where the toast just sits at the bottom.
-    const anchor = fab && fab.getBoundingClientRect().height > 0 ? fab : undefined;
+    // On desktop both are hidden and the toast just sits at the bottom.
+    const anchor =
+      fab && fab.getBoundingClientRect().height > 0
+        ? fab
+        : // The shell "+" replaced the page FAB: sit above the tab bar instead.
+          (document.querySelector<HTMLElement>('.hau-bottom-tabs') ?? undefined);
     const variant = Math.floor(Math.random() * NUDGE_VARIANTS);
     await this._nudgeToast?.dismiss();
     const toast = await this._toastCtrl.create({
@@ -1121,7 +1165,11 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
   }
 
   private _deleteTrip(trip: Trip): void {
-    this._tripsService.deleteTrip(trip.id).subscribe({ next: () => this.back() });
+    // Back to wherever the report was opened from (car tab or the all-cars page).
+    const fallback = this.carId && this.carAccess() ? tripsListPath(this.carId) : HAU_ROUTES.trips.fullPath;
+    this._tripsService.deleteTrip(trip.id).subscribe({
+      next: () => this._navHistory.backAfterDelete(undefined, { fallback }),
+    });
   }
 
   // ─── Helpers ───────────────────────────────────────────────────────────────

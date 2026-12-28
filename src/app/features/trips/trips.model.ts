@@ -139,6 +139,14 @@ export interface TripAccessDto {
   created_at: string;
 }
 
+/** `GET trip`: every trip the user can open, across cars (list-item fields + car info). */
+export interface UserTripDto extends Trip {
+  /** Make + model of the trip's car. */
+  car_label: string;
+  /** False = shared with the user, who cannot open the car (no delete). */
+  car_access: boolean;
+}
+
 /** `GET trip/shared`: a trip someone else shared with the user (list-item fields + invite state). */
 export interface SharedTripDto extends Trip {
   pending: boolean;

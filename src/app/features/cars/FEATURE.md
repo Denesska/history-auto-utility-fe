@@ -177,6 +177,16 @@ plain car icon. From here:
   name, acting as an on/off toggle: reminders on = green bell (tap to choose 1/3/6 months
   or "until I turn it back on", then it mutes); muted = solid red bell-off whose tooltip carries the
   "until" text (tap to turn reminders back on straight away).
+- The screen reads top to bottom: photo, name, mileage, a slim **expiry strip**,
+  the section tiles, the **deadlines** list ("Status & deadlines"), then the
+  vehicle overview. The tiles come before the deadline cards so the actions are
+  reachable without scrolling past them.
+- The **expiry strip** shows one small chip for each deadline that is expiring
+  soon (amber) or overdue (red), most urgent first whatever order you gave the
+  list. A chip carries the item's icon, the flag for a foreign vignette and a
+  very short value (days or km left, with a minus sign when overdue). Tapping it
+  scrolls to that item in the list below (unfolding the list if needed) and
+  briefly highlights it. When nothing needs attention there is no strip at all.
 - A **deadlines** list mixes documents and maintenance. Each foreign vignette
   that's still valid gets its own calm row ("Vinietă" + flag + country code).
   It never turns amber or red and has no renew button, and it drops off the
@@ -328,7 +338,7 @@ title and is either **free text** or a **checklist**, can carry any number of
   organization's cars). A car dropdown at the top starts on "Toate mașinile"
   and narrows the board to one car. In the all-cars view every note carries a
   small label with its car's name. Adding a note from there asks which car it
-  belongs to (preselected: the favourite car, otherwise the first one you can
+  belongs to (preselected: the ongoing trip's car, otherwise the favourite car, otherwise the first one you can
   edit; with one car selected, that car). Cars shared with you as viewer are
   read-only: no add, edit, delete or ticking on their notes. Notes of sold
   cars are not listed there. Everything else (colors, labels, checklists,
@@ -407,7 +417,7 @@ days returns the earlier result instantly.
 
 ## Implementation
 
-**Public API: `index.ts`** exports `CARS_ROUTES`, `provideCarsCarPage` and the car-list/car-details/car-notes/car-access/car-wishes facades and NGXS states (`CarListFacade`/`CarListState`, `CarDetailsFacade`/`CarDetailsState`, `CarNotesFacade`/`CarNotesState`, `CarAccessFacade`/`CarAccessState`, `CarWishesFacade`/`CarWishesState`) — what the shell and other features (maintenance, notifications, settings, organization) import from `cars/`. The route array and lazy-loaded pages are not exported. In the other direction, `cars-details.component.ts` no longer imports `maintenance/`'s or `documents/`'s barrels at all (3d-2 refactor): the deadlines card, the alert banner and the "Documente" hub tile's sub-label now come from each feature's own `CarDeadlineSource`/`CarTabContribution.subLabel` contributions (see `core/car-page/FEATURE.md`), and `CarDetailsState` no longer loads either feature's data (`loadCarDocuments`/`loadMaintenanceRecords`, and their `carDocuments$`/`maintenanceRecords$` selectors, are gone; `DeleteDocument`/`DeleteMaintenanceRecord` went with them — their only consumers now go through `DocumentsFacade`/`MaintenanceFacade` directly). One unrelated, pre-existing exception: `car-wishlist-panel.component.ts` still imports `SERVICE_TYPE_CONFIG`/`serviceTypeConfig` from `maintenance/`'s barrel (static label/icon config for a wish's `service_type`, the same enum maintenance records use — no facade, no HTTP, nothing feature-gated) — out of scope for 3d-2, which only covers the car hub's documents/maintenance *data* coupling, not this static-config one.
+**Public API: `index.ts`** exports `CARS_ROUTES`, `provideCarsCarPage` and the car-list/car-details/car-notes/car-access/car-wishes facades and NGXS states (`CarListFacade`/`CarListState`, `CarDetailsFacade`/`CarDetailsState`, `CarNotesFacade`/`CarNotesState`, `CarAccessFacade`/`CarAccessState`, `CarWishesFacade`/`CarWishesState`) — what the shell and other features (maintenance, notifications, settings, organization) import from `cars/`. The route array and lazy-loaded pages are not exported. In the other direction, `cars-details.component.ts` no longer imports `maintenance/`'s or `documents/`'s barrels at all (3d-2 refactor): the deadlines card, the expiry strip and the "Documente" hub tile's sub-label now come from each feature's own `CarDeadlineSource`/`CarTabContribution.subLabel` contributions (see `core/car-page/FEATURE.md`), and `CarDetailsState` no longer loads either feature's data (`loadCarDocuments`/`loadMaintenanceRecords`, and their `carDocuments$`/`maintenanceRecords$` selectors, are gone; `DeleteDocument`/`DeleteMaintenanceRecord` went with them — their only consumers now go through `DocumentsFacade`/`MaintenanceFacade` directly). One unrelated, pre-existing exception: `car-wishlist-panel.component.ts` still imports `SERVICE_TYPE_CONFIG`/`serviceTypeConfig` from `maintenance/`'s barrel (static label/icon config for a wish's `service_type`, the same enum maintenance records use — no facade, no HTTP, nothing feature-gated) — out of scope for 3d-2, which only covers the car hub's documents/maintenance *data* coupling, not this static-config one.
 
 **Garage list pills/attention panel (`CarListState.carDocumentsMap`)**: this is `cars`' own data (not routed through a `documents` contribution — the garage list isn't the car page, so `core/car-page`'s contribution mechanism doesn't apply here), but it's still *documents*-feature data, so it still has to respect the `documents` switch. It's populated two ways, neither of which is a dedicated per-car fetch: `hydrateFromBootstrap` (`CarListActions.HydrateFromBootstrap` / the shared `_HydrateDependentStates`) copies it straight from the bootstrap response's `documents: Record<carId, DocumentDto[]>` (already empty per-org when `documents` is off — see `core/features/FEATURE.md`), and that's the only path the normal garage load (`CarListFacade.loadCarList()` → `BootstrapActions.Bootstrap()`) actually goes through. A second, now-unreachable-in-practice path (`CarListActions.LoadCarList` → `LoadSharedCars`/`LoadCarListSuccess`) used to additionally dispatch one `GET /document/car/:carId` per car regardless of the feature switch — removed 2026-10-03 together with the `CarListActions.InjectCar` handler's identical one-shot fetch for a just-created car (which has no documents yet, so there was nothing to fetch). `CarListActions.LoadCarDocuments`/`Success`/`Error` are gone; `CarListState` no longer injects `DocumentService` at all.
 
@@ -475,6 +485,20 @@ days returns the earlier result instantly.
   that gets the overlay header (`MainComponent.isCarHubOverlay`) so the hero
   photo bleeds under it; the sold view sets a title, which switches it back to
   a normal header bar.
+- **Active-view order and expiry strip**: hero, name row, mute chip/notices,
+  mileage card, `.vd-expiry-strip`, `.vd-hub-grid`, `.vd-deadlines`, overview
+  card. The strip is built by `cars-details/deadline-chips.util.ts`
+  (`buildDeadlineChips` = `pendingDeadlines` + `byUrgency`, so it ignores the
+  manual order but respects dismissed items; `deadlineRemaining` is the full
+  wording shared with the cards and the chips' aria-label). Short units live
+  under `cars.details.hub.expiryStrip.*`. Every icon a deadline item can carry
+  (`document-type.config`, `plan-item.catalog`) is registered with `addIcons`
+  in the component — add new ones there too. `focusDeadline(key)` expands the
+  list if the card is folded away, then after the next render scrolls
+  `ion-content` with `scrollToPoint` (not `scrollIntoView`, which can also move
+  the shell's wrappers), reading the card's CSS `scroll-margin-top` to clear the
+  floating header (no animation under `prefers-reduced-motion`), and flashes
+  `.vd-deadline-card--highlight`. No route change.
 - `car-notes/`, `car-wishlist/`, `car-sharing/` — the per-car sub-screens. (The
   "Documente" tab, `car-documents/`, moved to `features/documents/` in the 3d-2
   refactor — it's documents' own tab, just mounted at this same `cars/details/:id/documents`
@@ -486,7 +510,8 @@ days returns the earlier result instantly.
   non-SOLD) whose selection lives in the `carId` query param (`replaceUrl`), and
   renders the panel with `allMode`, `cars: NotesCarOption[]` (`canEdit` false
   for shared VIEWER entries from `CarListState.sharedCarList`), `filterCarId`
-  and `defaultAddCarId` (`NavigationPreferencesService.favoriteCarId`). It
+  and `defaultAddCarId` (`pickAddCarId` over `NavigationPreferencesService.defaultAddCarId` /
+  `favoriteCarId`, editable cars only). It
   registers the shell FAB the same way as the per-car page (queued `pendingAdd`)
   and calls `panel.refresh()` on re-entry. In `allMode` the panel's `canEdit`
   is a getter (editing note's car / filtered car / any editable car) and

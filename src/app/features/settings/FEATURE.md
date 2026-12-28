@@ -20,8 +20,8 @@ area on desktop) lets a user control their personal app preferences and their se
   slots (Account is a separate, always-shown 4th that isn't configured here — a note says so).
   For History, Documents, Notes and Journal a slot's car dropdown also offers "All cars", which
   opens the page showing every car instead of one; it is the default when no favourite car is set
-  and there is more than one car. Each slot has its own dropdown to pick a destination (see "Mobile bottom bar" in
-  `core/navigation/FEATURE.md` for what each one does), or "Empty" — every destination already
+  and there is more than one car. Each slot has its own dropdown to pick a destination (see
+  `core/navigation/BOTTOM-BAR.md` for what each one does), or "Empty" — every destination already
   chosen in a *different* slot is left out of the others, so the same one can't occupy two slots,
   and the one remaining slot once the other two are Empty has no "Empty" option of its own (at
   least one item is always kept). A destination tied to a car (Documents, History, Plan, Notes,
@@ -30,7 +30,8 @@ area on desktop) lets a user control their personal app preferences and their se
   so the second dropdown doesn't appear); it starts on the favourite car, or the first car in the
   list if there's no favourite. Slots reorder by dragging a handle (touch-friendly, same drag
   interaction as the car hub's "Status & deadlines" card). "Reset to default" clears everything
-  back to the built-in default (Garage, Reports, Journal). Unlike every other setting on this
+  back to the built-in default (Garage, Reports, Journal). During a trip the real bar temporarily
+  shows Trips; this row and the editor keep showing your own choice. Unlike every other setting on this
   screen, this editor does **not** save as you go — picking a destination, picking its car,
   reordering and resetting all change a local draft only, shown immediately in the editor but not
   yet applied to the real bar. A **Save** button (checkmark, top right — same place/style as the
@@ -40,7 +41,7 @@ area on desktop) lets a user control their personal app preferences and their se
   the active organization) — the bar is a separate, independent choice per context.
 - **Favourite car**: for a context with 2+ active cars, a dropdown picks which car is used as the
   default for a freshly-assigned bottom-bar slot, and as the fallback if a slot's own assigned car
-  ever becomes inaccessible — see "Mobile bottom bar" in `core/navigation/FEATURE.md`. Hidden
+  ever becomes inaccessible — see `core/navigation/BOTTOM-BAR.md`. Hidden
   entirely with 0 or 1 car, where it would be meaningless or implicit.
 - **Language**: switch the app's UI language between English, Romanian and Russian (shown as "Русский"). On first run, before any choice is made, the app uses the device's language (falling back to English if it is not one of the three), and keeps the account's language for emails and notifications in step with it.
 - **Default currency**: choose the currency that new prices (documents, maintenance entries, and a new car's purchase price) start with. "Automatic" (the default, shown with the currency it currently resolves to, e.g. "Automatic (RON)") uses the device's location (time zone, then region); otherwise pick one of the listed currencies. A hint under the picker explains this. You can still change the currency on each individual entry.
@@ -144,7 +145,7 @@ The very bottom of Settings has an "About the app" card showing which build is r
   flips a `saveError` signal on that same failure, which this component watches with an
   `effect()` and surfaces as the app's usual danger-colored top toast, then clears it.
 - **Bottom-bar editor (2026-10-04 redesign, Save/Cancel added 2026-10-05)**: the main page shows
-  one collapsed row (`.st-bar-customize`, an icon preview of `navPrefs.resolvedBottomBar()` plus
+  one collapsed row (`.st-bar-customize`, an icon preview of `navPrefs.resolvedBottomBar()`, never `displayedBottomBar()`, plus
   a chevron) that sets `SettingsComponent.bottomBarEditorOpen = true`; that's the *only* thing
   `SettingsComponent` owns about this editor — the editor itself is a dedicated child component,
   `features/settings/bottom-bar-editor-panel/` (`BottomBarEditorPanelComponent`, `<app-bottom-bar-

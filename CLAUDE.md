@@ -71,7 +71,8 @@ lint rule just catches accidental drift from it.
 - **Nav destinations (mobile bottom bar)**: a feature that offers a bottom-bar
   destination exports a `provideXNav()` from its `index.ts` (often a sibling of
   `provideXCarPage()`) instead of the shell hardcoding it — see
-  `core/navigation/FEATURE.md` for the `NavDestination` contract.
+  `core/navigation/BOTTOM-BAR.md`, the reference for the bottom bar (contract,
+  takeover, and the checklist for adding a feature to it).
 
 ---
 
@@ -153,15 +154,17 @@ See `documents-list`, `maintenance` (Istoric), `car-documents` and `blog-list`
 
 **Don't confuse this with the shell FAB.** `MainComponent`'s `.hau-fab` is
 **centre**-bottom, notched into the bottom tab bar, and is driven by
-`FabActionService`. It only exists while the tab bar does (`!hideBottomNav`),
+`FabActionService` (a nav takeover, e.g. a trip in progress, can override it —
+`core/navigation/BOTTOM-BAR.md`). It only exists while the tab bar does (`!hideBottomNav`),
 so on any car-scoped or form route it's gone — which is exactly why those
 screens need their own bottom-right `ion-fab`. A page-local FAB must therefore
 not render while the shell FAB does, or the user sees two "add" buttons.
 **Mechanism (2026-10-23):** every page-local `ion-fab` is wrapped in
 `@if (!device.pageFabHidden()) { ... }` (`readonly device = inject(DeviceContextService)`).
 `pageFabHidden` is true when the tab bar is rendered (<1024px) AND the page
-registered a `FabActionService` action. Register the shell action on every page
-that has a FAB (same action as the FAB); a page that doesn't register one keeps
+registered a `FabActionService` action. During a nav takeover (e.g. an ongoing
+trip) the shell "+" offers both actions in a choice sheet, so there is still
+only one "+". Register the shell action on every page that has a FAB (same action as the FAB); a page that doesn't register one keeps
 its FAB. Routes without the bar (car-scoped, forms) keep it too. The `@if (isScoped)`
 guard in `blog-list` is now redundant but harmless.
 

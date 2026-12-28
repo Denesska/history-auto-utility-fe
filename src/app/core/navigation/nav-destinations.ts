@@ -4,7 +4,7 @@ import { FeatureKey } from '@hau/core/features/feature-keys';
 
 /**
  * A destination a feature offers for the mobile bottom bar (and, later, a settings picker —
- * see core/navigation/FEATURE.md). Feature-agnostic by design: `core/` never imports a
+ * see core/navigation/BOTTOM-BAR.md). Feature-agnostic by design: `core/` never imports a
  * feature, so a feature contributes its own entries through `provideNavDestinations()` from a
  * sibling `*.nav.ts` (or its `*.car-page.ts`, for a `car`-kind destination), registered at the
  * composition root (`features/main/main.routes.ts`), same convention as `CAR_TABS`/`CAR_ACTIONS`
@@ -37,6 +37,9 @@ export interface NavDestination {
    */
   allLink?(): { commands: unknown[]; queryParams?: Record<string, unknown> };
 }
+
+/** User-chosen bottom-bar slots; Account is always added as a fixed 4th, so 3 + Account split 2|2 around the FAB. */
+export const MAX_BOTTOM_BAR_ITEMS = 3;
 
 // One multi-provider per feature, same flattening convention as CAR_TABS/CAR_ACTIONS.
 export const NAV_DESTINATIONS = new InjectionToken<NavDestination[][]>('NAV_DESTINATIONS');

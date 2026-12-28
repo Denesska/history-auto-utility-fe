@@ -32,7 +32,6 @@ function planToDeadline(item: PlanItem, carId: number): CarDeadlineItem | null {
     documentId: null,
     maintenanceRecordId: item.lastRecordId,
     countryCode: null,
-    alert: false,
   };
 }
 

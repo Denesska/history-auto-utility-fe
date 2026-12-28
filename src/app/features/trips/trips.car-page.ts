@@ -10,7 +10,7 @@ import { TRIPS_ROUTES } from './trips.routes.const';
 
 /**
  * Trips' car-page contribution (see `core/car-page/FEATURE.md`): the "Călătorii" hub tile and
- * sidebar subnav entry, personal context only. Not behind an organization feature switch.
+ * sidebar subnav entry, personal context only. Behind the `trips` feature switch.
  * Second line (`subLabel`, not a plain count): "Ongoing: <name>" while an unfinished trip has started,
  * otherwise the trip count with per-language plural forms; re-fetched whenever a trip changes.
  * `isActive` matches the list and the trip detail (`calatorii/:tripId`) alike.
@@ -22,7 +22,7 @@ export function provideTripsCarPage(): Provider {
     return [
       {
         id: 'calatorii',
-        feature: null,
+        feature: 'trips',
         scope: ['personal'],
         labelKey: 'trips.tab',
         icon: 'map-outline',

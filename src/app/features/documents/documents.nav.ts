@@ -3,7 +3,7 @@ import { HAU_ROUTES } from '@hau/app.routes.const';
 import { provideNavDestinations } from '@hau/core/navigation/nav-destinations';
 
 /**
- * Documents' nav destination (see core/navigation/FEATURE.md): the mobile bottom bar's
+ * Documents' nav destination (see core/navigation/BOTTOM-BAR.md): the mobile bottom bar's
  * "Documente" entry, a `car`-kind destination reusing the `documents` `CarTabContribution`
  * (see `documents.car-page.ts`) for its actual link, so there is one source of truth for
  * where it goes.
