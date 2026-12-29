@@ -161,7 +161,7 @@ export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
   readonly reminderDayOptions = [0, 1, 3, 7, 14, 30];
   remindersEnabled = true;
   maintenanceRemindersEnabled = true;
-  reminderDays: number[] = [7, 3, 1, 0];
+  reminderDays: number[] = [30, 14, 7, 3, 1, 0];
 
   /** Sentinel `<app-dropdown>` value for "no favourite car" — distinct from any real car id. */
   private static readonly NO_FAVORITE_CAR = 'none';

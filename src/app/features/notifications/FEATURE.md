@@ -21,7 +21,7 @@ actively using the app) by push/email:
   only when in a business session (the picker is a business-only route).
 - **Document expiry**: a document (RCA, ITP, Rovinietă) on one of your cars is about to expire —
   sent to the car's owner and everyone with accepted access to it. How many days in advance (on the day, 1, 3, 7,
-  14 and/or 30 — any combination; default 7, 3, 1 and the day itself) and whether this is on at all is controlled per-user from the
+  14 and/or 30 — any combination; default all of them) and whether this is on at all is controlled per-user from the
   Settings screen's "Expiry reminders" section. Unlike the other types, this one is always sent
   by email as well as in-app/push, since the user may not be actively signed in when a document is
   close to expiring. One more reminder ("expired yesterday") is always sent the day after expiry,
@@ -123,7 +123,7 @@ loaded, and (except where noted above) a push notification is sent instead.
   so the same reminder isn't resent daily), a `@nestjs/schedule` cron (`document-reminders` module)
   running daily. Recipients: the car's owner plus every user with accepted `CarUserAccess` on it.
   Per-user thresholds (`UserSettings.expiry_reminders_enabled`, `expiry_reminder_days: Int[]`,
-  default `[7,3,1,0]`; -1 "expired" always sent) are set from `features/settings`.
+  default all `[30,14,7,3,1,0]`; -1 "expired" always sent) are set from `features/settings`.
 - Maintenance-due reminders: `MAINTENANCE_DUE` notification type (`data: carId, carLabel, category, item (PlanItemKey, absent on older/record-date ones), stage
   SOON|DUE|OVERDUE|EXPIRY, soonBy (km|date|both|oil), nextDueDate, kmRemaining, daysLeft, overdueDays, description, recordId, lang`),
   `MaintenanceReminderSent` dedup table, daily cron in the `maintenance-reminders` module; same channel/forcePush/email
