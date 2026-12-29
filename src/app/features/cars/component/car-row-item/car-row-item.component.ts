@@ -35,6 +35,7 @@ import { HOME_VIGNETTE_COUNTRY } from '@hau/shared/config/vignette-country.confi
 import { FavoriteStarComponent } from '@hau/shared/component/favorite-star/favorite-star.component';
 import { CountryTagComponent } from '@hau/shared/component/country-flag/country-tag.component';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ImageFallbackDirective } from '@hau/shared/directive/image-fallback.directive';
 
 @Component({
   selector: 'app-car-row-item',
@@ -42,6 +43,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   styleUrls: ['./car-row-item.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    ImageFallbackDirective,
     ReminderMuteBadgeComponent,
     SwipeActionsComponent,
     IonIcon,

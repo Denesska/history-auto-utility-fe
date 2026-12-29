@@ -134,7 +134,7 @@
           <div class="vd-biz-thumb-wrap">
             <div class="vd-biz-thumb" [class.is-busy]="photoSubmitting$ | async">
               @if (thumb) {
-                <img [src]="thumb.url | imageUrl" [alt]="car.make + ' ' + car.model" />
+                <img appImageFallback [src]="thumb.url | imageUrl" [alt]="car.make + ' ' + car.model" />
               } @else {
                 <app-vehicle-silhouette [make]="car.make" [model]="car.model" />
               }
@@ -666,7 +666,7 @@
         <div class="vd-photo-viewer">
           <div class="vd-photo-viewer-img" [class.is-busy]="viewerBusy">
             @if (viewerPhoto) {
-              <img [src]="viewerPhoto.url | imageUrl" [alt]="car.make + ' ' + car.model" />
+              <img appImageFallback [src]="viewerPhoto.url | imageUrl" [alt]="car.make + ' ' + car.model" />
             } @else {
               <app-vehicle-silhouette [make]="car.make" [model]="car.model" />
             }

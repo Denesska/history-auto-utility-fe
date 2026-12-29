@@ -1,0 +1,59 @@
+<app-fullscreen-panel
+  [title]="'trips.sharePhotos.title' | transloco"
+  (closeRequested)="close()">
+  <button
+    fspStart
+    type="button"
+    class="hau-header-icon-btn"
+    [attr.aria-label]="'common.cancel' | transloco"
+    (click)="close()">
+    <ion-icon name="close-outline"></ion-icon>
+  </button>
+
+  <div class="tsp-body">
+    <section class="tsp-card">
+      <div class="tsp-photos-head">
+        <h3 class="tsp-card-title">{{ 'trips.sharePhotos.choose' | transloco }}</h3>
+        <span class="tsp-counter">{{ 'trips.sharePhotos.counter' | transloco: { count: selectedIds().length, max: maxPhotos } }}</span>
+      </div>
+      @if (photos.length > maxPhotos) {
+        <p class="tsp-hint">{{ 'trips.sharePhotos.limit' | transloco: { max: maxPhotos } }}</p>
+      }
+      <div class="tsp-grid">
+        @for (p of photos; track p.id) {
+          <div
+            class="tsp-photo"
+            [class.tsp-photo--on]="isSelected(p.id)"
+            [class.tsp-photo--locked]="!isSelected(p.id) && selectedIds().length >= maxPhotos">
+            <button
+              type="button"
+              class="tsp-photo__btn"
+              [disabled]="busy()"
+              [attr.aria-pressed]="isSelected(p.id)"
+              [attr.aria-label]="'trips.sharePhotos.toggle' | transloco"
+              (click)="toggle(p.id)">
+              <img appImageFallback [src]="p.thumb_url ?? p.url" alt="" loading="lazy" />
+            </button>
+            @if (isSelected(p.id)) {
+              <ion-icon class="tsp-photo__check" name="checkmark-circle"></ion-icon>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+
+  <div class="tsp-footer">
+    <button type="button" class="tsp-primary" [disabled]="busy() || !selectedIds().length" (click)="share()">
+      @if (busy()) {
+        <ion-spinner name="crescent"></ion-spinner>
+        @if (progress(); as pr) {
+          <span aria-live="polite">{{ 'trips.sharePhotos.progress' | transloco: pr }}</span>
+        }
+      } @else {
+        <ion-icon name="share-social-outline"></ion-icon>
+        <span>{{ 'trips.sharePhotos.submit' | transloco: { count: selectedIds().length } }}</span>
+      }
+    </button>
+  </div>
+</app-fullscreen-panel>

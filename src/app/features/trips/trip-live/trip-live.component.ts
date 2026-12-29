@@ -31,8 +31,6 @@ import {
   triangleOutline,
   wifiOutline,
 } from 'ionicons/icons';
-import { catchError, forkJoin, map, of } from 'rxjs';
-import { CarService } from '@hau/autogenapi/services';
 import { GeoFailReason, GeoFix, GeolocationService } from '@hau/core/device/geolocation.service';
 import { GeoApiService } from '@hau/core/geo/geo-api.service';
 import { HeaderActionsService } from '@hau/core/header-actions.service';
@@ -41,6 +39,7 @@ import { intlLocale } from '@hau/shared/utils/locale.util';
 import { TripMomentPanelComponent } from '../trip-moment-panel/trip-moment-panel.component';
 import { Trip, TripMoment, TripMomentPayload } from '../trips.model';
 import { TripsService } from '../trips.service';
+import { isNetworkError, TripOutboxService } from '../trip-outbox.service';
 import { isTripOngoing } from '../trips.util';
 
 /** Above this the position is a Wi-Fi / network estimate (typical indoors) and the hint is shown. */
@@ -94,7 +93,7 @@ export class TripLiveComponent implements AfterViewInit, OnDestroy, ViewWillEnte
   private readonly _geo = inject(GeolocationService);
   private readonly _geoApi = inject(GeoApiService);
   private readonly _tripsService = inject(TripsService);
-  private readonly _carService = inject(CarService);
+  private readonly _outbox = inject(TripOutboxService);
   private readonly _headerActions = inject(HeaderActionsService);
 
   @ViewChild('mapEl', { static: true }) private readonly _mapEl!: ElementRef<HTMLElement>;
@@ -112,6 +111,8 @@ export class TripLiveComponent implements AfterViewInit, OnDestroy, ViewWillEnte
 
   // ── Trips ──
   readonly tripsLoading = signal(true);
+  /** The trips could not be read and there is no saved copy. */
+  readonly tripsFailed = signal(false);
   readonly trips = signal<Trip[]>([]);
   readonly selectedTripId = signal<number | null>(null);
   /** The trip came from `?tripId=`: fixed, no dropdown. */
@@ -318,14 +319,24 @@ export class TripLiveComponent implements AfterViewInit, OnDestroy, ViewWillEnte
     };
     this.saving.set(true);
     this.saveFailed.set(false);
-    this._tripsService.addMoment(trip.id, payload).subscribe({
+    // Native: without signal the snapshot goes to the outbox under the same client_id.
+    const clientId = this._outbox.newClientId();
+    const scope = this._outbox.scope();
+    const body = clientId ? { ...payload, client_id: clientId } : payload;
+    this._outbox.firstTry(this._tripsService.addMoment(trip.id, body)).subscribe({
       next: moment => {
         this.saving.set(false);
         void this._afterSaved(moment);
       },
-      error: () => {
+      error: async (err: unknown) => {
+        const queued =
+          !!clientId &&
+          isNetworkError(err) &&
+          (await this._outbox.queue({ clientId, scope, tripId: trip.id, kind: 'moment', payload, photos: [] }));
         this.saving.set(false);
-        this.saveFailed.set(true);
+        // Queued: the outbox says so itself, and there is no "Add details" (the memory is not on the server yet).
+        if (queued) this._vibrate();
+        else this.saveFailed.set(true);
       },
     });
   }
@@ -347,7 +358,7 @@ export class TripLiveComponent implements AfterViewInit, OnDestroy, ViewWillEnte
   }
 
   private async _afterSaved(moment: TripMoment): Promise<void> {
-    if (this.isNative) void Haptics.impact({ style: ImpactStyle.Medium }).catch(() => undefined);
+    this._vibrate();
     const toast = await this._toastCtrl.create({
       message: this._transloco.translate('trips.live.saved'),
       duration: 6000,
@@ -363,10 +374,15 @@ export class TripLiveComponent implements AfterViewInit, OnDestroy, ViewWillEnte
     void toast.present();
   }
 
+  private _vibrate(): void {
+    if (this.isNative) void Haptics.impact({ style: ImpactStyle.Medium }).catch(() => undefined);
+  }
+
   // ── Trips ──
   private _loadTrips(): void {
     const tripId = Number(this._route.snapshot.queryParamMap.get('tripId'));
     this.tripsLoading.set(true);
+    this.tripsFailed.set(false);
     if (Number.isInteger(tripId) && tripId > 0) {
       this.tripLocked.set(true);
       this._tripsService.getTrip(tripId).subscribe({
@@ -375,48 +391,45 @@ export class TripLiveComponent implements AfterViewInit, OnDestroy, ViewWillEnte
           this.selectedTripId.set(trip.id);
           this.tripsLoading.set(false);
         },
-        error: () => {
-          this.trips.set([]);
-          this.selectedTripId.set(null);
-          this.tripsLoading.set(false);
-        },
+        // Never opened on this phone: the saved list of trips may still have it.
+        error: () => this._loadTripList(tripId),
       });
       return;
     }
     this.tripLocked.set(false);
-    // No "all my trips" endpoint: the trips of every car I own, plus the accepted trips shared with me.
-    forkJoin([
-      this._carService.carControllerGetAllCars().pipe(catchError(() => of([]))),
-      this._tripsService.getSharedTrips().pipe(catchError(() => of([]))),
-    ])
-      .pipe(
-        map(([cars, shared]) => ({ cars, shared: shared.filter(t => !t.pending) })),
-      )
-      .subscribe(({ cars, shared }) => {
-        const own$ = cars.length
-          ? forkJoin(cars.map(c => this._tripsService.getTripsForCar(c.id).pipe(catchError(() => of([] as Trip[])))))
-          : of([] as Trip[][]);
-        own$.subscribe(lists => {
-          const seen = new Set<number>();
-          const unfinished = [...lists.flat(), ...shared]
-            .filter(t => {
-              if (t.finished_at || seen.has(t.id)) return false;
-              seen.add(t.id);
-              return true;
-            })
-            .sort((a, b) => b.start_date.localeCompare(a.start_date));
-          const ongoing = unfinished.filter(t => isTripOngoing(t));
-          // Ongoing trips first; the dropdown still offers every unfinished trip.
-          const ordered = [...ongoing, ...unfinished.filter(t => !ongoing.includes(t))];
-          this.trips.set(ordered);
-          const keep = this.selectedTripId();
-          if (keep != null && ordered.some(t => t.id === keep)) {
-            // keep the user's earlier choice
-          } else if (ongoing.length) this.selectedTripId.set(ongoing[0].id);
-          else this.selectedTripId.set(ordered.length === 1 ? ordered[0].id : null);
+    this._loadTripList(null);
+  }
+
+  /** One request for all trips, so the offline copy of it serves the selector. */
+  private _loadTripList(lockedId: number | null): void {
+    this._tripsService.getAllTrips().subscribe({
+      next: all => {
+        if (lockedId != null) {
+          const locked = all.filter(t => t.id === lockedId);
+          this.trips.set(locked);
+          this.selectedTripId.set(locked[0]?.id ?? null);
           this.tripsLoading.set(false);
-        });
-      });
+          return;
+        }
+        const unfinished = all.filter(t => !t.finished_at).sort((a, b) => b.start_date.localeCompare(a.start_date));
+        const ongoing = unfinished.filter(t => isTripOngoing(t));
+        // Ongoing trips first; the dropdown still offers every unfinished trip.
+        const ordered = [...ongoing, ...unfinished.filter(t => !ongoing.includes(t))];
+        this.trips.set(ordered);
+        const keep = this.selectedTripId();
+        if (keep != null && ordered.some(t => t.id === keep)) {
+          // keep the user's earlier choice
+        } else if (ongoing.length) this.selectedTripId.set(ongoing[0].id);
+        else this.selectedTripId.set(ordered.length === 1 ? ordered[0].id : null);
+        this.tripsLoading.set(false);
+      },
+      error: () => {
+        this.trips.set([]);
+        this.selectedTripId.set(null);
+        this.tripsFailed.set(true);
+        this.tripsLoading.set(false);
+      },
+    });
   }
 
   // ── Position watch ──
@@ -427,12 +440,22 @@ export class TripLiveComponent implements AfterViewInit, OnDestroy, ViewWillEnte
       reason => {
         // A late timeout/error after a good fix is noise; only report when nothing is known.
         if (this.fix()) return;
+        // A first GPS fix without signal can take minutes: keep "searching" and start the watch over.
+        if (reason === 'timeout' && this.isNative) return this._restartWatch();
         this.geoError.set(reason);
       },
-      { highAccuracy: true },
+      // The default interval equals the timeout: far too slow for a live speed.
+      { highAccuracy: true, intervalMs: 1000 },
     );
     if (this._destroyed || !this._active) stop();
     else this._stopWatch = stop;
+  }
+
+  private _restartWatch(): void {
+    if (!this._stopWatch) return;
+    this._stopWatch();
+    this._stopWatch = undefined;
+    void this._startWatch();
   }
 
   private _stop(): void {

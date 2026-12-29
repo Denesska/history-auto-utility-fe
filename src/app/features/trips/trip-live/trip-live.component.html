@@ -104,7 +104,9 @@
     } @else if (selectedTrip(); as t) {
       <span class="tlv-save__trip">{{ 'trips.live.savingTo' | transloco: { name: t.name } }}</span>
     }
-    @if (!tripsLoading() && !selectedTrip() && trips().length === 0) {
+    @if (!tripsLoading() && tripsFailed()) {
+      <span class="tlv-save__hint">{{ 'trips.live.tripsUnavailable' | transloco }}</span>
+    } @else if (!tripsLoading() && !selectedTrip() && trips().length === 0) {
       <span class="tlv-save__hint">{{ 'trips.live.noTrip' | transloco }}</span>
     } @else if (!tripsLoading() && !selectedTrip()) {
       <span class="tlv-save__hint">{{ 'trips.live.chooseTrip' | transloco }}</span>
@@ -130,6 +132,7 @@
       [moment]="detailMoment()"
       [photos]="[]"
       (closed)="closeDetails()"
+      (queued)="closeDetails()"
       (saved)="closeDetails()">
     </app-trip-moment-panel>
   }

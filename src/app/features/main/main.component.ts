@@ -1,3 +1,4 @@
+import { UnsentLogoutService } from '@hau/core/offline/unsent-logout.service';
 import { NavigationHistoryService } from '@hau/core/navigation/navigation-history.service';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -94,6 +95,9 @@ import {
 } from '@hau/core/navigation/navigation-preferences.service';
 import { SingleCarService } from '@hau/core/navigation/single-car.service';
 import { environment } from '../../../environments/environment';
+import { OfflineStore } from '@hau/core/offline/offline-store.service';
+import { OfflineBannerComponent } from '@hau/core/offline/offline-banner.component';
+import { ImageFallbackDirective } from '@hau/shared/directive/image-fallback.directive';
 
 /** A sidebar entry. `scope`/`orgRoles` mirror the route's `data` (see main.routes.ts / ACCOUNT-CONTEXT.md). */
 export interface NavItem extends ContextScopeData {
@@ -120,6 +124,8 @@ const ICON_BASE = 'assets/icons';
   styleUrls: ['./main.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    ImageFallbackDirective,
+    OfflineBannerComponent,
     IonButtons,
     IonBackButton,
     IonToolbar,
@@ -197,6 +203,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
   };
 
   private readonly featureService = inject(FeatureService);
+  private readonly _unsentLogout = inject(UnsentLogoutService);
+  readonly offlineStore = inject(OfflineStore);
 
   private readonly allNavItems: NavItem[] = [
     {
@@ -378,6 +386,9 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
     this._hostEl.nativeElement.addEventListener('click', this._onBackClick, true);
     this.versionService.check();
     this.bootstrapFacade.bootstrap();
+    this.offlineStore.reload$
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe(() => this.bootstrapFacade.forceRefresh());
 
     this.notificationsFacade.load();
     this.notificationsSocketService.connect();
@@ -1009,7 +1020,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
     return 'garage';
   }
 
-  logout() {
+  async logout(): Promise<void> {
+    if (!(await this._unsentLogout.confirmLogout())) return;
     this.carListFacade.reset();
     this.bootstrapFacade.reset();
     this.notificationsSocketService.disconnect();
@@ -1022,7 +1034,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
    * Personal -> business: switching is a re-login for now (ACCOUNT-CONTEXT.md).
    * Remember the Business tab, log out and land on the login page.
    */
-  switchToBusinessAccount(): void {
+  async switchToBusinessAccount(): Promise<void> {
+    if (!(await this._unsentLogout.confirmLogout())) return;
     this.authService.setLoginTab('business');
     this.carListFacade.reset();
     this.bootstrapFacade.reset();

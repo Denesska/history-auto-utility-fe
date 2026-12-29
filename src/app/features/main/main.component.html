@@ -229,7 +229,7 @@
         <div class="profile-row">
           <div class="profile-avatar" (click)="navigateToSettings()">
             @if (currentUser?.picture) {
-              <img
+              <img appImageFallback
                 [src]="$safeNavigationMigration(currentUser?.picture)"
                 alt=""
               />
@@ -275,7 +275,7 @@
       #shellHeader
       class="ion-no-border hau-header--minimal"
       [class.hau-header--overlay]="isCarHubOverlay"
-      [class.hau-header--empty]="!hasHeaderContent"
+      [class.hau-header--empty]="!hasHeaderContent && !offlineStore.staleSince()"
     >
       <ion-toolbar class="hau-toolbar--transparent">
         <!-- A page in edit/create mode projects its own close button here, which
@@ -296,6 +296,8 @@
           ></ng-container>
         </ion-buttons>
       </ion-toolbar>
+      <!-- Inside the header, so the measured header height makes pages clear it too. -->
+      <app-offline-banner></app-offline-banner>
     </ion-header>
     <div
       class="main-outlet"

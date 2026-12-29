@@ -62,7 +62,7 @@ export class GeolocationService {
   async watchPosition(
     onFix: (f: GeoFix) => void,
     onError?: (reason: GeoFailReason) => void,
-    opts?: { highAccuracy?: boolean },
+    opts?: { highAccuracy?: boolean; intervalMs?: number },
   ): Promise<() => void> {
     const native = Capacitor.isNativePlatform();
     const noop = () => undefined;
@@ -81,9 +81,19 @@ export class GeolocationService {
     let stopped = false;
     let id: string | null = null;
     const clear = (watchId: string) => void Geolocation.clearWatch({ id: watchId }).catch(() => undefined);
+    // Android: without network (airplane mode) Play Services' settings check fails and the plugin falls back to
+    // the plain GPS provider, whose cold start needs a longer timeout. `interval` defaults to the timeout, so it is set.
+    const interval = opts?.intervalMs ?? 30000;
     try {
       const watchId = await Geolocation.watchPosition(
-        { enableHighAccuracy: opts?.highAccuracy ?? true, timeout: 30000, maximumAge: 0 },
+        {
+          enableHighAccuracy: opts?.highAccuracy ?? true,
+          timeout: native ? 60000 : 30000,
+          maximumAge: 0,
+          enableLocationFallback: true,
+          interval,
+          minimumUpdateInterval: Math.min(interval, 5000),
+        },
         (position, err) => {
           if (stopped) return;
           if (err || !position) {

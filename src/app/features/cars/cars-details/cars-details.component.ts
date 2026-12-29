@@ -148,6 +148,7 @@ import {
   FUEL_PUMP_ICON_SRC,
 } from '@hau/shared/icons/fuel-pump.icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { ImageFallbackDirective } from '@hau/shared/directive/image-fallback.directive';
 
 export interface MileageUpdateInfo {
   key: string;
@@ -166,6 +167,7 @@ const NICKNAME_NOTICE_DISMISSED_KEY =
   styleUrls: ['./cars-details.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    ImageFallbackDirective,
     AsyncPipe,
     FavoriteStarComponent,
     DecimalPipe,

@@ -41,6 +41,7 @@ import {
 import { HOME_VIGNETTE_COUNTRY } from '@hau/shared/config/vignette-country.config';
 import { FavoriteStarComponent } from '@hau/shared/component/favorite-star/favorite-star.component';
 import { CountryTagComponent } from '@hau/shared/component/country-flag/country-tag.component';
+import { ImageFallbackDirective } from '@hau/shared/directive/image-fallback.directive';
 
 @Component({
   selector: 'app-car-list-item',
@@ -48,6 +49,7 @@ import { CountryTagComponent } from '@hau/shared/component/country-flag/country-
   styleUrls: ['./car-list-item.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    ImageFallbackDirective,
     ReminderMuteBadgeComponent,
     ExpandableDetailsComponent,
     IonIcon,

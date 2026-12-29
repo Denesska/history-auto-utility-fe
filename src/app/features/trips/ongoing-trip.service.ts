@@ -8,6 +8,7 @@ import { SessionReset } from '@hau/core/session/session.actions';
 import { pickOngoingTrip } from './ongoing-trip.util';
 import { Trip } from './trips.model';
 import { TripsService } from './trips.service';
+import { OfflineStore } from '@hau/core/offline/offline-store.service';
 
 /**
  * The trip currently under way (see `pickOngoingTrip`), or null. Fetched only in a personal session with
@@ -47,6 +48,7 @@ export class OngoingTripService {
 
     merge(
       this._tripsService.tripsChanged$,
+      inject(OfflineStore).reload$,
       fromEvent(document, 'visibilitychange').pipe(filter(() => document.visibilityState === 'visible')),
     )
       .pipe(takeUntilDestroyed())

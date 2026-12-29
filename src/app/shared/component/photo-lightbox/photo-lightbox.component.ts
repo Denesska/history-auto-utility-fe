@@ -13,13 +13,21 @@ import {
   signal,
 } from '@angular/core';
 import { ImageUrlPipe } from '@hau/shared/pipes/image-url.pipe';
-import { IonIcon } from '@ionic/angular';
+import { IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { chevronBackOutline, chevronForwardOutline, closeOutline } from 'ionicons/icons';
+import { chevronBackOutline, chevronForwardOutline, closeOutline, shareSocialOutline } from 'ionicons/icons';
 import { TranslocoPipe } from '@jsverse/transloco';
 import Swiper from 'swiper';
 import { Keyboard, Zoom } from 'swiper/modules';
 import { OverlayBackDirective } from '@hau/core/navigation/overlay-back.directive';
+import { PhotoShareService, SharePhoto } from '@hau/core/share/photo-share.service';
+
+/** Opt-in for the share button: the same photos as the viewer's, in the same order. */
+export interface PhotoViewerShare {
+  photos: SharePhoto[];
+  /** Fresh URLs, for when the ones above have expired. */
+  refresh?: () => Promise<SharePhoto[]>;
+}
 
 /**
  * The app's one fullscreen photo viewer, WhatsApp-style: solid black edge-to-edge stage,
@@ -47,7 +55,7 @@ import { OverlayBackDirective } from '@hau/core/navigation/overlay-back.directiv
   styleUrls: ['./photo-lightbox.component.scss'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ImageUrlPipe, IonIcon, TranslocoPipe, OverlayBackDirective],
+  imports: [ImageUrlPipe, IonIcon, IonSpinner, TranslocoPipe, OverlayBackDirective],
 })
 export class PhotoLightboxComponent implements OnDestroy {
   /** Set by `PhotoViewerService.open()` right after construction, before `init()` runs. */
@@ -56,6 +64,8 @@ export class PhotoLightboxComponent implements OnDestroy {
   startIndex = 0;
   /** One per photo, in the same order; empty where there is none. */
   captions: string[] = [];
+  /** No share button without it. */
+  share?: PhotoViewerShare;
 
   @Output() readonly closed = new EventEmitter<void>();
 
@@ -67,6 +77,8 @@ export class PhotoLightboxComponent implements OnDestroy {
   readonly chromeVisible = signal(true);
 
   private readonly _host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly _shareService = inject(PhotoShareService);
+  readonly sharing = this._shareService.busy;
   private _swiper?: Swiper;
   private _tapTimer?: ReturnType<typeof setTimeout>;
   private _previouslyFocused: Element | null = null;
@@ -86,7 +98,7 @@ export class PhotoLightboxComponent implements OnDestroy {
     private readonly _cdr: ChangeDetectorRef,
     private readonly _zone: NgZone,
   ) {
-    addIcons({ chevronBackOutline, chevronForwardOutline, closeOutline });
+    addIcons({ chevronBackOutline, chevronForwardOutline, closeOutline, shareSocialOutline });
   }
 
   /** Called by `PhotoViewerService` once the host element is attached to `document.body`. */
@@ -103,6 +115,12 @@ export class PhotoLightboxComponent implements OnDestroy {
 
   close(): void {
     this.closed.emit();
+  }
+
+  shareCurrent(): void {
+    const photo = this.share?.photos[this.activeIndex()];
+    if (!photo) return;
+    void this._shareService.shareWithFeedback({ photos: [photo], refresh: this.share!.refresh });
   }
 
   goTo(index: number): void {

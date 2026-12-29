@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { AUTH_ROUTES } from '@hau/features/auth/auth.routes.const';
-import { authGuard } from '@hau/features/auth/auth.guard';
+import { authGuard, loginRedirectGuard } from '@hau/features/auth/auth.guard';
 
 export const authRoutes: Routes = [
     {
@@ -12,6 +12,7 @@ export const authRoutes: Routes = [
             },
             {
                 path: AUTH_ROUTES.login.path,
+                canActivate: [loginRedirectGuard],
                 loadComponent: () => import('./login/login.component').then(mod => mod.LoginComponent),
             },
             {

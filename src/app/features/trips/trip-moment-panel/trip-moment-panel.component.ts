@@ -30,7 +30,7 @@ import {
   triangleOutline,
 } from 'ionicons/icons';
 import { forkJoin, Observable, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, map, timeout } from 'rxjs/operators';
 import { GeolocationService, GeoFailReason } from '@hau/core/device/geolocation.service';
 import { ContextFile, UploadService } from '@hau/core/upload/upload.service';
 import { DropdownComponent, DropdownOption } from '@hau/shared/component/dropdown/dropdown.component';
@@ -49,6 +49,8 @@ import { Trip, TripExpense, TripLocationSource, TripMoment, TripMomentPayload, T
 import { QuickChip, QuickChipsComponent } from '@hau/shared/component/quick-chips/quick-chips.component';
 import { TripDraftRestore, TripDraftService } from '../trip-draft.service';
 import { TripsService } from '../trips.service';
+import { isNetworkError, TripOutboxService, UnsentPhoto } from '../trip-outbox.service';
+import { OfflineScope } from '@hau/core/offline/offline-scope';
 import {
   catchUpDay,
   formatAltitude,
@@ -77,6 +79,9 @@ interface ExistingPhoto {
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');
+
+/** A photo upload of a new entry with no answer after this long is left to the outbox. */
+const UPLOAD_GIVE_UP_MS = 60_000;
 
 /**
  * Add / edit a trip memory (note and/or 1-5 rating + photos + time + place, optionally linked to an
@@ -114,6 +119,10 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
   private readonly _geo = inject(GeolocationService);
   private readonly _transloco = inject(TranslocoService);
   private readonly _drafts = inject(TripDraftService);
+  private readonly _outbox = inject(TripOutboxService);
+  /** Native creates: sent with every save attempt of this form, so a repeat never adds a second entry. */
+  private _clientId = this._outbox.newClientId();
+  private _scope: OfflineScope | null = null;
 
   protected readonly InputType = InputType;
 
@@ -130,6 +139,8 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
   @Input() photos: TripPhoto[] = [];
 
   @Output() readonly closed = new EventEmitter<void>();
+  /** No signal: stored on the phone to be sent later; the parent closes the panel. */
+  @Output() readonly queued = new EventEmitter<void>();
   @Output() readonly saved = new EventEmitter<TripMoment>();
   /** The memory is saved but some photos did not upload: the panel stays open (now editing it) so the parent only refreshes. */
   @Output() readonly savedKeepOpen = new EventEmitter<TripMoment>();
@@ -631,12 +642,20 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
     this.submitting.set(true);
     this.saveFailed.set(false);
     this.photosFailed.set(false);
+    const create = !this.moment;
+    this._scope = this._outbox.scope();
     const request$ = this.moment
       ? this._tripsService.updateMoment(this.moment.id, payload)
-      : this._tripsService.addMoment(this.trip.id, payload);
+      : this._outbox.firstTry(
+          this._tripsService.addMoment(this.trip.id, { ...payload, ...(this._clientId ? { client_id: this._clientId } : {}) }),
+        );
     request$.subscribe({
-      next: saved => this._afterSave(saved),
-      error: () => {
+      next: saved => this._afterSave(saved, payload, create),
+      error: async (err: unknown) => {
+        if (create && this._outbox.enabled && isNetworkError(err)) {
+          const photos = this.stagedPhotos().map(p => ({ file: p.file }));
+          if (await this._queue(payload, photos)) return this.queued.emit();
+        }
         this.submitting.set(false);
         this.saveFailed.set(true);
       },
@@ -648,25 +667,38 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
    * open in edit mode on the saved moment (so a retry updates it instead of adding a duplicate), the failed photos
    * stay staged, the ones that uploaded become existing photos, and the draft is kept.
    */
-  private _afterSave(saved: TripMoment): void {
+  private _afterSave(saved: TripMoment, payload: TripMomentPayload, created: boolean): void {
     const staged = this.stagedPhotos();
+    const later = created && this._outbox.enabled;
+    /** Files that got through but were not confirmed: only the confirmation is left. */
+    const fileIds = new Map<StagedPhoto, number>();
     const removed = this._removedFileIds;
-    const results$: Observable<{ ok: boolean; staged?: StagedPhoto; removedId?: number }>[] = [
+    const results$: Observable<{ ok: boolean; staged?: StagedPhoto; removedId?: number; error?: unknown }>[] = [
       ...removed.map(id =>
         this._upload.deleteFile(id).pipe(
           map(() => ({ ok: true, removedId: id })),
           catchError(() => of({ ok: false, removedId: id })),
         ),
       ),
-      ...staged.map(p =>
-        this._upload.uploadFile(p.file, 'trip_moment', saved.id).pipe(
+      ...staged.map(p => {
+        const upload$ = this._upload.uploadFile(p.file, 'trip_moment', saved.id, fileId => fileIds.set(p, fileId));
+        return (later ? upload$.pipe(timeout(UPLOAD_GIVE_UP_MS)) : upload$).pipe(
           map(() => ({ ok: true, staged: p })),
-          catchError(() => of({ ok: false, staged: p })),
-        ),
-      ),
+          catchError((error: unknown) => of({ ok: false, staged: p, error })),
+        );
+      }),
     ];
     const sync$ = results$.length ? forkJoin(results$) : of([]);
-    sync$.subscribe(results => {
+    sync$.subscribe(async results => {
+      const failed = results.filter(r => !r.ok);
+      if (later && failed.length && failed.every(r => r.staged && isNetworkError(r.error))) {
+        const photos = failed.map(r => ({ file: r.staged!.file, fileId: fileIds.get(r.staged!) }));
+        // The entry itself is on the server; its stored copy only waits for these photos.
+        if (await this._queue(payload, photos, saved.id)) {
+          this.saved.emit(saved);
+          return;
+        }
+      }
       this.submitting.set(false);
       if (results.every(r => r.ok)) {
         this._discardDraft();
@@ -684,6 +716,25 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
       this._stagedChanged();
       this.savedKeepOpen.emit(saved);
     });
+  }
+
+  /** Stores the create on the phone and finishes the form; `false` when it could not be stored. */
+  private async _queue(
+    payload: TripMomentPayload,
+    photos: UnsentPhoto[],
+    serverId?: number,
+  ): Promise<boolean> {
+    const stored = await this._outbox.queue({
+      clientId: this._clientId!,
+      scope: this._scope,
+      tripId: this.trip.id,
+      kind: 'moment',
+      payload,
+      photos,
+      serverId,
+    });
+    if (stored) this._discardDraft();
+    return stored;
   }
 
   // ── Draft (survives a page reload, e.g. the browser dropping the tab while the camera is open) ──
@@ -707,6 +758,7 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
         longitude: this._longitude,
         countryCode: this._countryCode,
         locationSource: this._locationSource,
+        clientId: this._clientId,
       },
     });
   }
@@ -742,7 +794,9 @@ export class TripMomentPanelComponent implements OnInit, OnDestroy {
       longitude?: number | null;
       countryCode?: string | null;
       locationSource?: TripLocationSource | null;
+      clientId?: string;
     };
+    if (v.clientId && this._clientId) this._clientId = v.clientId;
     if (v.form) this.form.patchValue(v.form, { emitEvent: false });
     this.rating.set(v.rating ?? null);
     if (!this.isEdit && !this.locked) this.linkedId.set(v.linkedId ?? null);

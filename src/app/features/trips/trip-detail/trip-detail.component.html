@@ -28,6 +28,15 @@
       (click)="openEditTrip()">
       <ion-icon name="create-outline"></ion-icon>
     </button>
+    @if (photos().length) {
+      <button
+        type="button"
+        class="hau-header-icon-btn td-hdr-btn"
+        [attr.aria-label]="'trips.sharePhotos.title' | transloco"
+        (click)="sharePhotosOpen.set(true)">
+        <ion-icon name="images-outline"></ion-icon>
+      </button>
+    }
     @if (showShare()) {
       <button
         type="button"
@@ -103,6 +112,11 @@
             @if (!finished()) {
               <button type="button" class="td-icon-btn td-head__phone-only" [attr.aria-label]="'trips.live.button' | transloco" (click)="openLive()">
                 <ion-icon name="speedometer-outline"></ion-icon>
+              </button>
+            }
+            @if (photos().length) {
+              <button type="button" class="td-icon-btn td-head__phone-only" [attr.aria-label]="'trips.sharePhotos.title' | transloco" (click)="sharePhotosOpen.set(true)">
+                <ion-icon name="images-outline"></ion-icon>
               </button>
             }
             @if (showShare()) {
@@ -240,7 +254,15 @@
           </div>
 
           <div class="td-col td-col--list">
+            @if (totalsIncomplete()) {
+              <div class="td-banner" role="note">
+                <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+                <span>{{ 'offline.outbox.notInTotals' | transloco }}</span>
+              </div>
+            }
+            <ng-container [ngTemplateOutlet]="unsentTpl" [ngTemplateOutletContext]="{ $implicit: unsentExpenses() }"></ng-container>
             @if (!hasExpenses()) {
+              @if (!unsentExpenses().length) {
               <div class="td-empty">
                 <div class="td-empty__icon"><ion-icon name="wallet-outline"></ion-icon></div>
                 <h2 class="td-empty__title">{{ 'trips.detail.empty.title' | transloco }}</h2>
@@ -252,6 +274,7 @@
                   </button>
                 </div>
               </div>
+              }
             } @else {
               <div class="td-list-head">
                 <h2 class="td-card__title">{{ 'trips.detail.expenses' | transloco }}</h2>
@@ -357,7 +380,9 @@
       } @else {
         <!-- Diary tab -->
         <div class="td-diary">
+          <ng-container [ngTemplateOutlet]="unsentTpl" [ngTemplateOutletContext]="{ $implicit: unsentMoments() }"></ng-container>
           @if (!hasMoments()) {
+            @if (!unsentMoments().length) {
             <div class="td-empty">
               <div class="td-empty__icon"><ion-icon name="heart-outline"></ion-icon></div>
               <h2 class="td-empty__title">{{ 'trips.detail.diary.emptyTitle' | transloco }}</h2>
@@ -369,6 +394,7 @@
                 </button>
               </div>
             </div>
+            }
           } @else {
             <div class="td-list-head">
               <h2 class="td-card__title">{{ 'trips.detail.diary.title' | transloco }}</h2>
@@ -386,7 +412,7 @@
                           @if (c.thumbs.length) {
                             <span class="td-mem__photos" [style.--n]="c.thumbs.length">
                               @for (p of c.thumbs; track p.id) {
-                                <img [src]="p.thumb_url ?? p.url" alt="" loading="lazy" decoding="async" (click)="openPhotos(c, $index, $event)" />
+                                <img appImageFallback [src]="p.thumb_url ?? p.url" alt="" loading="lazy" decoding="async" (click)="openPhotos(c, $index, $event)" />
                               }
                               @if (c.photoCount > c.thumbs.length) {
                                 <span class="td-mem__more">+{{ c.photoCount - c.thumbs.length }}</span>
@@ -446,6 +472,28 @@
     }
   </div>
 
+  <!-- Saved on the phone, waiting to be sent (either tab) -->
+  <ng-template #unsentTpl let-rows>
+    @if (rows.length) {
+      <div class="td-day__rows">
+        @for (u of rows; track u.item.clientId) {
+          <article class="td-mem">
+            <button type="button" class="td-mem__body" (click)="openUnsent(u.item)">
+              <span class="td-mem__text">{{ u.title }}</span>
+              <span class="td-exp__meta">{{ u.reason }}</span>
+              <span class="td-mem__snap">
+                <span class="td-mem__snap-chip"><ion-icon [name]="u.icon" aria-hidden="true"></ion-icon>{{ u.badgeKey | transloco }}</span>
+                @if (u.item.photos.length) {
+                  <span class="td-mem__snap-chip"><ion-icon name="camera-outline" aria-hidden="true"></ion-icon>{{ u.item.photos.length }}</span>
+                }
+              </span>
+            </button>
+          </article>
+        }
+      </div>
+    }
+  </ng-template>
+
   <!-- Add FAB (phone/tablet): the action follows the tab - Expenses: expense, Diary: memory -->
   @if (trip() && !overlayOpen() && !device.pageFabHidden()) {
     <ion-fab #fab class="td-fab" slot="fixed" vertical="bottom" horizontal="end">
@@ -468,6 +516,7 @@
       [expense]="editingExpense()"
       [restore]="expenseRestore()"
       (closed)="onExpensePanelClosed()"
+      (queued)="onExpensePanelClosed()"
       (saved)="onExpenseSaved($event)"
       (savedKeepOpen)="onEntryKeptOpen()">
     </app-trip-expense-panel>
@@ -481,6 +530,7 @@
       [restore]="momentRestore()"
       [photos]="photos()"
       (closed)="onMomentPanelClosed()"
+      (queued)="onMomentPanelClosed()"
       (saved)="onMomentChanged($event)"
       (savedKeepOpen)="onEntryKeptOpen()">
     </app-trip-moment-panel>
@@ -500,6 +550,15 @@
   @if (storyPanelOpen() && trip()) {
     <app-trip-story-panel [trip]="trip()!" (closed)="onStoryPanelClosed()" (saved)="onStorySaved($event)">
     </app-trip-story-panel>
+  }
+
+  @if (sharePhotosOpen() && trip()) {
+    <app-trip-share-photos-panel
+      [tripId]="tripId"
+      [tripName]="trip()!.name"
+      [photos]="photos()"
+      (closed)="sharePhotosOpen.set(false)">
+    </app-trip-share-photos-panel>
   }
 
   <!-- Finish trip sheet -->

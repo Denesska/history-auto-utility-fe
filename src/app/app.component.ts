@@ -139,7 +139,8 @@ export class AppComponent implements OnInit {
         this.resetExitSequence();
         // Outrank Ionic's own page-stack pop (priority 0) so system Back follows
         // the navigation history like every in-app Back; overlays (100) still win.
-        if (this.navHistory.canGoBack()) {
+        // With no history (a page reopened at cold start) back() goes to the logical parent.
+        if (this.navHistory.canGoBack() || this.normalizedRouterUrl().startsWith('/main/')) {
           event.detail.register(1, () =>
             this.zone.run(() => this.navHistory.back()),
           );

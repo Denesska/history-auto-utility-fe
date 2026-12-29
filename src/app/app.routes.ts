@@ -1,6 +1,7 @@
+import {inject} from '@angular/core';
 import {Routes} from '@angular/router';
 import {HAU_ROUTES} from '@hau/app.routes.const';
-import {AUTH_ROUTES, authGuard, organizationSelectedGuard} from '@hau/features/auth';
+import {AUTH_ROUTES, authGuard, AuthService, organizationSelectedGuard} from '@hau/features/auth';
 
 export const routes: Routes = [
   {
@@ -33,7 +34,11 @@ export const routes: Routes = [
     loadChildren: () => import('./features/main/main.routes').then(mod => mod.mainRoutes)
   },
   {
+    // A signed-in start goes straight into the app (native: to the page left last).
     path: '**',
-    redirectTo: AUTH_ROUTES.login.fullPath
+    redirectTo: () => {
+      const authService = inject(AuthService);
+      return authService.hasToken() ? authService.startUrl() : AUTH_ROUTES.login.fullPath;
+    }
   }
 ];

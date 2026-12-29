@@ -82,6 +82,31 @@ Saving a new expense that looks like one already recorded (same amount/day, by y
 - **Save moment**: one big button at the bottom snapshots the current position, place, altitude and speed into a memory of the chosen trip, dated now. Nothing else is needed; a toast confirms "Moment saved" with an "Add details" action that opens the memory editor right there to add a description and photos. The memory goes to the trip you opened Live from; otherwise to your ongoing trip, with a picker when there are several (or none ongoing) unfinished trips; with no trip the button is disabled and asks you to create one.
 - **In the diary**: a memory with a snapshot shows small altitude and speed chips on its card, in its read-only view and in the editor (read-only there). A bare snapshot is valid without text, rating or photos, but the AI trip story ignores memories that have no text, rating or photo until you add one.
 
+**Without signal (phone app)**: trips and reports opened before can be read from a saved copy,
+with a banner saying when it was saved; photos show a placeholder.
+- **Adding** an expense or a memory (also "Save moment" on the Live screen) works: it is kept on
+  the phone, the form closes and a message says it will be sent when the signal returns. The same
+  happens if the server does not answer within 15 seconds; it is never added twice.
+- **Waiting entries** appear in the expense and memory lists, marked as waiting. They are not
+  counted in totals or charts until sent (a note says so). Tapping one offers "Try now" and
+  "Delete"; they cannot be edited and a memory cannot be linked to a waiting expense.
+- Sending happens by itself (signal back, app reopened, and retries while waiting), oldest first.
+  If the server refuses an entry it is marked as needing attention, with the reason; a possible
+  duplicate asks the usual question. If its trip no longer exists or can't be opened, the trips
+  list shows how many entries were not sent, so they can still be read and deleted.
+- Editing and deleting entries already saved need a connection. A receipt scan needs one too (the
+  photo stays attached and the amount can be typed by hand).
+- **Live screen**: speed, altitude and coordinates come from GPS alone, also in airplane mode
+  (location must be on; the first fix can take a while). The trip can be picked from the saved
+  trip list. The map and place name may be missing.
+- Logging out with entries not sent yet asks for confirmation and deletes them.
+
+**Sharing trip photos** (to WhatsApp or any other app): the photo files themselves are sent, not links.
+- One photo: open it full screen and use the share button at the top right.
+- Several photos: "Share photos" in the trip (shown once the trip has photos) lists the memory photos. All are selected, up to 30 at once; tap to leave some out or swap them, then "Share". Receipt photos are not included.
+- A connection is needed, since the photos are downloaded first; without one a message says so. A browser that cannot share files saves them to the downloads instead.
+- Shared photos carry no location: trip photos are stored without their hidden metadata (photos added before this was introduced may still have it).
+
 ## Implementation
 
 Frontend only in this folder; backend module `trip` (+ `geo`) lives in `history-auto-utility-be/src`.
@@ -132,10 +157,36 @@ Frontend only in this folder; backend module `trip` (+ `geo`) lives in `history-
 - **Numbers & failed saves (2026-12)**: `<app-form-field type=number>` binds `[type]` dynamically, so Angular's number accessor never attaches and controls hold STRINGS; the API's class-validator then rejects `"42"`. Payload builders (expense panel, trip form, finish sheet) therefore run every numeric control through `toNumberOrNull` (`trips.util.ts`); the trip form's end-km `notBefore` compares numerically. A failed save (expense panel, trip form) sets `submitting=false`, shows a danger toast (`trips.expense.saveError` / `saveInvalid`, `trips.form.*`) and, when the 400 names fields (`invalidFieldsFromError`), marks them `{server: true}` + touched and scrolls to the first. Other forms using `type=number` with `Validators`/payloads should coerce the same way.
 
 ### Photo size and thumbnails (2026-12)
-- **Metadata strip (2026-12-18)**: `UploadService._prepare` runs `stripImageMetadata` (`shared/utils/image-resize.util.ts`) for `trip_moment` / `trip_expense` on every image: always a canvas re-encode (orientation applied, same long-edge caps as before), byte-level fallback for undecodable JPEG/PNG (`stripJpegMetadata` keeps only JFIF/ICC/Adobe APPn and cuts after EOI; `stripPngMetadata` drops eXIf/text/tIME), `ImageMetadataError` for anything else (upload fails). Spec: `image-resize.util.spec.ts`.
+- **Metadata strip (2026-12-18)**: `UploadService.prepare` runs `stripImageMetadata` (`shared/utils/image-resize.util.ts`) for `trip_moment` / `trip_expense` on every image: always a canvas re-encode (orientation applied, same long-edge caps as before), byte-level fallback for undecodable JPEG/PNG (`stripJpegMetadata` keeps only JFIF/ICC/Adobe APPn and cuts after EOI; `stripPngMetadata` drops eXIf/text/tIME), `ImageMetadataError` for anything else (upload fails). Spec: `image-resize.util.spec.ts`.
 - `shrinkImageIfLarge` (`shared/utils/image-resize.util.ts`; separate from `resizeImage`, which always re-encodes): only when the long edge exceeds the limit or the file is > 1.5 MB; honours EXIF orientation (`createImageBitmap(..., { imageOrientation: 'from-image' })`), outputs JPEG named `<base>.jpg`, returns the original when it can't decode (HEIC without browser support), is small enough or wouldn't get smaller. Limits live in `UPLOAD_SHRINK` in `core/upload/upload.service.ts` and apply inside `uploadFile` (so every upload path is covered): `trip_moment` 2560 px / q0.85, `trip_expense` 2400 px / q0.9. The receipt scan keeps sending its own 1600 px / q0.7 copy (`OdometerScanService.resize`), which is below the limit, so it is never resized twice.
 - Memory panel: `onPhotosSelected` reads EXIF from the original, then `_shrinkStaged` swaps the staged file for the shrunk one and re-saves the draft, so the IndexedDB draft holds the smaller file. Saving before that finishes is safe (upload shrinks again).
 - `TripPhoto.thumb_url` (~480 px WebP, optional) is used for diary cards (`td-mem__photos`, `loading="lazy" decoding="async"`, size from CSS `aspect-ratio`) and, via the panel's `photos` input (matched on file id), for existing-photo tiles in the memory panel; full `url` goes to the `PhotoViewerService` lightbox (`openPhotos` in trip-detail, tap on a diary photo; `stopPropagation` so the card's edit action doesn't fire).
+
+### Sharing photos (2026-12)
+
+- `trip-share-photos-panel/` (`app-trip-share-photos-panel`, inputs `tripId`, `tripName`, `photos`; output `closed`): full-screen panel moved to `<body>`, reusing the story panel's stylesheet for the photo grid and footer. Selection rules and the 30-photo limit: `trip-share-photos.util.ts`. Opened from the `images-outline` button in `trip-detail` (header on desktop, `td-head__actions` on phone), only when `photos()` is non-empty.
+- Lightbox share button: `trip-detail.openPhotos` and `trip-view-panel.openPhoto` pass the `share` option of `PhotoViewerService.open`.
+- Downloading and the OS share sheet: `core/share/photo-share.service.ts` (see `core/share/FEATURE.md`). Expired presigned URLs are refreshed through `GET trip/:id/photos`, which returns memory (`trip_moment`) photos only, so receipts are never listed.
+
+### Saved copies without signal
+- Trip GETs are cached by `core/offline/` (see its `FEATURE.md`). `trips-list`, `trip-detail`
+  (not while a panel is open), `shared-trips-section` and `OngoingTripService` reload on
+  `OfflineStore.reload$`. Trip images use `appImageFallback`.
+
+### Adding without signal (outbox, phone app only)
+- **Idempotency**: creates are idempotent through `client_id` (UUID, unique per user); a repeat
+  returns the first row. Not accepted on update. Merged expense sends are recorded in
+  `TripExpenseClientMerge`. **Deploy order**: the backend, with its two new columns, unique
+  indexes and that table, must be deployed before an app that sends `client_id`.
+- `trip-outbox.service.ts` (`TripOutboxService`): the panels and Live send through `firstTry`
+  (15 s limit) with a `client_id` fixed per form, and `queue` on a temporary failure (status 0,
+  5xx, 408, 429, 403 `LEGAL_ACCEPTANCE_REQUIRED`, offline). The sender runs one item at a time for
+  the current user and context only, on start, `online`, foreground, after enqueue and with
+  30 s to 5 min backoff. A request that completes without a value counts as refused
+  (`FEATURE_DISABLED`), never as sent. A photo whose upload itself succeeded keeps its `fileId`
+  and only the confirmation is repeated. Started by `provideTripsOutbox()` (`trips.nav.ts`).
+- `trip-outbox-actions.service.ts`: the action sheet, delete confirmation and duplicate prompt of
+  a waiting entry. `trip-detail` shows waiting entries; `trips-list` shows the "not sent" button.
 
 ### Form drafts (survive a page reload)
 - `trip-draft.service.ts` (`TripDraftService`, root): Android Chrome may discard the tab while the camera is open, so an open expense / memory panel is mirrored to storage. One draft per trip: sessionStorage key `hau.trip-draft.<tripId>` holding `{ v: 1, kind: 'expense'|'memory', tripId, expenseId, momentId, values, savedAt }` (`expenseId` = edit target for an expense, linked expense for a new memory; `values` is panel-specific: form raw values, energy mode / scan-filled flags / location for expenses, rating / linked id / location for memories). Staged photos / receipt go to IndexedDB `hau-trip-drafts`, store `photos` (key `<tripId>#<index>`, index `trip`, Blob + name + type + flag = "came from scan"); files over 15 MB are skipped; writes are serialized. All storage access is try/catch: blocked storage (private mode) just means no draft.
@@ -149,9 +200,10 @@ Backend answers the create with 409 `POSSIBLE_DUPLICATE`; the panel's `_send()` 
 
 ### Live screen (2026-12)
 - **Route / files**: `trip-live/trip-live.component.*` (`TripLiveComponent`), root route `/main/trips/live` (`TRIPS_ROOT_ROUTES.live`, registered before `:tripId`, `scope: ['personal']`, optional `?tripId=`; `tripLivePath()`). Entry points: `trips-list` header button and the `trip-detail` header/phone action row (hidden for finished trips); both go to the root route.
-- **Position**: `GeolocationService.watchPosition` (stopped in `ionViewWillLeave` and `ngOnDestroy`, restarted in `ionViewWillEnter`; pages are cached by `IonicRouteStrategy`). Speed = `fix.speed * 3.6`, else derived from the previous fix when both have accuracy <= 50 m and dt >= 1 s. Errors reuse `shared.placeField.locate.*`; they only show while no fix is known.
+- **Position**: `GeolocationService.watchPosition` with `highAccuracy` and a 1 s interval (a
+  native timeout keeps "searching for GPS" and restarts the watch; stopped in `ionViewWillLeave` and `ngOnDestroy`, restarted in `ionViewWillEnter`; pages are cached by `IonicRouteStrategy`). Speed = `fix.speed * 3.6`, else derived from the previous fix when both have accuracy <= 50 m and dt >= 1 s. Errors reuse `shared.placeField.locate.*`; they only show while no fix is known.
 - **Altitude fallback**: GPS altitude when present, else `GeoApiService.elevation()` (`GET geo/elevation`, DEM estimate), throttled client-side to once per 30 s and only after moving > 100 m. Place name: `GeoApiService.reverse(..., precise)` on the first fix, then at most every 30 s and after moving > 200 m.
 - **Wake lock**: native uses `@capacitor-community/keep-awake` (8.0.1, supports Capacitor core 8; needs `npx cap sync` for the native projects), web uses the Screen Wake Lock API, re-acquired on `visibilitychange`, released when leaving. Failures are ignored (the screen may just dim).
 - **Map**: Leaflet created once in the page; the `tlv-me-dot` / `tlv-me-accuracy` classes copy the map picker's blue dot look (`#2563eb`). It pans with the position until the user drags the map.
-- **Trip selection**: the page predates `GET trip` and loads the trips of every owned car (`CarService.carControllerGetAllCars` + `getTripsForCar`) plus accepted shared trips, keeps unfinished ones, ongoing first. `?tripId=` loads just that trip (no dropdown). Preselect: first ongoing; else the only trip; else the user must choose (`app-dropdown`).
+- **Trip selection**: `GET trip` (`getAllTrips`, which has a saved copy), keeping unfinished ones, ongoing first. `?tripId=` loads just that trip (no dropdown), falling back to the list. Preselect: first ongoing; else the only trip; else the user must choose (`app-dropdown`).
 - **Snapshot**: `TripsService.addMoment` with `location_source: 'live'`, `altitude_m` (rounded, only within -500..9000), `speed_kmh` (rounded, 0..400), `text: null`, name/country from the cached reverse geocode. `TripMoment` / `TripMomentPayload` gained `altitude_m`, `speed_kmh`; `TripLocationSource` and `PlaceSource` gained `'live'`. "Add details" loads the full trip and opens `app-trip-moment-panel` in edit mode on the page. The panel's "needs text, rating or photo" check is skipped for a memory with coordinates plus altitude/speed (`isSnapshot`; the backend has no such check); it never sends altitude/speed on update, so they are kept. Chips: `formatAltitude` / `formatSpeed` / `hasSnapshotData` in `trips.util.ts`, shown in `trip-moment-panel`, `trip-view-panel` and the diary cards of `trip-detail`.
