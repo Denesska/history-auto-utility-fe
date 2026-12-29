@@ -417,7 +417,8 @@
         "subtitle": "Close the trip to see its final report. You can still add late receipts and memories afterwards.",
         "endDate": "End date",
         "endKm": "End odometer",
-        "submit": "Finish trip"
+        "submit": "Finish trip",
+        "saveError": "Could not finish the trip. Please try again."
       },
       "reopen": {
         "cta": "Reopen trip",

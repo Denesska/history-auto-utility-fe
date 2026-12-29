@@ -375,6 +375,10 @@ app-action-list-row { border-radius: var(--hau-radius-xl); }
 }
 .td-finish__title { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--hau-text); }
 .td-finish__sub { margin: 0; font-size: 0.88rem; color: var(--hau-text-muted); }
+.td-finish__error {
+  margin: 0; padding: 10px 12px; border-radius: var(--hau-radius-md);
+  background: var(--hau-danger-soft); color: var(--hau-danger-fg); font-size: 0.85rem; font-weight: 600;
+}
 .td-finish__actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
 .td-btn:disabled { opacity: 0.6; cursor: default; }
 

@@ -59,8 +59,7 @@ import { DeviceContextService } from '@hau/core/device/device-context.service';
 import { ActionListRowComponent, ListRowAction } from '@hau/shared/component/action-list-row/action-list-row.component';
 import { AdminBarPoint, BarChartComponent } from '@hau/shared/component/charts/bar-chart.component';
 import { AdminHBarItem, HBarListComponent } from '@hau/shared/component/charts/hbar-list.component';
-import { take } from 'rxjs';
-import { CarDetailsFacade } from '@hau/features/cars';
+import { CarService } from '@hau/autogenapi/services';
 import { SegmentedControlComponent, SegmentedOption } from '@hau/shared/component/segmented-control/segmented-control.component';
 import { HeaderActionsService } from '@hau/core/header-actions.service';
 import { FabActionService } from '@hau/core/fab-action.service';
@@ -81,6 +80,7 @@ import { TripDiarySettingService } from '../trip-diary-setting.service';
 import { tripLivePath, tripSharePath, tripsListPath } from '../trips.routes.const';
 import {
   budgetPercent,
+  carOdometer,
   compareWithinDay,
   formatAltitude,
   formatMoney,
@@ -90,7 +90,9 @@ import {
   formatTripTime,
   isoDay,
   isTripOngoing,
+  suggestEndMileage,
   todayIsoDay,
+  toNumberOrNull,
 } from '../trips.util';
 
 const MAX_CHART_DAYS = 31;
@@ -241,7 +243,7 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
   private readonly _toastCtrl = inject(ToastController);
   private readonly _transloco = inject(TranslocoService);
   private readonly _tripsService = inject(TripsService);
-  private readonly _carDetails = inject(CarDetailsFacade);
+  private readonly _carService = inject(CarService);
   private readonly _diary = inject(TripDiarySettingService);
   private readonly _drafts = inject(TripDraftService);
   readonly device = inject(DeviceContextService);
@@ -332,6 +334,7 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     end_date: new FormControl<string>(todayIsoDay(), { nonNullable: true, validators: [Validators.required, this._notBeforeStart()] }),
     end_mileage: new FormControl<number | null>(null, [Validators.min(0), this._kmNotBeforeStart()]),
   });
+  readonly finishFailed = signal(false);
   readonly finishDateErrors = { endBeforeStart: 'trips.form.errors.endDateBeforeStart' };
   readonly finishKmErrors = { endBeforeStart: 'trips.form.errors.endKmBeforeStart' };
 
@@ -798,13 +801,22 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
       end_date: planned && planned <= today ? planned : today,
       end_mileage: t.end_mileage,
     });
-    if (t.end_mileage == null && this.carAccess()) {
-      // Prefill with the car's current mileage (same source as the trip form).
-      this._carDetails.currentCar$.pipe(take(1)).subscribe(car => {
-        if (car && car.id === this.carId && car.current_mileage != null) {
-          this.finishForm.controls.end_mileage.setValue(car.current_mileage);
-        }
-      });
+    this.finishFailed.set(false);
+    if (t.end_mileage == null) {
+      const km = this.finishForm.controls.end_mileage;
+      km.setValue(suggestEndMileage(t, null));
+      if (this.carAccess()) {
+        // Fetched, not read from the store: the report also opens without the car page (bottom bar, all trips).
+        this._carService
+          .carControllerGetCar({ id: String(t.car_id) })
+          .pipe(takeUntilDestroyed(this._destroyRef))
+          .subscribe({
+            next: car => {
+              if (this.finishOpen() && km.pristine) km.setValue(suggestEndMileage(t, carOdometer(car)));
+            },
+            error: () => undefined, // keep the refuel's reading
+          });
+      }
     }
     this.finishOpen.set(true);
   }
@@ -817,15 +829,19 @@ export class TripDetailComponent implements OnInit, ViewWillEnter, ViewDidLeave 
     if (!revealInvalidFields(this.finishForm, host) || this.finishing()) return;
     const v = this.finishForm.getRawValue();
     this.finishing.set(true);
+    this.finishFailed.set(false);
     this._tripsService
-      .finishTrip(this.tripId, { end_date: v.end_date, end_mileage: v.end_mileage })
+      .finishTrip(this.tripId, { end_date: v.end_date, end_mileage: toNumberOrNull(v.end_mileage) })
       .subscribe({
         next: () => {
           this.finishing.set(false);
           this.finishOpen.set(false);
           this.load();
         },
-        error: () => this.finishing.set(false),
+        error: () => {
+          this.finishing.set(false);
+          this.finishFailed.set(true);
+        },
       });
   }
 

@@ -1,6 +1,6 @@
 import { intlLocale } from '@hau/shared/utils/locale.util';
 import { PlaceValue } from '@hau/core/geo/geo.model';
-import { Trip } from './trips.model';
+import { Trip, TripExpense } from './trips.model';
 
 /** 'YYYY-MM-DD' part of an ISO date(-time) string. Dates are stored as calendar days, so no time-zone math. */
 export function isoDay(iso: string | null | undefined): string {
@@ -116,6 +116,30 @@ export function toNumberOrNull(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
   const n = typeof value === 'number' ? value : Number(String(value).replace(',', '.'));
   return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * The car's odometer now. `current_mileage` is the reading from when the car was added / bought (despite its name);
+ * `actual_mileage` is the live one, so it wins.
+ */
+export function carOdometer(car: { actual_mileage?: number | null; current_mileage?: number | null } | null | undefined): number | null {
+  return car?.actual_mileage ?? car?.current_mileage ?? null;
+}
+
+/**
+ * End odometer to offer when finishing a trip: the trip's latest refuel that has one, or the car's odometer when
+ * that is higher. Null when nothing is known or the result would be below the trip's start odometer.
+ */
+export function suggestEndMileage(
+  trip: { start_mileage: number | null; expenses?: Pick<TripExpense, 'spent_at' | 'mileage'>[] },
+  odometer: number | null,
+): number | null {
+  let last: { at: string; km: number } | null = null;
+  for (const e of trip.expenses ?? []) {
+    if (e.mileage != null && (!last || e.spent_at > last.at)) last = { at: e.spent_at, km: e.mileage };
+  }
+  const km = Math.max(last?.km ?? 0, odometer ?? 0);
+  return km > 0 && km >= (trip.start_mileage ?? 0) ? km : null;
 }
 
 /** Field names the API's class-validator 400 (`message: ['fuel_liters must be ...', ...]`) complains about. */

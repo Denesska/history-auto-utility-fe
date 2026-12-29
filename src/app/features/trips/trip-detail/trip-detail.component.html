@@ -528,6 +528,9 @@
           [errorMessages]="finishKmErrors"
           formControlName="end_mileage">
         </app-form-field>
+        @if (finishFailed()) {
+          <p class="td-finish__error" role="alert">{{ 'trips.detail.finish.saveError' | transloco }}</p>
+        }
         <div class="td-finish__actions">
           <button type="button" class="td-btn td-btn--soft" (click)="closeFinish()">{{ 'common.cancel' | transloco }}</button>
           <button type="submit" class="td-btn" [disabled]="finishing()">
