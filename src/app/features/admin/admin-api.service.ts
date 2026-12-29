@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AiSettings, AiUsage, AiUserLimit, AdminBusinessAccessRequestDto, AdminOrganization, AdminRange, AdminStats, AdminUserRow, BusinessAccessRequestStatus } from './admin.model';
+import { AiSettings, AiUsage, AiUserLimit, AdminBusinessAccessRequestDto, AdminOrganization, AdminRange, AdminStats, AdminUserRow, BusinessAccessRequestStatus, AdminAppUpdates, AppPlatform, AppRelease, RemindResult } from './admin.model';
 
 /**
  * The admin stats API (`/api/admin`). `isAdmin()` is also used from
@@ -50,6 +50,20 @@ export class AdminApiService {
 
     rejectBusinessAccessRequest(id: number, reason?: string): Observable<AdminBusinessAccessRequestDto> {
         return this._http.post<AdminBusinessAccessRequestDto>(`${this._base}/business-access-requests/${id}/reject`, reason ? { reason } : {});
+    }
+
+    // ── App updates ───────────────────────────────────────────────────
+
+    appUpdates(): Observable<AdminAppUpdates> {
+        return this._http.get<AdminAppUpdates>(`${this._base}/app-updates`);
+    }
+
+    saveAppRelease(platform: AppPlatform, release: Omit<AppRelease, 'platform'>): Observable<AppRelease> {
+        return this._http.put<AppRelease>(`${this._base}/app-updates/releases/${platform}`, release);
+    }
+
+    remindAppUpdate(target: { userId: number } | { all: true }): Observable<RemindResult> {
+        return this._http.post<RemindResult>(`${this._base}/app-updates/remind`, target);
     }
 
     // ── AI usage ──────────────────────────────────────────────────────

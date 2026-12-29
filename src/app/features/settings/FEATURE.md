@@ -2,6 +2,9 @@
 
 ## Functionality
 
+Business is temporarily hidden in test and production: there is no "switch to business
+account" option there. See `features/auth/FEATURE.md`.
+
 The Settings screen ("Setări", reached via the Account tab on mobile or the sidebar profile
 area on desktop) lets a user control their personal app preferences and their session:
 
@@ -20,8 +23,8 @@ area on desktop) lets a user control their personal app preferences and their se
   slots (Account is a separate, always-shown 4th that isn't configured here — a note says so).
   For History, Documents, Notes and Journal a slot's car dropdown also offers "All cars", which
   opens the page showing every car instead of one; it is the default when no favourite car is set
-  and there is more than one car. Each slot has its own dropdown to pick a destination (see "Mobile bottom bar" in
-  `core/navigation/FEATURE.md` for what each one does), or "Empty" — every destination already
+  and there is more than one car. Each slot has its own dropdown to pick a destination (see
+  `core/navigation/BOTTOM-BAR.md` for what each one does), or "Empty" — every destination already
   chosen in a *different* slot is left out of the others, so the same one can't occupy two slots,
   and the one remaining slot once the other two are Empty has no "Empty" option of its own (at
   least one item is always kept). A destination tied to a car (Documents, History, Plan, Notes,
@@ -30,7 +33,8 @@ area on desktop) lets a user control their personal app preferences and their se
   so the second dropdown doesn't appear); it starts on the favourite car, or the first car in the
   list if there's no favourite. Slots reorder by dragging a handle (touch-friendly, same drag
   interaction as the car hub's "Status & deadlines" card). "Reset to default" clears everything
-  back to the built-in default (Garage, Reports, Journal). Unlike every other setting on this
+  back to the built-in default (Garage, Reports, Journal). During a trip the real bar temporarily
+  shows Trips; this row and the editor keep showing your own choice. Unlike every other setting on this
   screen, this editor does **not** save as you go — picking a destination, picking its car,
   reordering and resetting all change a local draft only, shown immediately in the editor but not
   yet applied to the real bar. A **Save** button (checkmark, top right — same place/style as the
@@ -40,7 +44,7 @@ area on desktop) lets a user control their personal app preferences and their se
   the active organization) — the bar is a separate, independent choice per context.
 - **Favourite car**: for a context with 2+ active cars, a dropdown picks which car is used as the
   default for a freshly-assigned bottom-bar slot, and as the fallback if a slot's own assigned car
-  ever becomes inaccessible — see "Mobile bottom bar" in `core/navigation/FEATURE.md`. Hidden
+  ever becomes inaccessible — see `core/navigation/BOTTOM-BAR.md`. Hidden
   entirely with 0 or 1 car, where it would be meaningless or implicit.
 - **Language**: switch the app's UI language between English, Romanian and Russian (shown as "Русский"). On first run, before any choice is made, the app uses the device's language (falling back to English if it is not one of the three), and keeps the account's language for emails and notifications in step with it.
 - **Default currency**: choose the currency that new prices (documents, maintenance entries, and a new car's purchase price) start with. "Automatic" (the default, shown with the currency it currently resolves to, e.g. "Automatic (RON)") uses the device's location (time zone, then region); otherwise pick one of the listed currencies. A hint under the picker explains this. You can still change the currency on each individual entry.
@@ -49,7 +53,7 @@ area on desktop) lets a user control their personal app preferences and their se
 - **Expiry reminders**: two toggle pills: "Notify me before documents expire" (RCA/ITP/Rovinietă) and "Notify me when
   maintenance is due" (service-plan items coming due, plus the reminder dates you set on maintenance records);
   each defaults to on. Below them a single compact row reads "Remind me [Day of] [1] [3] [7] [14] [30] days before": a joined
-  segmented group of small chips, multi-select (default 7, 3, 1 and the day itself). Hovering/long-pressing
+  segmented group of small chips, multi-select (default: all on). Hovering/long-pressing
   a chip shows its full meaning (e.g. "7 days before expiry"). The row applies to document expiry and to maintenance record dates; when both toggles are off it stays visible
   but dimmed and not clickable. A muted note underneath says a reminder is also always sent the day after expiry.
 - **Trip diary & stories** (personal accounts only): a single toggle pill, on by default. Off keeps Trips a pure expense tracker (no memories, ratings, photos or Jurnal story); on enables them. See `features/trips/FEATURE.md`.
@@ -95,6 +99,9 @@ Every choice is saved immediately (no separate "Save" step) and applies right aw
 The very bottom of Settings has an "About the app" card showing which build is running, so it is visible on phones too (the sidebar that also shows it is hidden on small screens). Rows: Version, Built on (date, in the app language) and Status ("Up to date" / "Update available"). On any non-release build (dev, test, or a production build that is not exactly a tagged release) the card also shows an environment badge (DEV / TEST), the Build number and commit (with "modified" if built from uncommitted changes), how many commits there are since the last release, and the build time.
 
 ## Implementation
+
+The "switch to business account" option is gated by `environment.showBusiness` (see
+`features/auth/FEATURE.md`; set it to `true` to show it again).
 
 **Public API: `index.ts`** exists as the feature boundary but exports nothing yet — no other feature consumes `settings/` today (the shell lazy-loads its routes by relative path); `settings/` itself is a heavy consumer of other features (admin, auth, cars, main, notifications).
 
@@ -144,7 +151,7 @@ The very bottom of Settings has an "About the app" card showing which build is r
   flips a `saveError` signal on that same failure, which this component watches with an
   `effect()` and surfaces as the app's usual danger-colored top toast, then clears it.
 - **Bottom-bar editor (2026-10-04 redesign, Save/Cancel added 2026-10-05)**: the main page shows
-  one collapsed row (`.st-bar-customize`, an icon preview of `navPrefs.resolvedBottomBar()` plus
+  one collapsed row (`.st-bar-customize`, an icon preview of `navPrefs.resolvedBottomBar()`, never `displayedBottomBar()`, plus
   a chevron) that sets `SettingsComponent.bottomBarEditorOpen = true`; that's the *only* thing
   `SettingsComponent` owns about this editor — the editor itself is a dedicated child component,
   `features/settings/bottom-bar-editor-panel/` (`BottomBarEditorPanelComponent`, `<app-bottom-bar-

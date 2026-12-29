@@ -1,4 +1,4 @@
-# Navigation history, bottom bar, favourite car and overlay back
+# Navigation history, favourite car, single car and overlay back
 
 ## Functionality
 
@@ -9,8 +9,9 @@
 - **Switching tabs or filters does not add Back steps.** Moving between a car's tabs (Documents, History, Plan, Reports, Notes, Wishlist, Sharing, Driver) or changing a filter/query on the same page replaces the current step instead of stacking a new one, so Back skips the tab hopping and goes to what was before.
 - **Deleted items are skipped.** After deleting a record, Back never lands on that record's detail or edit page; you return to the last page that still exists.
 - **Refreshing the page keeps your history.** Reloading the browser does not lose where Back leads.
-- **Opening a page directly (link, new tab) falls back to its logical parent**, for example a car's sub-page goes to the car, a document goes to the Documents list.
+- **Opening a page directly (link, new tab) falls back to its logical parent**, for example a car's sub-page goes to the car, a document goes to the Documents list, a trip goes to the Trips list.
 - Logging out or switching between personal and business accounts forgets the history, since earlier pages may no longer be accessible.
+- On a phone, reopening the app within a day brings you back to the page you left (not the admin pages or a file import); Back from there goes to that page's logical parent.
 - On Android, pressing Back on a top-level screen still uses the existing double-press-to-exit behaviour.
 
 ### Overlay back
@@ -22,41 +23,9 @@
 
 ### Mobile bottom bar
 
-The phone's bottom tab bar shows 1-3 destinations the user has chosen (Garage, Documents,
-History, Plan, Reports, Journal, Notes, Wishlist, and — in a business account — Suppliers,
-Organization, Fleet costs, Contracts), followed by a fixed Account tab and the center "+"
-button. Garage is always available and can't be removed from the choice; while nothing has
-been chosen yet, the bar shows Garage, Reports and Journal, same as before this was made
-configurable. Choosing which items appear is done from Settings (see below).
-
-A destination tied to "a car" (Documents, History, Plan, Notes, Wishlist, Journal) carries its
-own assigned car, chosen when it's put in that slot (see "Bottom bar" in
-`features/settings/FEATURE.md`): with only one active car, every slot implicitly opens that one
-car and there's nothing to assign; with several, each such slot opens the car it was explicitly
-set to, falling back to the favourite car (if still accessible) and then the first active car if
-its own assigned car is ever no longer reachable (sold, access revoked). Tapping always goes
-straight there — there is no picker to choose a car at tap time. The favourite car itself can be
-set from that car's own "…" menu (a star action, showing whether it's currently the favourite),
-or from the dedicated dropdown in Settings, and is also what a freshly-assigned slot defaults to.
-
-Choosing which items appear in the bar, and which car each one opens, is done from Settings —
-see "Bottom bar" and "Favourite car" in `features/settings/FEATURE.md` for the full editor
-(exactly 3 slots, drag to reorder, an "Empty" option per slot down to a minimum of one, reset to
-default, the favourite-car dropdown and when it's hidden).
-
-### Bottom bar visibility on car-scoped routes
-
-Viewing a car (its hub, or any of its tabs) normally replaces the bottom bar with that car's
-own back button and sub-navigation. Two situations keep the bar on screen instead, since it's
-how the user got there: the car's own hub screen in single-car mode (where it's the "My car"
-destination, highlighted, with no back button — this is now a top-level screen, not something
-you're "drilled into"), and a car's tab screen that's currently one of the user's chosen
-bottom-bar items **for that same car** (e.g. Documents, if it's in the bar and assigned to this
-car, keeps the bar visible with Documents highlighted while viewing that car's documents — the
-normal back button still shows there, since the tab is also still reachable by drilling in from
-the hub). Viewing the *same kind* of tab on a *different* car than the one a slot is assigned to
-hides the bar, same as any tab not in the bar at all. Every other car screen — a specific record,
-an edit form, a tab that isn't in the bar — behaves as before: no bar, back button only.
+The phone's bottom tab bar holds 1-3 destinations chosen in Settings, a fixed Account tab and a
+centre "+"; during a trip, Trips takes the last slot and the "+" adds a trip expense (or, on a screen with its own add, asks which of the two). Everything
+about it is in [`BOTTOM-BAR.md`](BOTTOM-BAR.md).
 
 ### Single car
 
@@ -88,6 +57,7 @@ always. The car can still be found and a second one added via "Add vehicle" in t
   - `canGoBack` signal, `clear()`.
 - **Clearing**: `AuthService.resetUserState()` calls `clear()` (login, logout, user change, organization/context switch).
 - **Hooks**: the shell (`features/main/main.component.ts`) captures clicks on the header `ion-back-button` (capture phase on its host) and calls `back()`; `backHref` now returns `parentOf(currentPath)`. `AppComponent.initializeExitOnBackButton` registers a priority-1 Ionic back handler on non-top-level routes (Android) when `canGoBack()`, outranking Ionic's own pop (0); overlays (100) still win, `OverlayBackService`'s own handler (50) takes Back first while any custom overlay is open, and the double-back-to-exit handler (-1) is unchanged on top-level routes.
+- **Last route (native)**: `last-route.service.ts` (`LastRouteService`) saves the path (no query/fragment) of `/main/*` pages with time and user id on `NavigationEnd` and when the app is hidden; `read()` returns it for the same user within 24 h. Excluded: `/import`, `/main/admin`. Started by `AuthService.init()`, cleared with the rest of the user state. A restored page has no history, so the Android Back handler in `AppComponent` also covers every `/main/*` route then and goes to `parentOf()`.
 - **Migrated call sites**: documents form (save x3, cancel), document detail (Back, delete), maintenance form (save/cancel), maintenance record detail (delete), car form cancel, car state update success (back) and delete success, car details leave-shared / remove-from-organization, blog write/edit (save, cancel), blog entry view Back, sale-contract wizard leave, sale-contract detail Back and delete, organization import-cars close, shell Back button. **Car state create success is `replaceCurrent()`, not `back()`** (2026-10-08) — see below.
 - **Create-a-car lands on the new car, not back on the garage (2026-10-08)**: `CarDetailsState.createCarSuccess` calls `replaceCurrent()` instead of `back()` for a single car creation, so the create form's own history entry is replaced by the new car's hub rather than the user being sent back to wherever the form was opened from. Back from the new car's hub then goes to that original page (normally the garage, or — adding a second car from single-car mode — the first car's hub), since the create-form entry was replaced, not kept. "Save & add another" (`navigateOnSuccess = false`) and bulk import stay as they were — no navigation / lands on the list, respectively. See "Adding or editing a vehicle" in `features/cars/FEATURE.md`.
 - **Left as-is**: car mark-as-sold / restore (`navigateRoot` to the garage, a state reset not a Back), `cars-edit` redirect when the car is SOLD, sale-contract wizard post-create `navigate` to the detail, error redirects (e.g. sale-contract detail load failure).
@@ -96,6 +66,8 @@ always. The car can still be found and a second one added via "Add vehicle" in t
 - **Single-car interaction**: `parentOf()` falls back to `/main/cars` for the car hub root (`segments.length <= 1`) *unless* `SingleCarService.isSingleCarMode()` says this is that one car — in which case it returns the hub's own path unchanged, so a Back with no history doesn't bounce to the garage and immediately get redirected straight back (see "Single car" below). Injects `SingleCarService` (also root — a `core/` service may depend on another `core/` service).
 
 ### Overlay back (implementation)
+
+- **Exception (2026-12-29):** an Ionic overlay with the `BLOCKING_OVERLAY_CLASS` css class is not registered, so Back cannot close it (used by the required app update screen, `core/app-update/FEATURE.md`).
 
 - **Service**: `core/navigation/overlay-back.service.ts` (`OverlayBackService`, root). Force-instantiated at startup by injecting it (unused beyond that) in `AppComponent`'s constructor, so it's already listening before any overlay can open.
 - **Mechanism**: `register(close: () => void): () => void` pushes a same-URL history entry (`history.pushState({ hauOverlay: id }, '')`) and stacks `{ id, close }`; returns `unregister`. One `window:popstate` listener:
@@ -118,76 +90,19 @@ always. The car can still be found and a second one added via "Add vehicle" in t
   - Either check dropping the entry is safe the same way a dropped entry always is here: nothing needs it gone first, so it's left behind as one inert same-URL entry sitting one step behind wherever the app ended up.
 - **Known limits**: several overlays all going stale into the same navigation at once (each dropped rather than consumed) leaves that many consecutive same-URL entries behind instead of one — harmless for a single overlay (as above), but a *second* orphaned one one step further back would, if ever reached, absorb one Back press with no visible change before reaching the real destination (Angular Router's own same-URL-navigation skip). Not yet reachable in this app (every "closes a menu and routes elsewhere" site today has exactly one overlay open at the time), so not fixed, only noted — a fix would need to collapse multiple stale entries into one rather than drop each independently.
 
-### Nav destinations registry
+### Bottom bar
 
-- **Contract**: `core/navigation/nav-destinations.ts` — `NavDestination` (`id`, `feature` — a `FeatureKey` or `null`, `labelKey`, `icon`, optional `scope`/`orgRoles`, `kind: 'global' | 'car'`, `link()` for a `global` destination, `carTabId` for a `car` one). `NAV_DESTINATIONS` is a multi `InjectionToken`; `provideNavDestinations(factory)` registers one feature's whole list, same multi-provider/flatten convention as `CAR_TABS`/`CAR_ACTIONS` (`core/car-page/car-page.contributions.ts`) — `factory` runs inside Angular's DI via `useFactory`, so it may `inject()` whatever a `link()` closure needs (e.g. `organization.nav.ts` injects `SessionContextService` for the active org id in the fleet-cost route).
-- **A `car`-kind destination has no `link` of its own** — `carTabId` names the matching `CarTabContribution.id` (see `core/car-page/car-page.contributions.ts`), and whoever resolves the destination calls `CarPageContributionsService.tabById(carTabId)!.link(carId)`, so the tab's own route stays the one source of truth. A `car`-kind destination's own `feature`/`scope` still has to match its tab's (same convention as every other duplicated-but-matching pair in this codebase, e.g. the global and car-page route `data` for the same feature in `core/car-page/FEATURE.md`).
-- **`NavigationDestinationsService`** (`navigation-destinations.service.ts`) resolves `NAV_DESTINATIONS` the same way `CarPageContributionsService` resolves `CAR_TABS`: a `computed()` static filter (`fitsContext` + `FeatureService`, held back until `FeatureService.loaded()` for a `feature`-tagged entry), exposed as `visibleDestinations()`/`resolve(id)`. The Garage destination (`GARAGE_DESTINATION_ID`) is hardcoded inside this service, not a feature contribution — it isn't behind any switch and has no feature of its own to live in.
-- **Registration** (composition root, `features/main/main.routes.ts`, same `providers` array as the `CAR_TABS`/`CAR_ACTIONS` contributions): `provideMaintenanceNav()` (history, plan), `provideDocumentsNav()` (documents), `provideCarsNav()` (notes, wishlist), `provideReportsNav()`, `provideBlogNav()` (journal), `provideSupplierNav()`, `provideOrganizationNav()` (organization, fleet-cost), `provideSaleContractNav()`. Each feature exports its `provideXNav()` from `index.ts`, next to its `provideXCarPage()` if it has one.
-- **Journal is `kind: 'car'` (changed 2026-10-04)**: `blog.nav.ts`'s `journal` destination used to be `kind: 'global'`, linking unscoped to `/main/blog` — it's now `carTabId: 'jurnal'`, reusing the `jurnal` `CarTabContribution` (`blog.car-page.ts`) the same way Documents/History/etc. reuse theirs, so a Journal slot in the bar gets a per-car assignment like any other car-kind destination (`/main/blog?carId=`). That tab's `isActive` is a bespoke path+query check (`isCarTabActive()`'s `cars/details/:id/<segment>` shape doesn't apply to a flat `/main/blog` route). This only affects the mobile bottom bar — the desktop sidebar's own static "Jurnal" item (`main.component.ts`'s unrelated `NavItem` list) still goes to the unscoped `/main/blog`.
-  - **Fixed 2026-10-05**: `MainComponent.isScopedBlogRoute` (the check behind hiding the bar on any `/main/blog?carId=` route) was never updated when Journal became a `kind: 'car'` destination above — it kept hiding the bar (and the shell FAB with it) unconditionally on that route, even for a car whose Journal tab *was* the bar's own chosen slot, unlike every other car-kind destination. Added `isScopedBlogBottomBarRoute` (same shape as `isScopedCarBottomBarRoute`, reusing the `jurnal` tab's own `isActive`) and changed `hideBottomNav`'s term to `isScopedBlogRoute && !isScopedBlogBottomBarRoute` — see "FAB audit" in `features/main/FEATURE.md`.
-- **Not `providedIn: 'root'`**: `NavigationDestinationsService` and `NavigationPreferencesService` (below) are both provided at that same route level, for the same reason `CarPageContributionsService` is (see `core/car-page/FEATURE.md`) — `NavigationDestinationsService` reads the `NAV_DESTINATIONS` tokens registered there, and `NavigationPreferencesService` depends on `NavigationDestinationsService`.
-
-### `NavigationPreferencesService`
-
-- `core/navigation/navigation-preferences.service.ts`. Signals: `bottomBarIds()` (raw chosen ids, or `null`), `favoriteCarId()`, `resolvedBottomBar()` — a `ResolvedBottomBarEntry[]` (`{ rawId, destination, carId }`), the actual slots to render. See the fallback rule in "Bottom bar" above: unknown/hidden/disabled chosen ids are dropped; empty result falls back to the filtered defaults `['garage', 'reports', 'journal']`; still empty falls back to `['garage']` alone, which can never itself be hidden. For each `kind: 'car'` entry, `carId` additionally resolves to the slot's own stored car if still accessible, else the favourite car if accessible, else the first active car, else `null` (no active cars at all) — `null` for every other destination. Methods: `setFavoriteCar(id)` (self-subscribing, fire-and-forget, `void`), `toggleFavorite(carId)`, `isFavorite(carId)`, `availableDestinations()` (delegates to `NavigationDestinationsService`, for the Settings bottom-bar editor — see `features/settings/FEATURE.md`). `setBottomBar(ids)` is the one exception to "every setter here self-subscribes": it returns `Observable<void>` instead and does **not** subscribe itself (2026-10-05, when the Settings editor moved to an explicit Save button) — its only caller, `BottomBarEditorPanelComponent`, needs to know when the PUT actually settles (close the editor on success, keep it open with a toast on failure), so the request only goes out if that caller subscribes; give any future fire-and-forget caller its own `.subscribe()` rather than reintroducing one inside the method. Also exposes a `saveError` signal (`clearSaveError()` to consume it), flipped when a background `PUT` from *either* setter fails — the car hub's favourite star ignores it (same fire-and-forget silence as before), but the Settings screen watches it (one `effect()`, covers both setters) to show its own error toast.
-- **Per-slot car encoding**: a stored id is either a bare destination id (`'garage'`) or, for a `kind: 'car'` destination with an explicit car, `'<destId>:<carId>'` (e.g. `'documents:143'`) — `parseBottomBarId()` (same file, exported) splits it back apart. The backend only validates the shape (`^[a-z][a-z0-9_:-]{0,40}$`, already allows `:`); the frontend owns what it means. A bare id (no `:carId`) is valid too — single-car sessions never need one (there's only one car to open), and it's also what a slot degrades to if its own saved car ever stops being accessible, until the user explicitly reassigns it.
-- **"All cars" slots (2026-10-23)**: a `kind: 'car'` destination may declare `allLink()` (`NavDestination`); then its slot can be stored as `'<destId>:all'` (`ALL_CARS_SUFFIX`, `parseBottomBarId` returns `all: true`) and resolves to `ResolvedBottomBarEntry.isAll = true, carId = null`. Resolution order: explicit `all` (needs >1 active cars) -> stored car if active -> favourite if active -> `all` if the destination has `allLink` and >1 active cars -> first active car. With one active car nothing changes. A tap navigates to `allLink` (history -> `/main/maintenance`, documents -> `/main/documents`, notes -> `/main/notes`, journal -> `/main/blog`); the tab reads active when the path equals that route with no `?carId=`, and the bar stays visible (these routes are in no `hideBottomNav` rule). Plan and Wishlist have no global page, so no `allLink`.
-- **Source of truth / optimistic writes**: initial values come from the bootstrap response's `navigation` field (hand-added to `BootstrapResponseDto`, threaded through `BootstrapActions.BootstrapSuccess` / `BootstrapState` / `BootstrapFacade.navigation$`, same pattern as `enabled_features` — see `core/features/FEATURE.md`). A `set*` call updates a local override signal immediately (so the UI doesn't wait for a round trip) and fires `PUT /api/user-settings/navigation` in the background; the local override is read in preference to the bootstrap value until the next `SessionReset`, which clears it (subscribed via NGXS's `Actions`/`ofActionDispatched(SessionReset)`, `takeUntilDestroyed`). Prefs are stored separately per session context (personal vs. each organization) on the backend — the frontend only ever reads/writes "the current context's" prefs, never names the context itself.
-- **API**: `core/navigation/navigation-prefs-api.service.ts` (`NavigationPrefsApiService`), `GET`/`PUT /api/user-settings/navigation`, same shape/convention as `features/settings/settings.service.ts`.
-- **No more car picker (removed 2026-10-04)**: a car-kind slot always resolves its own car now (see `ResolvedBottomBarEntry.carId` above), so a tap never has to ask — `MainComponent.goToDestination()` just reads `entry.carId` and navigates. `shared/component/car-picker-sheet/` (the old bottom-sheet "choose a car, optionally set as favourite" picker shown on a tap with no accessible favourite) was deleted along with its `nav.carPicker.*` i18n keys, since assigning a car is now done once, in the Settings editor, instead of on every ambiguous tap.
-
-### Bottom bar visibility on car-scoped routes (implementation)
-
-- `MainComponent.isScopedCarBottomBarRoute` — the one check behind both exceptions: the car
-  hub root (`isCarHubRoot`) in single-car mode for that exact car id, OR (for any other
-  car-scoped route) some `resolvedBottomBar()` entry of `kind: 'car'` whose own resolved
-  `entry.carId` equals the route's car id AND whose
-  `CarPageContributionsService.tabById(carTabId)!.isActive(url, carId)` matches the current
-  URL — the same `isActive` every `CarTabContribution` already defines for the desktop
-  sidebar's highlighting, which only ever matches a tab's own exact route (never a deeper
-  child, e.g. a record detail or `/edit`), so this naturally excludes everything the bar
-  should stay hidden for without a separate route-shape check. The `entry.carId` check (added
-  2026-10-04 alongside per-slot car assignment) means this is specifically the slot's *own*
-  car — viewing another car's Documents page no longer keeps the bar, even if Documents is
-  chosen, since it's chosen *for* a particular car now.
-- `hideBottomNav` became `(isScopedCarRoute && !isScopedCarBottomBarRoute) || ...` (every other
-  existing hidden-route check unchanged); `showBackButton` additionally returns `false` when
-  `isCarHubRoot && isScopedCarBottomBarRoute` (the single-car-hub case specifically — a bar-
-  visible car *tab* route still shows the normal back button, since drilling in from the hub
-  is also still a way to reach it).
-- **FAB on a now-visible car tab**: showing the shell bar also shows the shell's centre FAB
-  (same `!hideBottomNav` gate). Istoric already registered a `FabActionService` action
-  unconditionally (`maintenance.component.ts`, shared with its global route) regardless of
-  scope, so it needed no change. Documents (`car-documents.component.ts`), Notes
-  (`car-notes-page.component.ts`) and Wishlist (`car-wishlist-page.component.ts`) did not — each
-  now also registers one unconditionally in `ionViewWillEnter`/clears it in `ionViewWillLeave`,
-  same pattern, reusing the exact method their own page-local bottom-right `ion-fab` already
-  calls (`addDocument()`/`panel.openAdd()`). Whether that registration is ever reachable is
-  entirely down to `hideBottomNav`, so registering it unconditionally is harmless on routes
-  where the bar stays hidden. Plan still registers nothing — it has no single natural "add"
-  action (same already-accepted precedent as Rapoarte never registering one) — as of the
-  2026-10-05 FAB audit (see `features/main/FEATURE.md`) that now renders the FAB visibly
-  **disabled** on the rare route where the bar makes it visible, rather than a silent no-op;
-  Journal's car tab was the one case that needed an actual fix there (see that same audit)
-  since it used to `clear()` its registration and rely on its own local FAB instead.
-- **FAB on the car hub root (2026-10-04)**: `CarsDetailsComponent` (the hub root's own
-  component — only that route, not any car tab) now registers a `FabActionService` action too,
-  same `ionViewWillEnter`/`ionViewWillLeave` pattern, opening the same "…" action sheet its own
-  header button does (`openMoreMenu()`, a small wrapper around `moreMenuOpen = true` that both
-  call, so there's one source of truth). Reachable only in single-car mode, same gate as
-  everything else in this section — a multi-car session's hub root still hides the bar/FAB like
-  any other car-scoped route.
+Destinations registry, `NavigationPreferencesService`, takeover, visibility and the "+":
+[`BOTTOM-BAR.md`](BOTTOM-BAR.md).
 
 ### Single car (`SingleCarService`)
 
 - `core/navigation/single-car.service.ts`, root. `activeCars` (owned + personally-shared cars, excluding SOLD — sourced from `BootstrapFacade`, **not** `CarListFacade`/`CarListState`, since `core/` must never import a feature, not even `features/cars`; duplicates the same filter `MainComponent` already applied for its own vehicle counts), `isSingleCarMode` (`activeCars().length === 1`), `singleCar` (that one car, or `null`).
 - **Consumers**: `features/cars/cars-list/cars-list.component.ts` (`ionViewWillEnter` redirects to the car's hub with `replaceUrl: true` once `BootstrapFacade.bootstrapped$` is true — the landing redirect); `NavigationHistoryService.parentOf()` (see above); `AppComponent.isTopLevelMainRoute()` (adds that one car's hub path to the Android double-back-to-exit set, dynamically, alongside the static `EXIT_ROOT_ROUTES`); `MainComponent` (`navigateToGarage()` goes straight to the car; the Garage bottom-bar destination's label swaps to `nav.tabs.myCar` and its active/tap logic point at the car); `features/cars/cars.car-page.ts` (gates the `add-vehicle` "…" sheet action — see below).
 - **"Add vehicle" in single-car mode**: a `CarActionContribution` (`cars.car-page.ts`, id `add-vehicle`) navigates to `CARS_ROUTES.create`. `CarActionContribution` has no per-car dynamic visibility gate (unlike `CarTabContribution.hubVisible`), and this is a session-wide condition rather than a per-car one, so it's filtered out of `cars-details.component.ts`'s `sheetActions` (same spot that already special-cases `add-fuel-entry`) unless `SingleCarService.isSingleCarMode()`.
+- **"+" on the car hub**: `CarsDetailsComponent` (the hub root only) registers a `FabActionService` action opening the same "…" sheet as its header button (`openMoreMenu()`); reachable only in single-car mode, the one case where the hub shows the bar.
 - **Favourite star action**: also a `CarActionContribution` (id `toggle-favorite`, always offered), calling `NavigationPreferencesService.toggleFavorite(carId)`. Its current-state badge/filled-star icon isn't part of `CarActionContribution`'s static shape (no reactive `labelKey`/`icon`), so it's rendered as a small, action-id-keyed template exception in `cars-details.component.html` (`isFavoriteAction()`) — same convention as Rapoarte's current-year sub-label (`core/car-page/FEATURE.md`).
-- **Resolved**: the car hub root now stays on the bottom bar in single-car mode (see "Bottom bar visibility on car-scoped routes" above), so Account (and every other bar item) is reachable from there — a single-car session no longer loses its bottom-bar entry points once redirected onto the car. Any *other* tab of that car (a record detail, `/edit`, or a tab not currently in the bar) still hides the bar and shows a normal back button, same as any multi-car session's car screens — unchanged, pre-existing `features/main/FEATURE.md` behavior.
+- **Resolved**: the car hub root now stays on the bottom bar in single-car mode (see "When the bar is hidden" in `BOTTOM-BAR.md`), so Account (and every other bar item) is reachable from there — a single-car session no longer loses its bottom-bar entry points once redirected onto the car. Any *other* tab of that car (a record detail, `/edit`, or a tab not currently in the bar) still hides the bar and shows a normal back button, same as any multi-car session's car screens — unchanged, pre-existing `features/main/FEATURE.md` behavior.
 
-
-> Page-local FABs are hidden while the shell bar and a registered shell FAB action coexist (template guard `@if (!device.pageFabHidden())` on each page `ion-fab`; see `core/device/FEATURE.md`). They remain where the bar is hidden (e.g. scoped car pages) or no action is registered (supplier form open).
 
 > Bottom safe-area clearance (`--hau-safe-bottom`, `--hau-bottom-offset`, `--hau-page-safe-bottom`) is published by `core/device/DeviceContextService`; the tab bar, FAB and outlet margin use it. See `core/device/FEATURE.md`.

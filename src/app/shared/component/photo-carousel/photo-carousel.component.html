@@ -12,7 +12,7 @@
              [style.transform]="'translateX(-' + activeIndex() * 100 + '%)'">
           @for (photo of photos; track photo.url; let i = $index) {
             <div class="pc-slide">
-              <img
+              <img appImageFallback
                 [src]="photo.url | imageUrl"
                 [alt]="altText"
                 class="pc-img"
@@ -59,7 +59,7 @@
             class="pc-thumb-slide"
             [class.is-active]="activeIndex() === i"
             (click)="goTo(i)">
-            <img [src]="photo.url | imageUrl" [alt]="altText" />
+            <img appImageFallback [src]="photo.url | imageUrl" [alt]="altText" />
             @if (photo.isDefault) {
               <span class="pc-thumb-badge">{{ 'shared.photoCarousel.main' | transloco }}</span>
             }

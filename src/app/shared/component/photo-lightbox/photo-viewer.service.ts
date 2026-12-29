@@ -6,7 +6,7 @@ import {
   inject,
   createComponent,
 } from '@angular/core';
-import { PhotoLightboxComponent } from './photo-lightbox.component';
+import { PhotoLightboxComponent, PhotoViewerShare } from './photo-lightbox.component';
 
 /**
  * Opens the app's one fullscreen photo viewer (`PhotoLightboxComponent`) from anywhere —
@@ -25,8 +25,8 @@ export class PhotoViewerService {
 
   private _ref?: ComponentRef<PhotoLightboxComponent>;
 
-  /** Opens the viewer on `urls[startIndex]`, with `urls` as the swipeable set and `captions` shown under them. */
-  open(urls: string[], startIndex = 0, altText = 'Photo', captions: string[] = []): void {
+  /** Opens the viewer on `urls[startIndex]`, with `urls` as the swipeable set and `captions` shown under them. `share` adds a share button. */
+  open(urls: string[], startIndex = 0, altText = 'Photo', captions: string[] = [], share?: PhotoViewerShare): void {
     if (!urls.length) return;
     this.close();
 
@@ -36,6 +36,7 @@ export class PhotoViewerService {
     ref.instance.photos = urls;
     ref.instance.altText = altText;
     ref.instance.captions = captions;
+    ref.instance.share = share;
     ref.instance.startIndex = Math.min(Math.max(startIndex, 0), urls.length - 1);
     ref.instance.closed.subscribe(() => this.close());
 

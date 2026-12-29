@@ -2,7 +2,7 @@ import { Provider } from '@angular/core';
 import { HAU_ROUTES } from '@hau/app.routes.const';
 import { provideNavDestinations } from '@hau/core/navigation/nav-destinations';
 
-/** Sale contracts' nav destination (see core/navigation/FEATURE.md) — hidden for Driver/Finance, same orgRoles as its route/sidebar entry. */
+/** Sale contracts' nav destination (see core/navigation/BOTTOM-BAR.md) — hidden for Driver/Finance, same orgRoles as its route/sidebar entry. */
 export function provideSaleContractNav(): Provider {
   return provideNavDestinations(() => [
     {

@@ -5,6 +5,8 @@
     "exitConfirm": "Apasă din nou pentru a ieși"
   },
   "appUpdate": {
+    "requiredTitle": "Actualizare obligatorie",
+    "requiredMessage": "Această versiune a aplicației nu mai funcționează corect. Actualizeaz-o din magazin ca să continui.",
     "title": "Este disponibilă o versiune nouă",
     "message": "A fost lansată o versiune mai nouă a aplicației. Unele funcții pot să nu funcționeze corect până nu actualizezi.",
     "later": "Mai târziu",
@@ -102,7 +104,8 @@
       "admin": "Admin",
       "organization": "Organizație",
       "supplier": "Furnizori",
-      "sentDestinations": "Destinații trimise"
+      "sentDestinations": "Destinații trimise",
+      "trips": "Călătorii"
     },
     "attention": {
       "title": "Necesită atenție",
@@ -238,10 +241,20 @@
       "addNote": "Adaugă notiță",
       "addWish": "Adaugă dorință",
       "carActions": "Acțiuni mașină",
+      "choose": "Alege ce adaugi",
       "disabled": "Nimic de adăugat aici"
     }
   },
   "trips": {
+    "sharePhotos": {
+      "title": "Distribuie poze",
+      "choose": "Alege pozele",
+      "counter": "{{count}} din {{max}}",
+      "limit": "Poți distribui cel mult {{max}} poze odată.",
+      "toggle": "Selectează poza",
+      "submit": "Distribuie ({{count}})",
+      "progress": "Se pregătesc {{done}} din {{total}}"
+    },
     "draft": {
       "restored": "Ciornă restaurată"
     },
@@ -415,7 +428,8 @@
         "subtitle": "Închide călătoria ca să vezi raportul final. Poți adăuga în continuare bonuri și amintiri uitate.",
         "endDate": "Data de sfârșit",
         "endKm": "Kilometraj final",
-        "submit": "Încheie călătoria"
+        "submit": "Încheie călătoria",
+        "saveError": "Nu am putut încheia călătoria. Încearcă din nou."
       },
       "reopen": {
         "cta": "Redeschide călătoria",
@@ -627,7 +641,8 @@
         "budget": "Buget",
         "startKm": "Km la plecare",
         "endKm": "Km la întoarcere",
-        "notes": "Note"
+        "notes": "Note",
+        "car": "Mașină"
       },
       "placeholders": {
         "name": "ex. Vara în Croația",
@@ -704,8 +719,11 @@
       "noFix": "Se așteaptă o poziție…",
       "saved": "Moment salvat",
       "addDetails": "Adaugă detalii",
-      "saveFailed": "Momentul nu a putut fi salvat. Încearcă din nou."
-    }
+      "saveFailed": "Momentul nu a putut fi salvat. Încearcă din nou.",
+      "tripsUnavailable": "Nu există călătorii salvate pe telefon. Conectează-te o dată ca să le încarci."
+    },
+    "allCars": "Toate mașinile",
+    "carFilter": "Filtrează după mașină"
   },
   "navHistory": {
     "title": "Destinații trimise",
@@ -1307,10 +1325,13 @@
           "scanFailed": "Nu am putut citi kilometrajul din poză. Introdu-l manual.",
           "scanning": "Citim kilometrajul din poză…"
         },
-        "alert": {
-          "expiresOn": "{{doc}} expiră pe {{date}}",
-          "daysLeft": "mai sunt {{days}} zile",
-          "schedule": "Programează"
+        "expiryStrip": {
+          "ariaLabel": "Expiră curând sau restante",
+          "chipLabel": "{{name}}: {{remaining}}",
+          "days": "{{count}} z",
+          "overdueDays": "−{{count}} z",
+          "km": "{{km}} km",
+          "overdueKm": "−{{km}} km"
         },
         "upcoming": {
           "title": "Urmează la întreținere",
@@ -1836,6 +1857,17 @@
     }
   },
   "shared": {
+    "photoShare": {
+      "share": "Distribuie",
+      "offline": "Ești offline. Poți distribui pozele după ce ai conexiune.",
+      "failed": "Pozele nu au putut fi distribuite. Încearcă din nou.",
+      "partial": "Poze care nu au putut fi descărcate: {{count}}",
+      "downloaded": "Salvat în descărcări.",
+      "needsTap": "Pozele sunt pregătite.",
+      "shareNow": "Distribuie acum",
+      "blocked": "Browserul nu a putut pregăti poza.",
+      "open": "Deschide poza"
+    },
     "duplicateExpense": {
       "at": "la",
       "cancel": "Anulează",
@@ -2748,6 +2780,42 @@
     "noMatches": "Nicio etichetă găsită"
   },
   "admin": {
+    "appUpdates": {
+      "title": "Actualizări aplicație",
+      "hint": "Care e cea mai nouă aplicație din magazin și cine nu a instalat-o încă. Schimbă versiunea publicată doar după ce magazinul chiar o oferă.",
+      "error": "Lista nu s-a putut încărca.",
+      "platform": {
+        "android": "Android",
+        "ios": "iOS"
+      },
+      "latestVersion": "Versiune publicată",
+      "latestBuild": "Build publicat",
+      "minVersion": "Versiune minimă",
+      "minBuild": "Build minim",
+      "buildHint": "versionCode pe Android",
+      "minHint": "Aplicațiile mai vechi sunt blocate până la actualizare. Gol = nimeni nu e blocat.",
+      "save": "Salvează",
+      "saved": "Salvat.",
+      "saveError": "Nu s-a putut salva.",
+      "minAboveLatest": "Minimul nu poate fi mai nou decât versiunea publicată.",
+      "outdated": "Neactualizați ({{ n }})",
+      "allUpdated": "Toți cei văzuți până acum au versiunea publicată.",
+      "noRelease": "Nu e setată încă nicio versiune publicată.",
+      "user": "Utilizator",
+      "installed": "Instalată",
+      "lastSeen": "Văzut ultima dată",
+      "reminded": "Reamintit",
+      "noPush": "fără push",
+      "required": "obligatoriu",
+      "remind": "Amintește din nou",
+      "remindAll": "Amintește tuturor",
+      "confirmTitle": "Trimiți reamintirea?",
+      "confirmOne": "{{ name }} va vedea din nou ecranul de actualizare și va primi o notificare.",
+      "confirmAll": "Toți utilizatorii neactualizați ({{ n }}) vor vedea din nou ecranul de actualizare și vor primi o notificare.",
+      "confirm": "Trimite",
+      "result": "Reamintiți: {{ reminded }}, notificări trimise: {{ pushed }}, săriți (reamintiți recent): {{ skippedRecent }}.",
+      "remindError": "Reamintirea nu s-a putut trimite."
+    },
     "title": "Admin",
     "generatedAt": "Actualizat la {{time}}",
     "error": "Nu am putut încărca statisticile. Reîncearcă peste câteva momente.",
@@ -2900,7 +2968,8 @@
         "car_wishlist": "Wishlist",
         "journal": "Jurnal",
         "reports": "Rapoarte",
-        "driver_assignment": "Alocare șofer"
+        "driver_assignment": "Alocare șofer",
+        "trips": "Călătorii"
       }
     },
     "businessAccess": {
@@ -3204,7 +3273,11 @@
       "tabPersonal": "Personal",
       "tabBusiness": "Business",
       "rememberUsername": "Ține minte utilizatorul",
-      "companyAccountPersonalLogin": "Acest cont este un cont de business și nu se poate conecta ca Personal. Folosește tab-ul Business."
+      "companyAccountPersonalLogin": "Acest cont este un cont de business și nu se poate conecta ca Personal. Folosește tab-ul Business.",
+      "companyAccountUnavailable": "Acest cont este un cont de business și momentan nu poate fi folosit pentru conectare.",
+      "offline": "Nu ai conexiune la internet. Conectează-te pentru a intra în cont.",
+      "noConnection": "Nu există conexiune cu serverul.",
+      "retry": "Încearcă din nou"
     },
     "selectOrganization": {
       "title": "Alege o companie",
@@ -3354,5 +3427,32 @@
     },
     "privacyLink": "Politica de confidențialitate",
     "backToApp": "Înapoi la HAU"
+  },
+  "offline": {
+    "savedData": "Fără semnal. Vezi datele salvate la {{time}}.",
+    "logout": {
+      "title": "Ieși din cont?",
+      "message": "Înregistrări salvate pe telefon și netrimise încă: {{count}}. Dacă ieși din cont, se pierd.",
+      "confirm": "Ieși și șterge"
+    },
+    "outbox": {
+      "saved": "Salvat pe telefon. Se trimite când revine semnalul.",
+      "tryNow": "Încearcă acum",
+      "deleteTitle": "Ștergi înregistrarea netrimisă?",
+      "memory": "Amintire",
+      "title": "Netrimise încă",
+      "waiting": "Așteaptă trimiterea",
+      "failed": "Netrimis",
+      "notInTotals": "Cheltuielile care așteaptă trimiterea nu sunt incluse în totaluri.",
+      "notSent": "Netrimise: {{count}}",
+      "reason": {
+        "waiting": "Se trimite când revine semnalul.",
+        "duplicate": "Cheltuiala pare deja înregistrată. Alege ce facem.",
+        "tripGone": "Călătoria nu mai există sau nu mai ai acces la ea.",
+        "unavailable": "Acțiunea nu este disponibilă acum.",
+        "invalid": "Serverul nu a acceptat datele.",
+        "generic": "Nu a putut fi trimisă."
+      }
+    }
   }
 }

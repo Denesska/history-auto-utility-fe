@@ -8,5 +8,6 @@
  */
 export { provideTripsCarPage } from './trips.car-page';
 export { TripsService } from './trips.service';
+export { provideTripsNav, provideTripsOutbox, provideTripsTakeover } from './trips.nav';
 export { tripRootPath } from './trips.routes.const';
 export { SharedTripsSectionComponent } from './shared-trips-section/shared-trips-section.component';

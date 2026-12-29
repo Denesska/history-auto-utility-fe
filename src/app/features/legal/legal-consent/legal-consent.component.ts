@@ -1,3 +1,4 @@
+import { UnsentLogoutService } from '@hau/core/offline/unsent-logout.service';
 import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
@@ -27,6 +28,7 @@ import { internalLegalLinkHref } from '../legal-link.util';
 })
 export class LegalConsentComponent implements OnInit {
     private readonly authService = inject(AuthService);
+    private readonly _unsentLogout = inject(UnsentLogoutService);
     private readonly legalApi = inject(LegalApiService);
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
@@ -100,9 +102,13 @@ export class LegalConsentComponent implements OnInit {
         });
     }
 
-    declineAndLogOut(): void {
+    async declineAndLogOut(): Promise<void> {
         if (this.busy()) return;
         this.busy.set(true);
+        if (!(await this._unsentLogout.confirmLogout())) {
+            this.busy.set(false);
+            return;
+        }
         this.authService.logout().subscribe(() => {
             this.busy.set(false);
             void this.router.navigate([AUTH_ROUTES.login.fullPath], { replaceUrl: true });

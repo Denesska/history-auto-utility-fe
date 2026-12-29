@@ -74,11 +74,14 @@
 
 // ─── Map ────────────────────────────────────────────────────────────────────
 .tlv-map-wrap {
-  position: relative; height: 240px; overflow: hidden;
+  position: relative; height: 240px; overflow: hidden; isolation: isolate;
   border: 1px solid var(--hau-border); border-radius: var(--hau-radius-xl);
   &--hidden { display: none; }
 }
-.tlv-map { position: absolute; inset: 0; }
+// Explicit size: Leaflet may set `position: relative` on it, and `inset` alone would then leave it 0 px high.
+.tlv-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+// An Android phone showed the whole map area empty (2026-12-29); Leaflet's tile blending is a suspect, not proven.
+.tlv-map.leaflet-container img.leaflet-tile { mix-blend-mode: normal; }
 
 // Same look as the map picker's device position (blue dot + accuracy circle).
 .tlv-map-wrap { --tlv-me: #2563eb; }

@@ -1,0 +1,76 @@
+<section class="adm-card">
+  <div class="adm-card-head">
+    <div>
+      <h2 class="adm-card-title">{{ 'admin.appUpdates.title' | transloco }}</h2>
+      <p class="adm-card-hint">{{ 'admin.appUpdates.hint' | transloco }}</p>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="adm-notice adm-notice--error">
+      <span>{{ 'admin.appUpdates.error' | transloco }}</span>
+    </div>
+  } @else if (!data()) {
+    <div class="adm-loading"><app-loader /></div>
+  } @else {
+    <div class="upd-releases">
+      @for (platform of platforms; track platform) {
+        <form class="upd-release" [formGroup]="forms[platform]" (ngSubmit)="save(platform, $event)">
+          <h3 class="upd-platform">{{ 'admin.appUpdates.platform.' + platform | transloco }}</h3>
+          <div class="upd-fields">
+            <app-form-field [label]="'admin.appUpdates.latestVersion' | transloco" formControlName="latestVersion" placeholder="0.7.0" />
+            <app-form-field [label]="'admin.appUpdates.latestBuild' | transloco" formControlName="latestBuild"
+              [inputType]="InputType.Number" inputmode="numeric" [min]="1" [hint]="platform === 'android' ? ('admin.appUpdates.buildHint' | transloco) : undefined" />
+            <app-form-field [label]="'admin.appUpdates.minVersion' | transloco" formControlName="minVersion" />
+            <app-form-field [label]="'admin.appUpdates.minBuild' | transloco" formControlName="minBuild"
+              [inputType]="InputType.Number" inputmode="numeric" [min]="1" />
+          </div>
+          <p class="adm-muted">{{ 'admin.appUpdates.minHint' | transloco }}</p>
+          <button type="submit" class="adm-btn adm-btn--primary" [disabled]="saving() || forms[platform].pristine">
+            {{ 'admin.appUpdates.save' | transloco }}
+          </button>
+        </form>
+      }
+    </div>
+
+    <div class="upd-list-head">
+      <h3 class="upd-platform">{{ 'admin.appUpdates.outdated' | transloco:{ n: data()!.outdated.length } }}</h3>
+      @if (remindableCount() > 0) {
+        <button type="button" class="adm-btn" [disabled]="sending()" (click)="remindAll()">
+          {{ 'admin.appUpdates.remindAll' | transloco }}
+        </button>
+      }
+    </div>
+
+    @if (!data()!.releases.length) {
+      <p class="adm-muted">{{ 'admin.appUpdates.noRelease' | transloco }}</p>
+    } @else if (!data()!.outdated.length) {
+      <p class="adm-muted">{{ 'admin.appUpdates.allUpdated' | transloco }}</p>
+    } @else {
+      <ul class="upd-list">
+        @for (u of data()!.outdated; track u.userId + u.platform) {
+          <li class="upd-row">
+            <div class="adm-user-text upd-who">
+              <span class="adm-user-name">{{ u.name }}</span>
+              <span class="adm-user-email">{{ u.email }}</span>
+            </div>
+            <div class="upd-meta">
+              <span>
+                {{ 'admin.appUpdates.platform.' + u.platform | transloco }} {{ u.version }}@if (u.build) { ({{ u.build }})}
+                @if (u.required) { <span class="adm-tag adm-tag--danger">{{ 'admin.appUpdates.required' | transloco }}</span> }
+                @if (!u.hasPush) { <span class="adm-tag">{{ 'admin.appUpdates.noPush' | transloco }}</span> }
+              </span>
+              <span class="adm-muted">{{ 'admin.appUpdates.lastSeen' | transloco }}: {{ u.lastSeenAt | localDate:'dd.MM.yyyy HH:mm' }}</span>
+              @if (u.remindedAt) {
+                <span class="adm-muted">{{ 'admin.appUpdates.reminded' | transloco }}: {{ u.remindedAt | localDate:'dd.MM.yyyy HH:mm' }}</span>
+              }
+            </div>
+            <button type="button" class="adm-btn upd-remind" [disabled]="sending() || !!u.canRemindAt" (click)="remindOne(u)">
+              {{ 'admin.appUpdates.remind' | transloco }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

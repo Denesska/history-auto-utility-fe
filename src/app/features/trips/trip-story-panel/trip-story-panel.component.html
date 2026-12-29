@@ -160,7 +160,7 @@
                   [attr.aria-pressed]="isSelected(p.id)"
                   [attr.aria-label]="'trips.story.photos.toggle' | transloco"
                   (click)="togglePhoto(p.id)">
-                  <img [src]="p.url" alt="" loading="lazy" />
+                  <img appImageFallback [src]="p.url" alt="" loading="lazy" />
                 </button>
                 @if (isSelected(p.id)) {
                   <ion-icon class="tsp-photo__check" name="checkmark-circle"></ion-icon>
@@ -252,7 +252,7 @@
                 @if (b.photos.length) {
                   <div class="tsp-gallery" [class.tsp-gallery--single]="b.photos.length === 1">
                     @for (p of b.photos; track p.id) {
-                      <img [src]="p.url" alt="" loading="lazy" />
+                      <img appImageFallback [src]="p.url" alt="" loading="lazy" />
                     }
                   </div>
                 }

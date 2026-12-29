@@ -5,6 +5,8 @@
     "exitConfirm": "Press back again to exit"
   },
   "appUpdate": {
+    "requiredTitle": "Update required",
+    "requiredMessage": "This version of the app no longer works correctly. Update it from the store to continue.",
     "title": "A new version is available",
     "message": "A newer version of the app has been released. Some features may not work correctly until you update.",
     "later": "Later",
@@ -102,7 +104,8 @@
       "admin": "Admin",
       "organization": "Organization",
       "supplier": "Suppliers",
-      "sentDestinations": "Sent destinations"
+      "sentDestinations": "Sent destinations",
+      "trips": "Trips"
     },
     "attention": {
       "title": "Attention needed",
@@ -238,10 +241,20 @@
       "addNote": "Add note",
       "addWish": "Add wish",
       "carActions": "Car actions",
+      "choose": "Choose what to add",
       "disabled": "Nothing to add here"
     }
   },
   "trips": {
+    "sharePhotos": {
+      "title": "Share photos",
+      "choose": "Choose photos",
+      "counter": "{{count}} of {{max}}",
+      "limit": "You can share up to {{max}} photos at once.",
+      "toggle": "Select photo",
+      "submit": "Share ({{count}})",
+      "progress": "Preparing {{done}} of {{total}}"
+    },
     "draft": {
       "restored": "Draft restored"
     },
@@ -415,7 +428,8 @@
         "subtitle": "Close the trip to see its final report. You can still add late receipts and memories afterwards.",
         "endDate": "End date",
         "endKm": "End odometer",
-        "submit": "Finish trip"
+        "submit": "Finish trip",
+        "saveError": "Could not finish the trip. Please try again."
       },
       "reopen": {
         "cta": "Reopen trip",
@@ -627,7 +641,8 @@
         "budget": "Budget",
         "startKm": "Start km",
         "endKm": "End km",
-        "notes": "Notes"
+        "notes": "Notes",
+        "car": "Car"
       },
       "placeholders": {
         "name": "e.g. Summer in Croatia",
@@ -704,8 +719,11 @@
       "noFix": "Waiting for a position…",
       "saved": "Moment saved",
       "addDetails": "Add details",
-      "saveFailed": "Couldn't save the moment. Try again."
-    }
+      "saveFailed": "Couldn't save the moment. Try again.",
+      "tripsUnavailable": "No saved trips on this phone. Connect once to load them."
+    },
+    "allCars": "All cars",
+    "carFilter": "Filter by car"
   },
   "navHistory": {
     "title": "Sent destinations",
@@ -1786,10 +1804,13 @@
           "scanFailed": "Couldn't read the mileage from the photo. Please enter it manually.",
           "scanning": "Reading the odometer…"
         },
-        "alert": {
-          "expiresOn": "{{doc}} expires on {{date}}",
-          "daysLeft": "{{days}} days left",
-          "schedule": "Schedule"
+        "expiryStrip": {
+          "ariaLabel": "Expiring soon or overdue",
+          "chipLabel": "{{name}}: {{remaining}}",
+          "days": "{{count}} d",
+          "overdueDays": "−{{count}} d",
+          "km": "{{km}} km",
+          "overdueKm": "−{{km}} km"
         },
         "upcoming": {
           "title": "Upcoming maintenance",
@@ -2305,6 +2326,17 @@
     }
   },
   "shared": {
+    "photoShare": {
+      "share": "Share",
+      "offline": "You are offline. Photos can be shared once you have a connection.",
+      "failed": "The photos could not be shared. Please try again.",
+      "partial": "Photos that could not be downloaded: {{count}}",
+      "downloaded": "Saved to your downloads.",
+      "needsTap": "Your photos are ready.",
+      "shareNow": "Share now",
+      "blocked": "This browser could not prepare the photo.",
+      "open": "Open photo"
+    },
     "duplicateExpense": {
       "at": "at",
       "cancel": "Cancel",
@@ -2748,6 +2780,42 @@
     "noMatches": "No labels found"
   },
   "admin": {
+    "appUpdates": {
+      "title": "App updates",
+      "hint": "Which app is the newest in the store, and who has not installed it yet. Change the published version only after the store really offers it.",
+      "error": "The list could not be loaded.",
+      "platform": {
+        "android": "Android",
+        "ios": "iOS"
+      },
+      "latestVersion": "Published version",
+      "latestBuild": "Published build",
+      "minVersion": "Minimum version",
+      "minBuild": "Minimum build",
+      "buildHint": "Android versionCode",
+      "minHint": "Older apps are blocked until updated. Empty = nobody is blocked.",
+      "save": "Save",
+      "saved": "Saved.",
+      "saveError": "Could not save.",
+      "minAboveLatest": "The minimum cannot be newer than the published version.",
+      "outdated": "Not updated ({{ n }})",
+      "allUpdated": "Everyone seen so far has the published version.",
+      "noRelease": "No published version set yet.",
+      "user": "User",
+      "installed": "Installed",
+      "lastSeen": "Last seen",
+      "reminded": "Reminded",
+      "noPush": "no push",
+      "required": "required",
+      "remind": "Remind again",
+      "remindAll": "Remind all",
+      "confirmTitle": "Send reminder?",
+      "confirmOne": "{{ name }} will see the update screen again and get a notification.",
+      "confirmAll": "All outdated users ({{ n }}) will see the update screen again and get a notification.",
+      "confirm": "Send",
+      "result": "Reminded: {{ reminded }}, notifications sent: {{ pushed }}, skipped (reminded recently): {{ skippedRecent }}.",
+      "remindError": "The reminder could not be sent."
+    },
     "title": "Admin",
     "generatedAt": "Updated at {{time}}",
     "error": "Couldn't load the stats. Try again in a moment.",
@@ -2900,7 +2968,8 @@
         "car_wishlist": "Wishlist",
         "journal": "Journal",
         "reports": "Reports",
-        "driver_assignment": "Driver assignment"
+        "driver_assignment": "Driver assignment",
+        "trips": "Trips"
       }
     },
     "businessAccess": {
@@ -3204,7 +3273,11 @@
       "tabPersonal": "Personal",
       "tabBusiness": "Business",
       "rememberUsername": "Remember username",
-      "companyAccountPersonalLogin": "This account is a business account and cannot sign in as Personal. Please use the Business tab."
+      "companyAccountPersonalLogin": "This account is a business account and cannot sign in as Personal. Please use the Business tab.",
+      "companyAccountUnavailable": "This account is a business account and can't be used to sign in right now.",
+      "offline": "You are offline. Connect to the internet to sign in.",
+      "noConnection": "No connection to the server.",
+      "retry": "Try again"
     },
     "selectOrganization": {
       "title": "Choose a company",
@@ -3354,5 +3427,32 @@
     },
     "privacyLink": "Privacy Policy",
     "backToApp": "Back to HAU"
+  },
+  "offline": {
+    "savedData": "No signal. You're seeing data saved at {{time}}.",
+    "logout": {
+      "title": "Log out?",
+      "message": "Entries saved on this phone and not sent yet: {{count}}. If you log out, they are lost.",
+      "confirm": "Log out and delete"
+    },
+    "outbox": {
+      "saved": "Saved on the phone. It will be sent when the signal returns.",
+      "tryNow": "Try now",
+      "deleteTitle": "Delete the unsent entry?",
+      "memory": "Memory",
+      "title": "Not sent yet",
+      "waiting": "Waiting to be sent",
+      "failed": "Not sent",
+      "notInTotals": "Expenses waiting to be sent are not included in the totals.",
+      "notSent": "Not sent: {{count}}",
+      "reason": {
+        "waiting": "It will be sent when there is signal.",
+        "duplicate": "It looks like this expense is already recorded. Choose what to do.",
+        "tripGone": "The trip no longer exists or you no longer have access to it.",
+        "unavailable": "This action is not available right now.",
+        "invalid": "The server did not accept these details.",
+        "generic": "It could not be sent."
+      }
+    }
   }
 }

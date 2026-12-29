@@ -425,7 +425,11 @@ export class DocumentsListComponent
   }
 
   navigateToAdd(): void {
-    void this._router.navigate([DOCUMENTS_ROUTES.add.fullPath]);
+    const carId = this.selectedCarId();
+    void this._router.navigate([DOCUMENTS_ROUTES.add.fullPath], {
+      // Preselects, without locking, the car the list is filtered to.
+      queryParams: carId === 'all' ? {} : { preferCarId: carId },
+    });
   }
 
   navigateToView(id: number): void {

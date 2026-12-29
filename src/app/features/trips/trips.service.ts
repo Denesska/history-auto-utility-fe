@@ -20,6 +20,7 @@ import {
   TripStoryGenerateResult,
   TripStorySaveBody,
   UpdateTripPayload,
+  UserTripDto,
 } from './trips.model';
 
 /** HTTP client for the Trips (road trip expenses) API. Hand-written — the generated client is stale. */
@@ -31,9 +32,19 @@ export class TripsService {
   /** Emits after a trip was created, edited, finished, reopened, deleted or a share was accepted/declined/left (drives the car hub tile's subtitle). */
   readonly tripsChanged$ = this._tripsChanged$.asObservable();
 
+  /** For writes made elsewhere (the outbox sender). */
+  notifyChanged(): void {
+    this._tripsChanged$.next();
+  }
+
   /** All trips of a car, each with its `summary` (no `expenses`). */
   getTripsForCar(carId: number): Observable<Trip[]> {
     return this._http.get<Trip[]>(`${this._base}/car/${carId}`);
+  }
+
+  /** Every trip the user can open (all cars + accepted shares), each with its `summary`. */
+  getAllTrips(): Observable<UserTripDto[]> {
+    return this._http.get<UserTripDto[]>(this._base);
   }
 
   /** One trip with its `expenses` and `summary`. */

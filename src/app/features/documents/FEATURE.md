@@ -38,7 +38,7 @@ suppliers, so they never see the dropdown or a supplier name on the detail page.
 ### Adding or editing a document
 
 - Attach the file with the full-width camera + gallery button (take a photo or pick a file, PDF included); on a computer it is a single "choose file" action. Drag & drop is not supported; a small line below states the accepted formats.
-- Pick the type and the vehicle (when adding from the global Documents page the vehicle starts on your favorite car, else the first one; cars shared with you as read-only viewer are not offered; a scanned file can still switch it to the car it recognises while you haven't picked one yourself), then fill in the dates. Issue and expiry dates
+- Pick the type and the vehicle (when adding from the global Documents page the vehicle starts on the car the list is filtered to, else the car of the trip in progress, else your favorite car, else the first one, and you can change it; cars shared with you as read-only viewer are not offered; a scanned file can still switch it to the car it recognises while you haven't picked one yourself), then fill in the dates. Issue and expiry dates
   are pre-filled with a sensible default period for the type you chose, so the
   common case needs no typing.
 - The price has a **currency** picker next to it: RON, EUR, USD
@@ -130,7 +130,7 @@ Bulgarian vignette too, and those shouldn't be mistaken for the Romanian one.
   badge/pill style. The Romanian one keeps the name "Rovinietă" and its own
   flag (RO); nothing about its layout differs from a foreign one any more.
 - **A foreign vignette is a travel document, not the car's vignette** — it
-  never counts toward the car's RCA/ITP/ROV alert banner, never shows as
+  never counts toward the car's expiry strip, never shows as
   "expiring", and never offers "Renew". Once its end date passes, it reads
   **"Ended"** in a neutral grey instead of a red "Expired".
 - **Once a vignette's validity window ends — Romanian or foreign — it stops
@@ -160,8 +160,8 @@ Bulgarian vignette too, and those shouldn't be mistaken for the Romanian one.
   attention panel.
 - **Continuous coverage**: if you already added the next document of the same
   type and it starts right after the old one ends (the same day or the next
-  day), no expiry warnings are shown for the old one. Warnings, the alert
-  banner, the garage attention panel and the car hub deadline all refer to the
+  day), no expiry warnings are shown for the old one. Warnings, the car hub
+  expiry strip, the garage attention panel and the car hub deadline all refer to the
   end of the continuous coverage. A gap of two or more days between the two
   still warns about the old one. The old document itself keeps its own bar and
   days left in the document lists.
@@ -216,7 +216,7 @@ combined bar and "Continuous coverage: N days left in total (until <date>)".
 
 If a newer document of the same type exists but starts two or more days after the current one
 expires (a gap), the combined bar is not used. Instead the app stops warning about the current
-document altogether: alerts, the expiry banner, the car list and the "Status & deadlines" row all
+document altogether: alerts, the car hub's expiry strip, the car list and the "Status & deadlines" row all
 follow the newer document. That row shows the newer document's days left and a small neutral note,
 "Next document starts on <date> - N days uncovered", so the gap is visible without an alert.
 
@@ -246,11 +246,11 @@ gentle heads-up.
   `documents.form.errors.*` via `errorMessages`. Checkboxes and the upload zone stay
   custom. Spacing between fields is a flex/grid `gap` in the component SCSS.
 
-**Vehicle picker default (documents-form).** The form already had a required `<app-dropdown>` on `car_id` (hidden when opened with `?carId=`). Add mode now preselects `NavigationPreferencesService.favoriteCarId()` if selectable else the first selectable car (`_applyDefaultCar`), and `selectableCars` excludes SOLD and VIEWER-role shared cars (`BootstrapFacade.sharedCars$`). Extraction may still override the car while the control is not `dirty`.
+**Vehicle picker default (documents-form).** The form already had a required `<app-dropdown>` on `car_id` (hidden when opened with `?carId=`). Add mode preselects the first selectable of `?preferCarId=` (the list's car filter, sent by `documents-list`; unlike `?carId=` it doesn't lock the picker), `NavigationPreferencesService.defaultAddCarId()` (ongoing trip's car) and `favoriteCarId()`, else the first selectable car (`_applyDefaultCar`), and `selectableCars` excludes SOLD and VIEWER-role shared cars (`BootstrapFacade.sharedCars$`). Extraction may still override the car while the control is not `dirty`.
 
 **Public API: `index.ts`** exports `DOCUMENTS_ROUTES`, `DocumentsFacade`, `DocumentsState` and `provideDocumentsCarPage` — used by `cars/` (for route paths) and by the shell to provide the NGXS feature and the car-page contribution. The route array and lazy-loaded pages are not exported.
 
-**Car page contribution**: `documents.car-page.ts` (`provideDocumentsCarPage()`, see `core/car-page/FEATURE.md`) contributes the Documente hub tile/subnav entry (with its expiring-vs-total `subLabel`), the "upload document" "…" sheet action, and a `CarDeadlineSource` (`id: 'documents'`) for the car hub's "Stare & scadențe" card and expiry alert banner. The tile's own page component, `CarDocumentsComponent` (`car-documents/`), and its route (`documents.car-tab.routes.ts`, mounted at `cars/details/:id/documents`) moved here from `features/cars/` in the 3d-2 refactor — it uses `DocumentsFacade.documents$` (filtered to its own `car_id`) plus `CarDetailsFacade.currentCar$` (cars' barrel, for the car name in its subtitle/empty-state text) instead of a `cars`-owned per-car document load. The deadline source's `buildDocumentDeadlineItems()` (`document-deadline-items.util.ts`) is the documents half of the old combined `shared/utils/deadline-items.util.ts#buildDeadlineItems` — it reads `BootstrapFacade.documents$` (already loaded per car at bootstrap, no dedicated fetch) and `CarDetailsFacade.currentCar$` (for the RCA/ITP/ROV car-row fallback fields), and tags RCA/ITP/ROV items `alert: true` so `cars-details`'s banner can find them without knowing document types.
+**Car page contribution**: `documents.car-page.ts` (`provideDocumentsCarPage()`, see `core/car-page/FEATURE.md`) contributes the Documente hub tile/subnav entry (with its expiring-vs-total `subLabel`), the "upload document" "…" sheet action, and a `CarDeadlineSource` (`id: 'documents'`) for the car hub's "Stare & scadențe" card and compact expiry strip. The tile's own page component, `CarDocumentsComponent` (`car-documents/`), and its route (`documents.car-tab.routes.ts`, mounted at `cars/details/:id/documents`) moved here from `features/cars/` in the 3d-2 refactor — it uses `DocumentsFacade.documents$` (filtered to its own `car_id`) plus `CarDetailsFacade.currentCar$` (cars' barrel, for the car name in its subtitle/empty-state text) instead of a `cars`-owned per-car document load. The deadline source's `buildDocumentDeadlineItems()` (`document-deadline-items.util.ts`) is the documents half of the old combined `shared/utils/deadline-items.util.ts#buildDeadlineItems` — it reads `BootstrapFacade.documents$` (already loaded per car at bootstrap, no dedicated fetch) and `CarDetailsFacade.currentCar$` (for the RCA/ITP/ROV car-row fallback fields).
 
 **Feature switch:** the backend's `DocumentController` (`/document/**`) is tagged `@Feature('documents')` — a business organization with that key off gets 403 `FEATURE_DISABLED` on all document endpoints, and bootstrap (`GET /app-data/initial`) returns `documents: {}` without querying. The one exception is `POST /document/extract`, which carries a handler-level `@NoFeature()` override because it's also used outside this feature (car registration's talon scan, the sale-contract wizard's ID scan, and the fuel/charging/odometer photo-scan flows). See `ACCOUNT-CONTEXT.md`, "Feature switches".
 
@@ -444,9 +444,9 @@ gentle heads-up.
   period is inclusive, so 10 days from the 12th ends on the 21st), and
   `countryFlagEmoji()`.
 - **Keeping foreign vignettes out of the "car's vignette"** (the RCA/ITP-style
-  alert banner, "Renew" CTAs) happens in the shared utils, not per screen.
+  expiry strip, "Renew" CTAs) happens in the shared utils, not per screen.
   `getDocExpiry()`/`getDocValidity()` skip them, so anything reading "the car's
-  ROV" (the alert banner, the RCA/ITP/ROV fallback fields) only ever sees the
+  ROV" (the RCA/ITP/ROV fallback fields) only ever sees the
   home one.
 - **Every vignette — home and foreign — is rendered and dropped the same way**
   (2026-10-08). Two shared builders do this, each producing one row per

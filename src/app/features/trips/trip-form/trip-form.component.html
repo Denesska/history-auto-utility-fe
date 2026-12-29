@@ -29,6 +29,17 @@
     }
     <section class="tf-card">
       <h3 class="tf-card-title">{{ 'trips.form.cards.trip' | transloco }}</h3>
+      @if (carOptions.length) {
+        <app-form-field [label]="'trips.form.fields.car' | transloco" [control]="form.controls.car_id">
+          <app-dropdown
+            leadingIcon="car-outline"
+            [fullWidth]="true"
+            [options]="carOptions"
+            [ariaLabel]="'trips.form.fields.car' | transloco"
+            formControlName="car_id">
+          </app-dropdown>
+        </app-form-field>
+      }
       <app-form-field
         [label]="'trips.form.fields.name' | transloco"
         [placeholder]="'trips.form.placeholders.name' | transloco"

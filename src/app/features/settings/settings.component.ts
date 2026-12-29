@@ -1,3 +1,4 @@
+import { UnsentLogoutService } from '@hau/core/offline/unsent-logout.service';
 import { BuildInfoComponent } from '@hau/shared/component/build-info/build-info.component';
 import { LocalDatePipe } from '@hau/shared/pipes/local-date.pipe';
 import {
@@ -44,6 +45,7 @@ import {
   downloadOutline,
   trashOutline,
   navigateOutline,
+  mapOutline,
   bookOutline,
 } from 'ionicons/icons';
 import { ThemeMode, ThemeService } from '@hau/core/theme.service';
@@ -70,6 +72,7 @@ import { COMMON_CURRENCIES } from '@hau/shared/config/currency.config';
 import { SettingsService, UpdateUserSettings } from './settings.service';
 import { TripDiarySettingService } from '../trips/trip-diary-setting.service';
 import { AccountApiService } from './account-api.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-settings',
@@ -91,6 +94,8 @@ import { AccountApiService } from './account-api.service';
   ],
 })
 export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
+  // Business UI hidden: see environment.showBusiness
+  readonly showBusiness = environment.showBusiness;
   private readonly transloco = inject(TranslocoService);
   private readonly themeService = inject(ThemeService);
   private readonly viewModeService = inject(ViewModeService);
@@ -107,6 +112,7 @@ export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
   private readonly bootstrapFacade = inject(BootstrapFacade);
   readonly sessionContext = inject(SessionContextService);
   private readonly featureService = inject(FeatureService);
+  private readonly _unsentLogout = inject(UnsentLogoutService);
   private readonly toastCtrl = inject(ToastController);
   private readonly alertCtrl = inject(AlertController);
   private readonly accountApi = inject(AccountApiService);
@@ -160,7 +166,7 @@ export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
   readonly reminderDayOptions = [0, 1, 3, 7, 14, 30];
   remindersEnabled = true;
   maintenanceRemindersEnabled = true;
-  reminderDays: number[] = [7, 3, 1, 0];
+  reminderDays: number[] = [30, 14, 7, 3, 1, 0];
 
   /** Sentinel `<app-dropdown>` value for "no favourite car" — distinct from any real car id. */
   private static readonly NO_FAVORITE_CAR = 'none';
@@ -206,6 +212,7 @@ export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
       downloadOutline,
       trashOutline,
       navigateOutline,
+      mapOutline,
     });
     // NavigationPreferencesService swallows a failed PUT for its other callers (the car hub's
     // favourite star); this screen is the one place the user is actively editing these prefs,
@@ -433,7 +440,8 @@ export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
         this.carListFacade.reset();
         this.bootstrapFacade.reset();
         this.notificationsSocketService.disconnect();
-        void this.authService.clearLocalAuth().then(() => {
+        // The account is gone, so nothing unsent can ever be sent.
+        void this._unsentLogout.discardForCurrentUser().then(() => this.authService.clearLocalAuth()).then(() => {
           void this.router.navigate([AUTH_ROUTES.login.fullPath]);
           void this._showToast(this.transloco.translate('settings.account.delete.success'));
         });
@@ -470,7 +478,8 @@ export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
   }
 
   /** Personal -> business is a re-login for now (ACCOUNT-CONTEXT.md): remember the Business tab, log out, land on login. */
-  switchToBusinessAccount(): void {
+  async switchToBusinessAccount(): Promise<void> {
+    if (!(await this._unsentLogout.confirmLogout())) return;
     this.authService.setLoginTab('business');
     this.carListFacade.reset();
     this.bootstrapFacade.reset();
@@ -480,7 +489,8 @@ export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
     });
   }
 
-  logout(): void {
+  async logout(): Promise<void> {
+    if (!(await this._unsentLogout.confirmLogout())) return;
     this.carListFacade.reset();
     this.bootstrapFacade.reset();
     this.notificationsSocketService.disconnect();

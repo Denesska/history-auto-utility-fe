@@ -4,7 +4,7 @@ import { IonIcon, NavController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { shareOutline } from 'ionicons/icons';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { filter, merge, startWith, switchMap } from 'rxjs';
+import { catchError, filter, merge, of, startWith, switchMap } from 'rxjs';
 import { NotificationsSocketService } from '@hau/core/notifications-socket.service';
 import { SessionContextService } from '@hau/core/session/session-context.service';
 import { ActionListRowComponent } from '@hau/shared/component/action-list-row/action-list-row.component';
@@ -12,6 +12,7 @@ import { SharedTripDto } from '../trips.model';
 import { TripsService } from '../trips.service';
 import { tripRootPath } from '../trips.routes.const';
 import { formatTripDateRange } from '../trips.util';
+import { OfflineStore } from '@hau/core/offline/offline-store.service';
 
 /**
  * "Trips shared with me" block of the garage (personal context only): invites waiting for an answer
@@ -28,6 +29,7 @@ import { formatTripDateRange } from '../trips.util';
 export class SharedTripsSectionComponent implements OnInit {
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _tripsService = inject(TripsService);
+  private readonly _offline = inject(OfflineStore);
   private readonly _navCtrl = inject(NavController);
   private readonly _session = inject(SessionContextService);
   private readonly _socket = inject(NotificationsSocketService);
@@ -44,16 +46,18 @@ export class SharedTripsSectionComponent implements OnInit {
     if (!this._session.isPersonal()) return;
     merge(
       this._tripsService.tripsChanged$,
+      this._offline.reload$,
       this._socket.notification$.pipe(
         filter(n => n.type === 'TRIP_SHARED' || n.type === 'TRIP_SHARE_REMOVED'),
       ),
     )
       .pipe(
         startWith(null),
-        switchMap(() => this._tripsService.getSharedTrips()),
+        // Caught inside, so one failed load doesn't stop later reloads.
+        switchMap(() => this._tripsService.getSharedTrips().pipe(catchError(() => of([])))),
         takeUntilDestroyed(this._destroyRef),
       )
-      .subscribe({ next: list => this.trips.set(list), error: () => this.trips.set([]) });
+      .subscribe(list => this.trips.set(list));
   }
 
   /** Person who shared it, then the car. */

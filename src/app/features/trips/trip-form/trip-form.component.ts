@@ -26,6 +26,7 @@ import { addIcons } from 'ionicons';
 import { checkmarkOutline, closeOutline } from 'ionicons/icons';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { take } from 'rxjs';
+import { CarDto } from '@hau/autogenapi/models';
 import { CarDetailsFacade } from '@hau/features/cars';
 import { DefaultCurrencyService } from '@hau/core/currency/default-currency.service';
 import { COMMON_CURRENCIES } from '@hau/shared/config/currency.config';
@@ -35,7 +36,7 @@ import { FullscreenPanelComponent } from '@hau/shared/component/fullscreen-panel
 import { revealInvalidFields } from '@hau/shared/utils/form-validation';
 import { CreateTripPayload, Trip } from '../trips.model';
 import { TripsService } from '../trips.service';
-import { invalidFieldsFromError, isoDay, toNumberOrNull, todayIsoDay } from '../trips.util';
+import { carOdometer, invalidFieldsFromError, isoDay, toNumberOrNull, todayIsoDay } from '../trips.util';
 
 /** Currencies offered for a trip's report currency: the app's common ones first, then typical road-trip destinations. */
 const TRIP_CURRENCIES: readonly string[] = Array.from(
@@ -91,6 +92,8 @@ export class TripFormComponent implements OnInit, OnDestroy {
 
   /** Car the trip belongs to (required when creating). */
   @Input({ required: true }) carId!: number;
+  /** New trip from the all-cars page with several cars: offers a car picker, preselecting `carId`. */
+  @Input() cars: CarDto[] = [];
   /** Existing trip to edit; `null` creates a new one. */
   @Input() trip: Trip | null = null;
 
@@ -107,7 +110,10 @@ export class TripFormComponent implements OnInit, OnDestroy {
 
   readonly currencyOptions: DropdownOption[] = TRIP_CURRENCIES.map(c => ({ value: c, label: c }));
 
+  carOptions: DropdownOption[] = [];
+
   readonly form = new FormGroup({
+    car_id: new FormControl<number | null>(null),
     name: new FormControl<string>('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(120)] }),
     destination: new FormControl<string>('', { nonNullable: true, validators: [Validators.maxLength(120)] }),
     start_date: new FormControl<string>(todayIsoDay(), { nonNullable: true, validators: [Validators.required] }),
@@ -152,11 +158,18 @@ export class TripFormComponent implements OnInit, OnDestroy {
         end_mileage: t.end_mileage,
         notes: t.notes ?? '',
       });
+    } else if (this.cars.length) {
+      this.carOptions = this.cars.map(c => ({ value: c.id, label: c.nickname || `${c.make} ${c.model}` }));
+      this.form.controls.car_id.addValidators(Validators.required);
+      this.form.controls.car_id.valueChanges
+        .pipe(takeUntilDestroyed(this._destroyRef))
+        .subscribe(id => this._prefillMileage(this.cars.find(c => c.id === Number(id))));
+      this.form.controls.car_id.setValue(this.carId || null);
     } else {
       // Prefill the start odometer with the car's current mileage when it's already loaded.
       this._carDetails.currentCar$.pipe(take(1)).subscribe(car => {
-        if (car && car.id === this.carId && car.current_mileage != null) {
-          this.form.controls.start_mileage.setValue(car.current_mileage);
+        if (car && car.id === this.carId && carOdometer(car) != null) {
+          this.form.controls.start_mileage.setValue(carOdometer(car));
         }
       });
     }
@@ -168,6 +181,12 @@ export class TripFormComponent implements OnInit, OnDestroy {
     this.form.controls.start_mileage.valueChanges
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe(() => this.form.controls.end_mileage.updateValueAndValidity());
+  }
+
+  /** The chosen car's odometer, unless the user already typed one. */
+  private _prefillMileage(car: CarDto | undefined): void {
+    const ctrl = this.form.controls.start_mileage;
+    if (ctrl.pristine) ctrl.setValue(carOdometer(car));
   }
 
   ngOnDestroy(): void {
@@ -190,7 +209,7 @@ export class TripFormComponent implements OnInit, OnDestroy {
 
     const v = this.form.getRawValue();
     const payload: CreateTripPayload = {
-      car_id: this.carId,
+      car_id: this.cars.length ? Number(v.car_id) : this.carId,
       name: v.name.trim(),
       destination: v.destination.trim() || null,
       start_date: `${v.start_date}T00:00:00.000Z`,

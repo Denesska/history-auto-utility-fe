@@ -13,10 +13,12 @@ import { LoaderComponent } from '@hau/shared/component/loader/loader.component';
 import { AdminBarPoint, BarChartComponent } from '@hau/shared/component/charts/bar-chart.component';
 import { AdminHBarItem, HBarListComponent } from '@hau/shared/component/charts/hbar-list.component';
 import { AdminAiUsageComponent } from './ai-usage/ai-usage.component';
+import { AdminAppUpdatesComponent } from './app-updates/app-updates.component';
 import {
     AdminBucket, AdminBusinessAccessRequestDto, AdminLabelCount, AdminOrganization, AdminRange,
     AdminStats, AdminUserRow, BusinessAccessRequestStatus,
 } from './admin.model';
+import { environment } from '../../../environments/environment';
 
 const RANGES: AdminRange[] = [7, 30, 90, 365, 0];
 const PLATFORM_LABELS: Record<string, string> = { ios: 'iOS', android: 'Android', web: 'Web' };
@@ -28,10 +30,12 @@ const PLATFORM_LABELS: Record<string, string> = { ios: 'iOS', android: 'Android'
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         LocalDatePipe, DecimalPipe, IonContent, IonIcon, IonToggle, TranslocoPipe,
-        DropdownComponent, LoaderComponent, BarChartComponent, HBarListComponent, AdminAiUsageComponent,
+        DropdownComponent, LoaderComponent, BarChartComponent, HBarListComponent, AdminAiUsageComponent, AdminAppUpdatesComponent,
     ],
 })
 export class AdminComponent implements ViewWillEnter, ViewWillLeave {
+    // Business UI hidden: see environment.showBusiness
+    readonly showBusiness = environment.showBusiness;
     private readonly _api = inject(AdminApiService);
     private readonly _transloco = inject(TranslocoService);
     private readonly _headerActions = inject(HeaderActionsService);
@@ -39,6 +43,7 @@ export class AdminComponent implements ViewWillEnter, ViewWillLeave {
     private readonly _alertCtrl = inject(AlertController);
 
     private readonly _aiUsage = viewChild(AdminAiUsageComponent);
+    private readonly _appUpdates = viewChild(AdminAppUpdatesComponent);
 
     readonly range = signal<AdminRange>(30);
     readonly stats = signal<AdminStats | null>(null);
@@ -93,6 +98,7 @@ export class AdminComponent implements ViewWillEnter, ViewWillLeave {
         this.loadBusinessAccessPendingCount();
         // First enter: the child loads itself in ngOnInit; later enters refresh it here.
         this._aiUsage()?.load();
+        this._appUpdates()?.load();
     }
 
     loadOrganizations(): void {

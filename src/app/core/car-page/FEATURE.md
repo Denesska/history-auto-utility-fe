@@ -8,12 +8,11 @@ contributes it, and it only shows up if that feature is switched on for the orga
 "Feature switches (per organization)" in `core/features/FEATURE.md`). The same goes for the "…"
 menu's "add" actions (add a maintenance record, log a fuel/charge entry, upload a document), the
 quick fuel/charge button next to the car's name, and the car hub's "Stare & scadențe" deadlines
-card and expiry alert banner.
+card and the compact expiry strip above the tiles.
 
 If an organization has a feature switched off, the matching tab disappears from both the hub grid
 and the sidebar, its "add" action disappears from the "…" menu, its deadlines drop out of the
-"Stare & scadențe" card (and the alert banner disappears too, if nothing else is still eligible for
-it), and opening its URL directly sends you back to the garage — the same behavior as any other
+"Stare & scadențe" card (and from the expiry strip), and opening its URL directly sends you back to the garage — the same behavior as any other
 feature switch. Turning the switch back on brings everything back exactly where it was; nothing
 about the car itself is affected.
 
@@ -88,8 +87,7 @@ about the car itself is affected.
   the item's own source's `open()` — each source implements "view the record if there is one,
   else fall back to the same target its footer-action button uses" for its own kind (documents:
   the specific document, else the car's Documents tab; maintenance: the last record of that
-  category, else "add a record"). The footer action button and the alert banner's "Schedule ›"
-  button both stay in `cars-details.component.ts` itself (`onDeadlineAction()`), reusing the
+  category, else "add a record"). The footer action button stays in `cars-details.component.ts` itself (`onDeadlineAction()`), reusing the
   *already-resolved* `hubTabs`/`sheetActions` arrays (the "documents" tab's `goToTab`, the
   "add-maintenance" action's `run`) rather than a third contribution method — a document's action
   button intentionally goes to the car's Documents tab even when the specific document could be
@@ -101,11 +99,9 @@ about the car itself is affected.
   settings panel does) or returns `null` when the source has none (documents has no tracking
   setting to turn off), in which case `cars-details` falls back to its own generic
   dismissed-keys list, same as before.
-  **The alert banner** (soonest expiring RCA/ITP/ROV within 60 days) is derived generically from
-  `this.deadlines`' `alert: boolean` flag — set `true` only by the documents source, on exactly
-  the RCA/ITP/ROV items (never on a foreign vignette, never on a maintenance item) — so
-  `cars-details.getNextExpiry()` just filters/sorts by that flag and `daysLeft`, with zero
-  knowledge of document *types*.
+  **The expiry strip** above the hub tiles shows one chip per non-`ok` item from the same
+  `this.deadlines` (see `features/cars/FEATURE.md`); it replaced the single expiry alert banner,
+  so the `alert` flag the documents source still sets currently has no reader.
   **Both sources read `BootstrapFacade`** (`shared/state/bootstrap/`, not a feature) for their
   data (`documents$`/`maintenance$`/`carMaintenanceSettings$`/
   `maintenanceProfiles$`, all keyed by car id) instead of firing their own dedicated per-car
@@ -184,6 +180,8 @@ about the car itself is affected.
   the sidebar's `documents`/`maintenance`/`reports`/`blog` `NavItem`s (`main.component.ts`) carry
   the same `feature` so they disappear from the sidebar the same way any other `feature`-tagged
   item does, going through the existing `fitsContext` check in `navItems`.
+  `/main/trips` (the all-cars trips list, `TRIPS_SCOPE`, personal only, `feature: 'trips'`) has no
+  sidebar item; it is reached from the mobile bottom bar (see `features/trips/FEATURE.md`).
 - **Known, preserved pre-existing gap**: the desktop sidebar's per-car subnav never had a "Sofer"
   entry (only the hub's desktop-only tile does) — `CarTabContribution.inSidebar: false` on the
   `sofer` contribution keeps this exact asymmetry rather than "fixing" it as a side effect of this

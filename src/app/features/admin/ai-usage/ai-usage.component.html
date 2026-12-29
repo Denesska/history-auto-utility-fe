@@ -220,7 +220,7 @@
         </label>
       </div>
       <div class="ai-actions">
-        <button type="button" class="ai-btn ai-btn--primary" [disabled]="savingSettings()" (click)="saveSettings()">
+        <button type="button" class="adm-btn adm-btn--primary" [disabled]="savingSettings()" (click)="saveSettings()">
           {{ 'common.save' | transloco }}
         </button>
       </div>
@@ -260,8 +260,8 @@
           </label>
         </div>
         <div class="ai-actions">
-          <button type="button" class="ai-btn" [disabled]="editBusy() || !eu.limit" (click)="resetEdit()">{{ 'admin.ai.limit.reset' | transloco }}</button>
-          <button type="button" class="ai-btn ai-btn--primary" [disabled]="editBusy()" (click)="saveEdit()">{{ 'common.save' | transloco }}</button>
+          <button type="button" class="adm-btn" [disabled]="editBusy() || !eu.limit" (click)="resetEdit()">{{ 'admin.ai.limit.reset' | transloco }}</button>
+          <button type="button" class="adm-btn adm-btn--primary" [disabled]="editBusy()" (click)="saveEdit()">{{ 'common.save' | transloco }}</button>
         </div>
       </div>
     </div>

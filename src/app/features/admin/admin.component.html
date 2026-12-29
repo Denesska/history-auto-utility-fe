@@ -248,145 +248,151 @@
       </div>
     }
 
-    <!-- ── Organizations & features ──────────────────────────────── -->
-    <section class="adm-card">
-      <h2 class="adm-card-title">{{ 'admin.organizations.title' | transloco }}</h2>
-      <p class="adm-card-hint">{{ 'admin.organizations.hint' | transloco }}</p>
+    <!-- Business UI hidden: see environment.showBusiness -->
+    @if (showBusiness) {
+      <!-- ── Organizations & features ──────────────────────────────── -->
+      <section class="adm-card">
+        <h2 class="adm-card-title">{{ 'admin.organizations.title' | transloco }}</h2>
+        <p class="adm-card-hint">{{ 'admin.organizations.hint' | transloco }}</p>
 
-      @if (orgsError()) {
-        <div class="adm-notice adm-notice--error">
-          <ion-icon name="alert-circle-outline"></ion-icon>
-          <span>{{ 'admin.organizations.error' | transloco }}</span>
-        </div>
-      } @else if (orgsLoading() && !organizations().length) {
-        <div class="adm-loading"><app-loader /></div>
-      } @else if (!organizations().length) {
-        <p class="adm-muted">{{ 'admin.empty' | transloco }}</p>
-      } @else {
-        <div class="adm-orgs">
-          @for (org of organizations(); track org.id) {
-            <div class="adm-org-card">
-              <div class="adm-org-head">
-                <span class="adm-org-name">{{ org.name }}</span>
-                <span class="adm-org-meta">
-                  @if (org.plan) { <span class="adm-tag">{{ org.plan }}</span> }
-                  <span>{{ 'admin.organizations.members' | transloco:{ n: org.member_count } }}</span>
-                  <span>{{ 'admin.organizations.cars' | transloco:{ n: org.car_count } }}</span>
-                </span>
+        @if (orgsError()) {
+          <div class="adm-notice adm-notice--error">
+            <ion-icon name="alert-circle-outline"></ion-icon>
+            <span>{{ 'admin.organizations.error' | transloco }}</span>
+          </div>
+        } @else if (orgsLoading() && !organizations().length) {
+          <div class="adm-loading"><app-loader /></div>
+        } @else if (!organizations().length) {
+          <p class="adm-muted">{{ 'admin.empty' | transloco }}</p>
+        } @else {
+          <div class="adm-orgs">
+            @for (org of organizations(); track org.id) {
+              <div class="adm-org-card">
+                <div class="adm-org-head">
+                  <span class="adm-org-name">{{ org.name }}</span>
+                  <span class="adm-org-meta">
+                    @if (org.plan) { <span class="adm-tag">{{ org.plan }}</span> }
+                    <span>{{ 'admin.organizations.members' | transloco:{ n: org.member_count } }}</span>
+                    <span>{{ 'admin.organizations.cars' | transloco:{ n: org.car_count } }}</span>
+                  </span>
+                </div>
+                <ul class="adm-org-switches">
+                  @for (key of featureKeys(org); track key) {
+                    <li class="adm-org-switch">
+                      <span class="adm-org-switch-label">{{ featureLabel(key) }}</span>
+                      <ion-toggle [checked]="org.feature_flags[key]" (ionChange)="toggleFeature(org, key)"></ion-toggle>
+                    </li>
+                  }
+                </ul>
               </div>
-              <ul class="adm-org-switches">
-                @for (key of featureKeys(org); track key) {
-                  <li class="adm-org-switch">
-                    <span class="adm-org-switch-label">{{ featureLabel(key) }}</span>
-                    <ion-toggle [checked]="org.feature_flags[key]" (ionChange)="toggleFeature(org, key)"></ion-toggle>
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-        </div>
-        <p class="adm-card-hint adm-organizations-note">{{ 'admin.organizations.note' | transloco }}</p>
-      }
-    </section>
-
-    <!-- ── Business account requests (approval gate) ─────────────── -->
-    <section class="adm-card">
-      <div class="adm-card-head">
-        <div>
-          <h2 class="adm-card-title">
-            {{ 'admin.businessAccess.title' | transloco }}
-            @if (baPendingCount() > 0) {
-              <span class="adm-tag adm-tag--count">{{ baPendingCount() }}</span>
             }
-          </h2>
-          <p class="adm-card-hint">{{ 'admin.businessAccess.hint' | transloco }}</p>
-        </div>
-        <app-dropdown
-          [options]="baStatusOptions"
-          [value]="baStatus()"
-          [ariaLabel]="'admin.businessAccess.statusLabel' | transloco"
-          (valueChange)="onBaStatusChange($event)">
-        </app-dropdown>
-      </div>
+          </div>
+          <p class="adm-card-hint adm-organizations-note">{{ 'admin.organizations.note' | transloco }}</p>
+        }
+      </section>
 
-      @if (baError()) {
-        <div class="adm-notice adm-notice--error">
-          <ion-icon name="alert-circle-outline"></ion-icon>
-          <span>{{ 'admin.businessAccess.error' | transloco }}</span>
+      <!-- ── Business account requests (approval gate) ─────────────── -->
+      <section class="adm-card">
+        <div class="adm-card-head">
+          <div>
+            <h2 class="adm-card-title">
+              {{ 'admin.businessAccess.title' | transloco }}
+              @if (baPendingCount() > 0) {
+                <span class="adm-tag adm-tag--count">{{ baPendingCount() }}</span>
+              }
+            </h2>
+            <p class="adm-card-hint">{{ 'admin.businessAccess.hint' | transloco }}</p>
+          </div>
+          <app-dropdown
+            [options]="baStatusOptions"
+            [value]="baStatus()"
+            [ariaLabel]="'admin.businessAccess.statusLabel' | transloco"
+            (valueChange)="onBaStatusChange($event)">
+          </app-dropdown>
         </div>
-      } @else if (baLoading() && !baRequests().length) {
-        <div class="adm-loading"><app-loader /></div>
-      } @else if (!baRequests().length) {
-        <p class="adm-muted">{{ 'admin.empty' | transloco }}</p>
-      } @else {
-        <div class="adm-table-wrap">
-          <table class="adm-table">
-            <thead>
-              <tr>
-                <th>{{ 'admin.businessAccess.user' | transloco }}</th>
-                <th>{{ 'admin.businessAccess.company' | transloco }}</th>
-                <th>{{ 'admin.businessAccess.note' | transloco }}</th>
-                <th>{{ 'admin.businessAccess.date' | transloco }}</th>
-                @if (baStatus() === 'REJECTED') {
-                  <th>{{ 'admin.businessAccess.reason' | transloco }}</th>
-                }
-                @if (baStatus() === 'PENDING') {
-                  <th class="adm-num">{{ 'admin.businessAccess.actions' | transloco }}</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (r of baRequests(); track r.id) {
+
+        @if (baError()) {
+          <div class="adm-notice adm-notice--error">
+            <ion-icon name="alert-circle-outline"></ion-icon>
+            <span>{{ 'admin.businessAccess.error' | transloco }}</span>
+          </div>
+        } @else if (baLoading() && !baRequests().length) {
+          <div class="adm-loading"><app-loader /></div>
+        } @else if (!baRequests().length) {
+          <p class="adm-muted">{{ 'admin.empty' | transloco }}</p>
+        } @else {
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead>
                 <tr>
-                  <td>
-                    <div class="adm-user">
-                      @if (r.user.picture) {
-                        <img class="adm-avatar" [src]="r.user.picture" alt="" referrerpolicy="no-referrer" />
-                      } @else {
-                        <span class="adm-avatar adm-avatar--empty">{{ r.user.first_name.charAt(0) }}</span>
-                      }
-                      <div class="adm-user-text">
-                        <span class="adm-user-name">{{ r.user.first_name }} {{ r.user.last_name }}</span>
-                        <span class="adm-user-email">{{ r.user.email }}</span>
-                      </div>
-                    </div>
-                  </td>
-                  <td>{{ r.company_name }}</td>
-                  <td class="adm-ba-note">{{ r.note || '—' }}</td>
-                  <td class="adm-nowrap">{{ r.created_at | localDate:'dd.MM.yyyy' }}</td>
+                  <th>{{ 'admin.businessAccess.user' | transloco }}</th>
+                  <th>{{ 'admin.businessAccess.company' | transloco }}</th>
+                  <th>{{ 'admin.businessAccess.note' | transloco }}</th>
+                  <th>{{ 'admin.businessAccess.date' | transloco }}</th>
                   @if (baStatus() === 'REJECTED') {
-                    <td class="adm-ba-note">{{ r.rejection_reason || '—' }}</td>
+                    <th>{{ 'admin.businessAccess.reason' | transloco }}</th>
                   }
                   @if (baStatus() === 'PENDING') {
-                    <td class="adm-num adm-ba-actions">
-                      <button
-                        type="button"
-                        class="adm-icon-btn adm-icon-btn--approve"
-                        [disabled]="baBusyId() === r.id"
-                        [attr.aria-label]="'admin.businessAccess.approveAriaLabel' | transloco"
-                        (click)="approveBusinessAccessRequest(r)">
-                        <ion-icon name="checkmark-outline"></ion-icon>
-                      </button>
-                      <button
-                        type="button"
-                        class="adm-icon-btn adm-icon-btn--reject"
-                        [disabled]="baBusyId() === r.id"
-                        [attr.aria-label]="'admin.businessAccess.rejectAriaLabel' | transloco"
-                        (click)="confirmRejectBusinessAccessRequest(r)">
-                        <ion-icon name="close-outline"></ion-icon>
-                      </button>
-                    </td>
+                    <th class="adm-num">{{ 'admin.businessAccess.actions' | transloco }}</th>
                   }
                 </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </section>
+              </thead>
+              <tbody>
+                @for (r of baRequests(); track r.id) {
+                  <tr>
+                    <td>
+                      <div class="adm-user">
+                        @if (r.user.picture) {
+                          <img class="adm-avatar" [src]="r.user.picture" alt="" referrerpolicy="no-referrer" />
+                        } @else {
+                          <span class="adm-avatar adm-avatar--empty">{{ r.user.first_name.charAt(0) }}</span>
+                        }
+                        <div class="adm-user-text">
+                          <span class="adm-user-name">{{ r.user.first_name }} {{ r.user.last_name }}</span>
+                          <span class="adm-user-email">{{ r.user.email }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{{ r.company_name }}</td>
+                    <td class="adm-ba-note">{{ r.note || '—' }}</td>
+                    <td class="adm-nowrap">{{ r.created_at | localDate:'dd.MM.yyyy' }}</td>
+                    @if (baStatus() === 'REJECTED') {
+                      <td class="adm-ba-note">{{ r.rejection_reason || '—' }}</td>
+                    }
+                    @if (baStatus() === 'PENDING') {
+                      <td class="adm-num adm-ba-actions">
+                        <button
+                          type="button"
+                          class="adm-icon-btn adm-icon-btn--approve"
+                          [disabled]="baBusyId() === r.id"
+                          [attr.aria-label]="'admin.businessAccess.approveAriaLabel' | transloco"
+                          (click)="approveBusinessAccessRequest(r)">
+                          <ion-icon name="checkmark-outline"></ion-icon>
+                        </button>
+                        <button
+                          type="button"
+                          class="adm-icon-btn adm-icon-btn--reject"
+                          [disabled]="baBusyId() === r.id"
+                          [attr.aria-label]="'admin.businessAccess.rejectAriaLabel' | transloco"
+                          (click)="confirmRejectBusinessAccessRequest(r)">
+                          <ion-icon name="close-outline"></ion-icon>
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
 
     <!-- ── AI usage ────────────────────────────────────────────── -->
     <app-admin-ai-usage />
+
+    <!-- ── App updates ─────────────────────────────────────────── -->
+    <app-admin-app-updates />
 
     <!-- ── Users ───────────────────────────────────────────────── -->
     @if (users().length) {

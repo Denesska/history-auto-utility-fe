@@ -30,7 +30,7 @@ import {
   linkOutline,
 } from 'ionicons/icons';
 import { forkJoin, Observable, of } from 'rxjs';
-import { catchError, map, take } from 'rxjs/operators';
+import { catchError, map, take, timeout } from 'rxjs/operators';
 import { CarDto } from '@hau/autogenapi/models';
 import { CARS_ROUTES, CarDetailsFacade } from '@hau/features/cars';
 import { AiQuotaService } from '@hau/core/ai-quota.service';
@@ -68,6 +68,8 @@ import {
 import { QuickChip, QuickChipsComponent } from '@hau/shared/component/quick-chips/quick-chips.component';
 import { TripDraftRestore, TripDraftService } from '../trip-draft.service';
 import { TripsService } from '../trips.service';
+import { isNetworkError, TripOutboxService, UnsentPhoto } from '../trip-outbox.service';
+import { OfflineScope } from '@hau/core/offline/offline-scope';
 import {
   catchUpDay,
   formatTripDay,
@@ -98,6 +100,10 @@ interface ExistingPhoto {
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');
+
+/** A photo upload of a new entry with no answer after this long is left to the outbox. */
+const UPLOAD_GIVE_UP_MS = 60_000;
+const SCAN_GIVE_UP_MS = 30_000;
 
 /**
  * Add / edit a trip expense in a full-screen panel (same mechanism as `TripFormComponent`).
@@ -139,6 +145,10 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
   private readonly _navCtrl = inject(NavController);
   private readonly _carDetails = inject(CarDetailsFacade);
   private readonly _drafts = inject(TripDraftService);
+  private readonly _outbox = inject(TripOutboxService);
+  /** Native creates: sent with every save attempt of this form, so a repeat never adds a second entry. */
+  private _clientId = this._outbox.newClientId();
+  private _scope: OfflineScope | null = null;
 
   protected readonly InputType = InputType;
   readonly categories = TRIP_CATEGORY_CONFIG;
@@ -153,6 +163,8 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
   @Input() restore: TripDraftRestore | null = null;
 
   @Output() readonly closed = new EventEmitter<void>();
+  /** No signal: stored on the phone to be sent later; the parent closes the panel. */
+  @Output() readonly queued = new EventEmitter<void>();
   @Output() readonly saved = new EventEmitter<TripExpense>();
   /** The expense is saved but some photos did not upload: the panel stays open (now editing it) so the parent only refreshes. */
   @Output() readonly savedKeepOpen = new EventEmitter<TripExpense>();
@@ -610,11 +622,12 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
     ]);
     this._stagedChanged();
 
-    this._tripsService
-      .extractReceipt(file, {
-        lang: this._transloco.getActiveLang(),
-        currencyHint: this.form.controls.currency.value || this.trip.currency,
-      })
+    const scan$ = this._tripsService.extractReceipt(file, {
+      lang: this._transloco.getActiveLang(),
+      currencyHint: this.form.controls.currency.value || this.trip.currency,
+    });
+    // Saving waits for the scan, so on the phone it gives up: a weak signal must not block an offline save.
+    (this._outbox.enabled ? scan$.pipe(timeout(SCAN_GIVE_UP_MS)) : scan$)
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe({
         next: result => {
@@ -832,18 +845,24 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
     this.submitting.set(true);
     this.saveFailed.set(false);
     this.photosFailed.set(false);
+    this._scope = this._outbox.scope();
     this._send(payload);
   }
 
   /** Sends the create/update; on a possible-duplicate 409 (create only) asks the user and resends with the answer. */
   private _send(payload: TripExpensePayload, resolution?: DuplicateResolutionFields): void {
-    const body = resolution ? { ...payload, ...resolution } : payload;
+    const create = !this.expense;
+    const body = { ...payload, ...resolution, ...(this._clientId ? { client_id: this._clientId } : {}) };
     const request$ = this.expense
       ? this._tripsService.updateExpense(this.expense.id, payload)
-      : this._tripsService.addExpense(this.trip.id, body);
+      : this._outbox.firstTry(this._tripsService.addExpense(this.trip.id, body));
     request$.subscribe({
-      next: saved => this._afterSave(saved),
+      next: saved => this._afterSave(saved, payload, create),
       error: async (err: unknown) => {
+        if (create && this._outbox.enabled && isNetworkError(err)) {
+          const photos = this.stagedPhotos().map(p => ({ file: p.file }));
+          if (await this._queue(payload, photos, undefined, resolution)) return this.queued.emit();
+        }
         const dup = this.expense ? null : this._duplicatePrompt.parse(err);
         if (!dup) return this._onSaveError(err);
         const answer = await this._duplicatePrompt.ask(dup);
@@ -894,24 +913,37 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
    * stays open in edit mode on the saved expense (so a retry updates it instead of adding a duplicate), the failed
    * photos stay staged, the ones that uploaded become existing photos, and the draft is kept.
    */
-  private _afterSave(saved: TripExpense): void {
+  private _afterSave(saved: TripExpense, payload: TripExpensePayload, created: boolean): void {
     const staged = this.stagedPhotos();
-    const results$: Observable<{ ok: boolean; staged?: StagedPhoto; removedId?: number }>[] = [
+    const later = created && this._outbox.enabled;
+    /** Files that got through but were not confirmed: only the confirmation is left. */
+    const fileIds = new Map<StagedPhoto, number>();
+    const results$: Observable<{ ok: boolean; staged?: StagedPhoto; removedId?: number; error?: unknown }>[] = [
       ...this._removedFileIds.map(id =>
         this._upload.deleteFile(id).pipe(
           map(() => ({ ok: true, removedId: id })),
           catchError(() => of({ ok: false, removedId: id })),
         ),
       ),
-      ...staged.map(p =>
-        this._upload.uploadFile(p.file, 'trip_expense', saved.id).pipe(
+      ...staged.map(p => {
+        const upload$ = this._upload.uploadFile(p.file, 'trip_expense', saved.id, fileId => fileIds.set(p, fileId));
+        return (later ? upload$.pipe(timeout(UPLOAD_GIVE_UP_MS)) : upload$).pipe(
           map(() => ({ ok: true, staged: p })),
-          catchError(() => of({ ok: false, staged: p })),
-        ),
-      ),
+          catchError((error: unknown) => of({ ok: false, staged: p, error })),
+        );
+      }),
     ];
     const sync$ = results$.length ? forkJoin(results$) : of([]);
-    sync$.subscribe(results => {
+    sync$.subscribe(async results => {
+      const failed = results.filter(r => !r.ok);
+      if (later && failed.length && failed.every(r => r.staged && isNetworkError(r.error))) {
+        const photos = failed.map(r => ({ file: r.staged!.file, fileId: fileIds.get(r.staged!) }));
+        // The entry itself is on the server; its stored copy only waits for these photos.
+        if (await this._queue(payload, photos, saved.id)) {
+          this.saved.emit(saved);
+          return;
+        }
+      }
       this.submitting.set(false);
       if (results.every(r => r.ok)) {
         this._discardDraft();
@@ -932,6 +964,27 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
       this.savedKeepOpen.emit(saved);
       void this._duplicatePrompt.showMerged(saved.merged_with);
     });
+  }
+
+  /** Stores the create on the phone and finishes the form; `false` when it could not be stored. */
+  private async _queue(
+    payload: TripExpensePayload,
+    photos: UnsentPhoto[],
+    serverId?: number,
+    resolution?: DuplicateResolutionFields,
+  ): Promise<boolean> {
+    const stored = await this._outbox.queue({
+      clientId: this._clientId!,
+      scope: this._scope,
+      tripId: this.trip.id,
+      kind: 'expense',
+      payload,
+      photos,
+      serverId,
+      resolution,
+    });
+    if (stored) this._discardDraft();
+    return stored;
   }
 
   // ── Draft (survives a page reload, e.g. the browser dropping the tab while the camera is open) ──
@@ -955,6 +1008,7 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
         countryCode: this._countryCode,
         locationSource: this._locationSource,
         currencyChosen: this._currencyChosen,
+        clientId: this._clientId,
       },
     });
   }
@@ -991,7 +1045,9 @@ export class TripExpensePanelComponent implements OnInit, OnDestroy {
       countryCode?: string | null;
       locationSource?: TripLocationSource | null;
       currencyChosen?: boolean;
+      clientId?: string;
     };
+    if (v.clientId && this._clientId) this._clientId = v.clientId;
     if (v.form) {
       const currency = typeof v.form['currency'] === 'string' ? (v.form['currency'] as string) : '';
       if (currency) this._setOptions(currency);

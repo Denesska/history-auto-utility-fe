@@ -281,7 +281,8 @@
           {{ 'settings.changePassword' | transloco }}
         </button>
       }
-      @if (sessionContext.isPersonal()) {
+      <!-- Business UI hidden: see environment.showBusiness -->
+      @if (showBusiness && sessionContext.isPersonal()) {
         <button
           type="button"
           class="st-option"

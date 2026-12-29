@@ -50,7 +50,7 @@ export const authErrorInterceptor: HttpInterceptorFn = (req, next) => {
       // session and send the user to the Business tab of the login screen.
       if ((error.status === 401 || error.status === 403) && code === 'MEMBERSHIP_REVOKED') {
         authService.setLoginTab('business');
-        authService.logout().subscribe();
+        authService.endSession();
         void router.navigate([AUTH_ROUTES.login.fullPath]);
         return throwError(() => error);
       }
@@ -78,17 +78,23 @@ export const authErrorInterceptor: HttpInterceptorFn = (req, next) => {
         // Must be checked first on all platforms — these endpoints must never trigger a refresh
         // or a logout HTTP call, as either would create an infinite 401 loop.
         if (req.url.includes('/auth/refresh') || req.url.includes('/auth/logout')) {
-          void authService.clearLocalAuth();
           return throwError(() => error);
         }
+
+        // Only a 401 ends the session. Concurrent requests share one refresh, so
+        // the first failure ends it and the others find nothing left to end.
+        const endSession = () => {
+          if (authService.hasToken() || authService.profile$.value) authService.endSession();
+          void router.navigate([AUTH_ROUTES.login.fullPath]);
+        };
 
         // Web sends the expired token via cookie, native via the Authorization
         // header (auth-token.interceptor) — /auth/refresh accepts both.
         return authService.refreshSession().pipe(
           catchError((refreshError) => {
-            // The refresh itself failed — the session is genuinely dead.
-            authService.logout().subscribe();
-            void router.navigate([AUTH_ROUTES.login.fullPath]);
+            // Offline, a timeout or a 5xx say nothing about the session: keep
+            // token, profile and page, and just fail this request.
+            if (refreshError?.status === 401) endSession();
             return throwError(() => refreshError);
           }),
           switchMap(() => {
@@ -102,18 +108,16 @@ export const authErrorInterceptor: HttpInterceptorFn = (req, next) => {
             const retried = freshToken
               ? req.clone({ setHeaders: { Authorization: `Bearer ${freshToken}` } })
               : req;
-            return next(retried);
-          }),
-          catchError((retryError) => {
             // Refresh succeeded but the retried request still failed. Only
             // treat this as a dead session if the brand-new token was
             // rejected too — any other failure (network blip, 404, 500...)
             // must not wipe a session that was just successfully refreshed.
-            if (retryError?.status === 401) {
-              authService.logout().subscribe();
-              void router.navigate([AUTH_ROUTES.login.fullPath]);
-            }
-            return throwError(() => retryError);
+            return next(retried).pipe(
+              catchError((retryError) => {
+                if (retryError?.status === 401) endSession();
+                return throwError(() => retryError);
+              }),
+            );
           }),
         );
       }

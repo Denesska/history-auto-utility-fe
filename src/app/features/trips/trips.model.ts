@@ -139,6 +139,14 @@ export interface TripAccessDto {
   created_at: string;
 }
 
+/** `GET trip`: every trip the user can open, across cars (list-item fields + car info). */
+export interface UserTripDto extends Trip {
+  /** Make + model of the trip's car. */
+  car_label: string;
+  /** False = shared with the user, who cannot open the car (no delete). */
+  car_access: boolean;
+}
+
 /** `GET trip/shared`: a trip someone else shared with the user (list-item fields + invite state). */
 export interface SharedTripDto extends Trip {
   pending: boolean;
@@ -195,6 +203,8 @@ export interface TripMomentPayload {
   altitude_m?: number | null;
   /** 0..400 */
   speed_kmh?: number | null;
+  /** Create only, native app: a repeat returns the first row. */
+  client_id?: string;
 }
 
 /** One memory photo of a trip (`GET trip/:id/photos`); always a memory (`trip_moment`) photo. */
@@ -246,6 +256,8 @@ export interface TripExpensePayload {
   notes?: string | null;
   /** TOLLS only: also creates the vignette document. On update `null` removes the linked document. */
   vignette?: { country_code: string; duration_key: string; start_date?: string } | null;
+  /** Create only, native app: a repeat returns the first row. */
+  client_id?: string;
 }
 
 /** `POST trip/:id/finish` — both fields optional (defaults: today / unchanged). */

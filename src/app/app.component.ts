@@ -48,6 +48,7 @@ export class AppComponent implements OnInit {
     HAU_ROUTES.reports.fullPath,
     HAU_ROUTES.blog.fullPath,
     HAU_ROUTES.maintenance.fullPath,
+    HAU_ROUTES.trips.fullPath,
     HAU_ROUTES.settings.fullPath,
   ]);
   private lastBackPressAt = 0;
@@ -103,13 +104,16 @@ export class AppComponent implements OnInit {
       this.navShare.init();
       // Receive a shared file (MyBMW charging export) and open the charging import with it.
       this.sharedFile.init();
-      // Store-based "update available" popup: once at startup, then on resume (throttled to 6h).
+      // "Update the app" screen: at startup, then on resume (see core/app-update/FEATURE.md).
       void this.appUpdate.check();
       void App.addListener('resume', () => void this.appUpdate.checkThrottled());
     }
 
-    if (Capacitor.getPlatform() === 'android') {
+    if (Capacitor.isNativePlatform()) {
       this.initializePushNotificationTaps();
+    }
+
+    if (Capacitor.getPlatform() === 'android') {
       this.initializeExitOnBackButton();
     }
 
@@ -135,7 +139,8 @@ export class AppComponent implements OnInit {
         this.resetExitSequence();
         // Outrank Ionic's own page-stack pop (priority 0) so system Back follows
         // the navigation history like every in-app Back; overlays (100) still win.
-        if (this.navHistory.canGoBack()) {
+        // With no history (a page reopened at cold start) back() goes to the logical parent.
+        if (this.navHistory.canGoBack() || this.normalizedRouterUrl().startsWith('/main/')) {
           event.detail.register(1, () =>
             this.zone.run(() => this.navHistory.back()),
           );
@@ -210,9 +215,19 @@ export class AppComponent implements OnInit {
   }
 
   private initializePushNotificationTaps(): void {
+    // With the app open Android shows no notification for it, so react to the message itself.
+    void PushNotifications.addListener('pushNotificationReceived', notification => {
+      if (notification.data?.['type'] === 'APP_UPDATE') {
+        void this.zone.run(() => this.appUpdate.checkAfterReminder());
+      }
+    });
     void PushNotifications.addListener(
       'pushNotificationActionPerformed',
       action => {
+        if (action.notification.data?.['type'] === 'APP_UPDATE') {
+          void this.zone.run(() => this.appUpdate.checkAfterReminder());
+          return;
+        }
         const url = this.buildNotificationUrl(action.notification.data);
         void this.zone.run(() => this.router.navigateByUrl(url));
       },

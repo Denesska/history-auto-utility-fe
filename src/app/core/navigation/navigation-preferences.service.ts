@@ -4,20 +4,20 @@ import { Actions, ofActionDispatched } from '@ngxs/store';
 import { catchError, EMPTY, map, Observable, throwError } from 'rxjs';
 import { BootstrapFacade } from '@hau/shared/state/bootstrap/bootstrap.facade';
 import { SessionReset } from '@hau/core/session/session.actions';
-import { NavDestination } from '@hau/core/navigation/nav-destinations';
+import { MAX_BOTTOM_BAR_ITEMS, NavDestination } from '@hau/core/navigation/nav-destinations';
+import { applyTakeover, NAV_TAKEOVER, NavTakeover } from '@hau/core/navigation/nav-takeover';
 import { NavigationDestinationsService } from '@hau/core/navigation/navigation-destinations.service';
 import { NavigationPrefsApiService } from '@hau/core/navigation/navigation-prefs-api.service';
 import { SingleCarService } from '@hau/core/navigation/single-car.service';
 
 /** Shown when the user has no saved choice, or every chosen id turned out unavailable. */
 const DEFAULT_BOTTOM_BAR_IDS: readonly string[] = ['garage', 'reports', 'journal'];
-/** User-chosen bottom-bar slots; Account is always added as a fixed 4th, so 3 + Account split 2|2 around the FAB. */
-export const MAX_BOTTOM_BAR_ITEMS = 3;
+export { MAX_BOTTOM_BAR_ITEMS };
 
 /**
  * A stored bottom-bar slot id is either a bare destination id (`'garage'`) or, for a `kind:
  * 'car'` destination with an explicit per-slot car, `'<destId>:<carId>'` (e.g. `'documents:143'`)
- * — see "Mobile bottom bar" / per-slot car in core/navigation/FEATURE.md. The backend only
+ * — see "Slots" in core/navigation/BOTTOM-BAR.md. The backend only
  * validates the shape (`^[a-z][a-z0-9_:-]{0,40}$`), the frontend owns the meaning of the `:`.
  */
 export function parseBottomBarId(raw: string): { destId: string; carId: number | null; all: boolean } {
@@ -49,7 +49,7 @@ export interface ResolvedBottomBarEntry {
 
 /**
  * Resolves a stored bottom-bar id list (or `null`, meaning "use the defaults") into actual
- * slots — the fallback rule from "Bottom bar" in core/navigation/FEATURE.md. A standalone,
+ * slots — the fallback rule in core/navigation/BOTTOM-BAR.md. A standalone,
  * side-effect-free function (not a method) so the Settings bottom-bar editor's "Reset to
  * default" button can preview exactly what `null` would resolve to, for the local draft, without
  * calling `setBottomBar(null)` and touching the live, saved preference.
@@ -95,7 +95,7 @@ export function resolveBottomBarEntries(
 /**
  * Holds the current session context's navigation preferences (mobile bottom-bar items,
  * favourite car) as signals, saves changes via `PUT /api/user-settings/navigation`, and resets
- * on `SessionReset` (login/logout/context switch — see core/navigation/FEATURE.md).
+ * on `SessionReset` (login/logout/context switch — see core/navigation/BOTTOM-BAR.md).
  *
  * Not `providedIn: 'root'`: it depends on `NavigationDestinationsService`, which (like
  * `CarPageContributionsService`) is only provided inside `features/main/main.routes.ts`'s root
@@ -111,6 +111,7 @@ export class NavigationPreferencesService {
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _actions = inject(Actions);
   private readonly _singleCar = inject(SingleCarService);
+  private readonly _takeovers = inject(NAV_TAKEOVER, { optional: true }) ?? [];
 
   private readonly _bootstrapNav = toSignal(this._bootstrapFacade.navigation$, { initialValue: null });
 
@@ -146,7 +147,7 @@ export class NavigationPreferencesService {
 
   /**
    * The bottom bar's actual ordered slots (garage + whatever the feature registered) — see
-   * "Bottom bar" in core/navigation/FEATURE.md for the fallback rule: unknown/hidden/disabled
+   * core/navigation/BOTTOM-BAR.md for the fallback rule: unknown/hidden/disabled
    * chosen ids are skipped; if nothing is left, fall back to the (also filtered) defaults; if
    * even those are all hidden, the always-visible Garage destination alone. Each `kind: 'car'`
    * slot additionally resolves which car it opens (see `ResolvedBottomBarEntry.carId`'s doc) —
@@ -162,6 +163,28 @@ export class NavigationPreferencesService {
       this._singleCar.activeCars(),
       this.favoriteCarId(),
     ),
+  );
+
+  /** The takeover currently claiming the bar (see nav-takeover.ts), or null; null too while its destination is hidden. */
+  readonly activeTakeover = computed<NavTakeover | null>(() => {
+    const takeover = this._takeovers.map(source => source()).find(t => !!t) ?? null;
+    return takeover && this._destinations.resolve(takeover.destinationId) ? takeover : null;
+  });
+
+  /**
+   * The car an add form preselects: the active takeover's (e.g. the ongoing trip's), else the
+   * favourite. Callers still check they can offer it (`pickAddCarId`). Not for the bar or Settings.
+   */
+  readonly defaultAddCarId = computed<number | null>(
+    () => this.activeTakeover()?.carId ?? this.favoriteCarId(),
+  );
+
+  /**
+   * What the shell actually shows: `resolvedBottomBar` with the active takeover applied. The
+   * Settings editor must keep reading `resolvedBottomBar` — it seeds what gets saved.
+   */
+  readonly displayedBottomBar = computed<ResolvedBottomBarEntry[]>(() =>
+    applyTakeover(this.resolvedBottomBar(), this.activeTakeover(), this._destinations.visibleDestinations()),
   );
 
   constructor() {

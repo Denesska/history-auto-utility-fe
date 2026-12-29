@@ -5,6 +5,7 @@ import {
   isDevMode,
   provideZoneChangeDetection,
 } from '@angular/core';
+import { offlineCacheInterceptor } from './app/core/offline/offline-cache.interceptor';
 import { registerLocaleData } from '@angular/common';
 import localeEnGB from '@angular/common/locales/en-GB';
 import localeRo from '@angular/common/locales/ro';
@@ -61,6 +62,8 @@ void bootstrapApplication(AppComponent, {
     provideHttpClient(
       withXhr(),
       withInterceptors([
+        // First: it sees the outcome after the refresh and retry below.
+        offlineCacheInterceptor,
         authTokenInterceptor,
         withCredentialsInterceptor,
         authErrorInterceptor,

@@ -32,9 +32,6 @@ const CAR_DOC_FALLBACKS: { type: string; carField: keyof CarDto }[] = [
   { type: 'ITP', carField: 'itp_expiry_date' },
 ];
 
-/** The document types eligible for the car hub's expiry alert banner (see `CarDeadlineItem.alert`). ROV is added separately by `vignetteDeadlines()`. */
-const ALERT_DOC_TYPES = new Set([...CAR_DOC_FALLBACKS.map(f => f.type), 'ROV']);
-
 interface DocSource {
   type: string;
   expiry: string;
@@ -133,7 +130,6 @@ function documentToDeadline(source: DocSource, carId: number): CarDeadlineItem |
     documentId: source.documentId,
     maintenanceRecordId: null,
     countryCode: null,
-    alert: ALERT_DOC_TYPES.has(source.type),
     ...(chain?.gap ? { nextDocGap: chain.gap } : {}),
     ...(chain?.isCombined && !chain.gap
       ? {
@@ -155,8 +151,8 @@ function documentToDeadline(source: DocSource, carId: number): CarDeadlineItem |
  * RCA/ITP, a vignette is never shown as "overdue" — running out is simply the
  * end of its validity window, home or abroad, so once `daysLeft` goes negative
  * it just drops off the list instead of lingering as a red row. The home one
- * still warns as it approaches expiry (and still drives the hub's alert
- * banner, via `alert: true`); a foreign one stays in the calm `ok` state the
+ * still warns as it approaches expiry (and then shows in the car hub's compact
+ * expiry strip); a foreign one stays in the calm `ok` state the
  * whole time, since running out at the end of a trip is the expected outcome,
  * not something to warn about or "renew".
  */
@@ -173,7 +169,7 @@ function vignetteDeadlines(car: CarDto, docs: DocumentDto[] | null | undefined, 
   if (home) {
     const base = documentToDeadline(home, carId);
     if (base && base.daysLeft != null && base.daysLeft >= 0) {
-      items.push({ ...base, countryCode: HOME_VIGNETTE_COUNTRY, alert: true });
+      items.push({ ...base, countryCode: HOME_VIGNETTE_COUNTRY });
     }
   }
 
@@ -188,7 +184,6 @@ function vignetteDeadlines(car: CarDto, docs: DocumentDto[] | null | undefined, 
       labelKey: 'documents.types.ROV_FOREIGN',
       state: 'ok',
       countryCode: vignetteCountryOf(doc),
-      alert: false,
     });
   }
 
