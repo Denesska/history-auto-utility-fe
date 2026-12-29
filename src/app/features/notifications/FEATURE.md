@@ -99,6 +99,9 @@ again. Push notification texts are sent by the backend and are not affected.
 - iOS: `AppDelegate.swift` swaps the APNs token for an FCM one, registered with platform `IOS`. It needs
   `GoogleService-Info.plist` in the build and an APNs key uploaded in the same Firebase project. The backend sends iOS
   the Android content plus the default sound, and never retries it through the legacy project (iOS was never in it).
+- Android notification icon: `drawable/ic_stat_hau.xml` (the car from the logo) and the accent `@color/hau_notification`, set
+  through the Firebase `default_notification_icon` / `default_notification_color` entries in `AndroidManifest.xml`. Android uses only
+  the icon's transparency, so it must stay a single-colour shape without a background. Changes need a new Android build.
 - Firebase project migration (backend `PushService`): `FIREBASE_SERVICE_ACCOUNT_PATH` is the primary
   project; the optional `FIREBASE_LEGACY_SERVICE_ACCOUNT_PATH` is the previous one. Tokens the primary
   rejects as another project's (`messaging/mismatched-credential` and similar) are retried through the
