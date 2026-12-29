@@ -88,6 +88,9 @@ loaded, and (except where noted above) a push notification is sent instead.
   environment. Before `getToken()`, the web registration drops a push
   subscription made with a different VAPID key, so browsers re-subscribe after a project change.
   Android needs a new build.
+- iOS: `AppDelegate.swift` swaps the APNs token for an FCM one, registered with platform `IOS`. It needs
+  `GoogleService-Info.plist` in the build and an APNs key uploaded in the same Firebase project. The backend sends iOS
+  the Android content plus the default sound, and never retries it through the legacy project (iOS was never in it).
 - Firebase project migration (backend `PushService`): `FIREBASE_SERVICE_ACCOUNT_PATH` is the primary
   project; the optional `FIREBASE_LEGACY_SERVICE_ACCOUNT_PATH` is the previous one. Tokens the primary
   rejects as another project's (`messaging/mismatched-credential` and similar) are retried through the
