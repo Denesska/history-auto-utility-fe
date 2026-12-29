@@ -52,13 +52,6 @@
 }
 .ai-field-label { font-size: 0.8rem; font-weight: 600; color: var(--hau-text-muted); }
 .ai-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
-.ai-btn {
-  padding: 9px 18px; border-radius: var(--hau-radius-pill); border: 1px solid var(--hau-border);
-  background: var(--hau-surface); color: var(--hau-text); font-size: 0.86rem; font-weight: 600; cursor: pointer;
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
-  &--primary { background: var(--hau-primary); border-color: var(--hau-primary); color: #fff; }
-}
-
 // ── Dialog ──
 .ai-backdrop {
   position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center;

@@ -65,6 +65,8 @@ always. The car can still be found and a second one added via "Add vehicle" in t
 
 ### Overlay back (implementation)
 
+- **Exception (2026-12-29):** an Ionic overlay with the `BLOCKING_OVERLAY_CLASS` css class is not registered, so Back cannot close it (used by the required app update screen, `core/app-update/FEATURE.md`).
+
 - **Service**: `core/navigation/overlay-back.service.ts` (`OverlayBackService`, root). Force-instantiated at startup by injecting it (unused beyond that) in `AppComponent`'s constructor, so it's already listening before any overlay can open.
 - **Mechanism**: `register(close: () => void): () => void` pushes a same-URL history entry (`history.pushState({ hauOverlay: id }, '')`) and stacks `{ id, close }`; returns `unregister`. One `window:popstate` listener:
   - If the pop is one the service triggered itself (consuming a stack entry via a guarded `history.back()`, tracked by `_consumingSelf`) — ignored, it's bookkeeping, not a user Back press.

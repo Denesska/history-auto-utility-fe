@@ -5,6 +5,8 @@
     "exitConfirm": "Press back again to exit"
   },
   "appUpdate": {
+    "requiredTitle": "Update required",
+    "requiredMessage": "This version of the app no longer works correctly. Update it from the store to continue.",
     "title": "A new version is available",
     "message": "A newer version of the app has been released. Some features may not work correctly until you update.",
     "later": "Later",
@@ -2757,6 +2759,42 @@
     "noMatches": "No labels found"
   },
   "admin": {
+    "appUpdates": {
+      "title": "App updates",
+      "hint": "Which app is the newest in the store, and who has not installed it yet. Change the published version only after the store really offers it.",
+      "error": "The list could not be loaded.",
+      "platform": {
+        "android": "Android",
+        "ios": "iOS"
+      },
+      "latestVersion": "Published version",
+      "latestBuild": "Published build",
+      "minVersion": "Minimum version",
+      "minBuild": "Minimum build",
+      "buildHint": "Android versionCode",
+      "minHint": "Older apps are blocked until updated. Empty = nobody is blocked.",
+      "save": "Save",
+      "saved": "Saved.",
+      "saveError": "Could not save.",
+      "minAboveLatest": "The minimum cannot be newer than the published version.",
+      "outdated": "Not updated ({{ n }})",
+      "allUpdated": "Everyone seen so far has the published version.",
+      "noRelease": "No published version set yet.",
+      "user": "User",
+      "installed": "Installed",
+      "lastSeen": "Last seen",
+      "reminded": "Reminded",
+      "noPush": "no push",
+      "required": "required",
+      "remind": "Remind again",
+      "remindAll": "Remind all",
+      "confirmTitle": "Send reminder?",
+      "confirmOne": "{{ name }} will see the update screen again and get a notification.",
+      "confirmAll": "All outdated users ({{ n }}) will see the update screen again and get a notification.",
+      "confirm": "Send",
+      "result": "Reminded: {{ reminded }}, notifications sent: {{ pushed }}, skipped (reminded recently): {{ skippedRecent }}.",
+      "remindError": "The reminder could not be sent."
+    },
     "title": "Admin",
     "generatedAt": "Updated at {{time}}",
     "error": "Couldn't load the stats. Try again in a moment.",

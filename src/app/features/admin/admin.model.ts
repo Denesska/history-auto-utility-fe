@@ -192,3 +192,41 @@ export interface AiSettings {
     journalGenerateDaily: number;
     journalGenerateWeekly: number;
 }
+
+// ── App updates ───────────────────────────────────────────────────
+
+export type AppPlatform = 'android' | 'ios';
+
+export interface AppRelease {
+    platform: AppPlatform;
+    latestVersion: string;
+    latestBuild: number | null;
+    minVersion: string | null;
+    minBuild: number | null;
+}
+
+export interface OutdatedUser {
+    userId: number;
+    name: string;
+    email: string;
+    platform: AppPlatform;
+    version: string;
+    build: number | null;
+    lastSeenAt: string;
+    required: boolean;
+    hasPush: boolean;
+    remindedAt: string | null;
+    /** Null when a reminder can be sent now. */
+    canRemindAt: string | null;
+}
+
+export interface AdminAppUpdates {
+    releases: AppRelease[];
+    outdated: OutdatedUser[];
+}
+
+export interface RemindResult {
+    reminded: number;
+    pushed: number;
+    skippedRecent: number;
+}

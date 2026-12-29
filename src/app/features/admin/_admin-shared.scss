@@ -189,3 +189,10 @@
   background: var(--hau-danger-soft);
   color: var(--hau-danger-fg);
 }
+
+.adm-btn {
+  padding: 9px 18px; border-radius: var(--hau-radius-pill); border: 1px solid var(--hau-border);
+  background: var(--hau-surface); color: var(--hau-text); font-size: 0.86rem; font-weight: 600; cursor: pointer;
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+  &--primary { background: var(--hau-primary); border-color: var(--hau-primary); color: #fff; }
+}

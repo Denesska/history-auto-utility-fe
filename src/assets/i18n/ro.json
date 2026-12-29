@@ -5,6 +5,8 @@
     "exitConfirm": "Apasă din nou pentru a ieși"
   },
   "appUpdate": {
+    "requiredTitle": "Actualizare obligatorie",
+    "requiredMessage": "Această versiune a aplicației nu mai funcționează corect. Actualizeaz-o din magazin ca să continui.",
     "title": "Este disponibilă o versiune nouă",
     "message": "A fost lansată o versiune mai nouă a aplicației. Unele funcții pot să nu funcționeze corect până nu actualizezi.",
     "later": "Mai târziu",
@@ -2757,6 +2759,42 @@
     "noMatches": "Nicio etichetă găsită"
   },
   "admin": {
+    "appUpdates": {
+      "title": "Actualizări aplicație",
+      "hint": "Care e cea mai nouă aplicație din magazin și cine nu a instalat-o încă. Schimbă versiunea publicată doar după ce magazinul chiar o oferă.",
+      "error": "Lista nu s-a putut încărca.",
+      "platform": {
+        "android": "Android",
+        "ios": "iOS"
+      },
+      "latestVersion": "Versiune publicată",
+      "latestBuild": "Build publicat",
+      "minVersion": "Versiune minimă",
+      "minBuild": "Build minim",
+      "buildHint": "versionCode pe Android",
+      "minHint": "Aplicațiile mai vechi sunt blocate până la actualizare. Gol = nimeni nu e blocat.",
+      "save": "Salvează",
+      "saved": "Salvat.",
+      "saveError": "Nu s-a putut salva.",
+      "minAboveLatest": "Minimul nu poate fi mai nou decât versiunea publicată.",
+      "outdated": "Neactualizați ({{ n }})",
+      "allUpdated": "Toți cei văzuți până acum au versiunea publicată.",
+      "noRelease": "Nu e setată încă nicio versiune publicată.",
+      "user": "Utilizator",
+      "installed": "Instalată",
+      "lastSeen": "Văzut ultima dată",
+      "reminded": "Reamintit",
+      "noPush": "fără push",
+      "required": "obligatoriu",
+      "remind": "Amintește din nou",
+      "remindAll": "Amintește tuturor",
+      "confirmTitle": "Trimiți reamintirea?",
+      "confirmOne": "{{ name }} va vedea din nou ecranul de actualizare și va primi o notificare.",
+      "confirmAll": "Toți utilizatorii neactualizați ({{ n }}) vor vedea din nou ecranul de actualizare și vor primi o notificare.",
+      "confirm": "Trimite",
+      "result": "Reamintiți: {{ reminded }}, notificări trimise: {{ pushed }}, săriți (reamintiți recent): {{ skippedRecent }}.",
+      "remindError": "Reamintirea nu s-a putut trimite."
+    },
     "title": "Admin",
     "generatedAt": "Actualizat la {{time}}",
     "error": "Nu am putut încărca statisticile. Reîncearcă peste câteva momente.",
