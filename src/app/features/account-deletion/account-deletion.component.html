@@ -13,7 +13,10 @@
           }
         </ol>
         <p class="deletion-hint">{{ 'accountDeletion.inApp.exportHint' | transloco }}</p>
-        <p class="deletion-hint">{{ 'accountDeletion.inApp.companyManaged' | transloco }}</p>
+        <!-- Business UI hidden: see environment.showBusiness -->
+        @if (showBusiness) {
+          <p class="deletion-hint">{{ 'accountDeletion.inApp.companyManaged' | transloco }}</p>
+        }
       </section>
 
       <section class="deletion-section" aria-labelledby="deletion-by-email">

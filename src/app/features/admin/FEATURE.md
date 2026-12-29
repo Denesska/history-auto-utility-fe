@@ -2,6 +2,9 @@
 
 ## Functionality
 
+While business is temporarily hidden (test and production), the "Organizations & features"
+and "Business account requests" sections are not shown.
+
 A private page for the app's owner that shows how the app is growing and how people use it. Only accounts marked as administrators can see it: for everyone else the menu entry doesn't exist, and opening the address directly sends them back to the Garage.
 
 **Where to find it:** "Admin" in the desktop sidebar, below Journal. On mobile, it's a link in the Navigation card of the Account screen — this screen has no bottom tab of its own, so on mobile it shows a back button instead of the tab bar (fixed 2026-10-01; it used to keep the tab bar and have no back button, which was inconsistent with how every other non-tab screen behaves).
@@ -26,6 +29,9 @@ A private page for the app's owner that shows how the app is growing and how peo
 - **AI usage** — a section (own period picker: 7 / 30 / 90 days) showing what the automatic AI features cost: total cost, calls, tokens, unique users, blocked attempts and free cached hits; today's spend against the global daily cap (progress bar); cost per day; what consumed the most by feature and by model; the top 20 users with today / this-month spend and a badge when a custom limit or block is set; and the latest blocked attempts. Each user row has an edit action to set a personal daily/monthly budget, block AI for that user, add a note, or reset to defaults. A settings card controls whether limits are on, calls per minute, default per-user daily/monthly budgets, the global daily cap and the warning threshold, plus how many journal posts a user may have written by AI per day and per week. Admins also get a notification when a user (or the global cap) hits a limit.
 
 ## Implementation
+
+Both business sections are wrapped in `@if (showBusiness)` (`environment.showBusiness`, see
+`features/auth/FEATURE.md`); their data is still loaded.
 
 **Public API: `index.ts`** exports `AdminApiService` and `adminGuard` — the only two symbols another feature or the shell imports from `admin/`. Everything else (the routed page/component) stays internal.
 

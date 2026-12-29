@@ -214,7 +214,8 @@
           <span>{{ 'sidebar.allReports' | transloco }}</span>
         </button>
 
-        @if (sessionContext.isPersonal()) {
+        <!-- Business UI hidden: see environment.showBusiness -->
+        @if (showBusiness && sessionContext.isPersonal()) {
           <button
             type="button"
             class="footer-link footer-link--business"

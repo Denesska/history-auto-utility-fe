@@ -71,6 +71,7 @@ import { COMMON_CURRENCIES } from '@hau/shared/config/currency.config';
 import { SettingsService, UpdateUserSettings } from './settings.service';
 import { TripDiarySettingService } from '../trips/trip-diary-setting.service';
 import { AccountApiService } from './account-api.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-settings',
@@ -92,6 +93,8 @@ import { AccountApiService } from './account-api.service';
   ],
 })
 export class SettingsComponent implements OnInit, ViewWillEnter, ViewWillLeave {
+  // Business UI hidden: see environment.showBusiness
+  readonly showBusiness = environment.showBusiness;
   private readonly transloco = inject(TranslocoService);
   private readonly themeService = inject(ThemeService);
   private readonly viewModeService = inject(ViewModeService);

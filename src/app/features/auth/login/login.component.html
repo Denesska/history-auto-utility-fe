@@ -29,18 +29,21 @@
       <h2 class="login-card__title">{{ 'login.card.title' | transloco }}</h2>
       <p class="login-card__subtitle">{{ (tab() === 'business' ? 'login.card.subtitleBusiness' : 'login.card.subtitle') | transloco }}</p>
 
-      <div class="login-tabs" [class.login-tabs--business]="tab() === 'business'" role="tablist">
-        <button type="button" role="tab" class="login-tab" [class.login-tab--active]="tab() === 'personal'"
-          [attr.aria-selected]="tab() === 'personal'" (click)="selectTab('personal')">
-          <ion-icon name="person-outline"></ion-icon>
-          {{ 'auth.login.tabPersonal' | transloco }}
-        </button>
-        <button type="button" role="tab" class="login-tab" [class.login-tab--active]="tab() === 'business'"
-          [attr.aria-selected]="tab() === 'business'" (click)="selectTab('business')">
-          <ion-icon name="business-outline"></ion-icon>
-          {{ 'auth.login.tabBusiness' | transloco }}
-        </button>
-      </div>
+      <!-- Business UI hidden: see environment.showBusiness -->
+      @if (showBusiness) {
+        <div class="login-tabs" [class.login-tabs--business]="tab() === 'business'" role="tablist">
+          <button type="button" role="tab" class="login-tab" [class.login-tab--active]="tab() === 'personal'"
+            [attr.aria-selected]="tab() === 'personal'" (click)="selectTab('personal')">
+            <ion-icon name="person-outline"></ion-icon>
+            {{ 'auth.login.tabPersonal' | transloco }}
+          </button>
+          <button type="button" role="tab" class="login-tab" [class.login-tab--active]="tab() === 'business'"
+            [attr.aria-selected]="tab() === 'business'" (click)="selectTab('business')">
+            <ion-icon name="business-outline"></ion-icon>
+            {{ 'auth.login.tabBusiness' | transloco }}
+          </button>
+        </div>
+      }
 
       @if (noticeKey()) {
         <p class="login-notice">{{ noticeKey() | transloco }}</p>

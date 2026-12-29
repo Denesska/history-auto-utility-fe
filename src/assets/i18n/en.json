@@ -3252,7 +3252,8 @@
       "tabPersonal": "Personal",
       "tabBusiness": "Business",
       "rememberUsername": "Remember username",
-      "companyAccountPersonalLogin": "This account is a business account and cannot sign in as Personal. Please use the Business tab."
+      "companyAccountPersonalLogin": "This account is a business account and cannot sign in as Personal. Please use the Business tab.",
+      "companyAccountUnavailable": "This account is a business account and can't be used to sign in right now."
     },
     "selectOrganization": {
       "title": "Choose a company",

@@ -8,6 +8,9 @@ import relayConfig from './relay.json';
 export const environment = {
   production: true,
   envName: 'prod' as 'dev' | 'test' | 'prod',
+  // Business UI (business login, organizations) is temporarily hidden while it is being
+  // reworked; set to true to bring all of it back. The backend is unchanged.
+  showBusiness: false,
   apiUrl: 'https://api.denhau.ro/api',
   imageBaseUrl: 'https://api.denhau.ro',
   firebase: firebaseConfig,

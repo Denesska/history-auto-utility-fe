@@ -13,6 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, LoginTab } from '@hau/features/auth/auth.service';
 import { AUTH_ROUTES } from '@hau/features/auth/auth.routes.const';
+import { environment } from '../../../../environments/environment';
 import { LEGAL_ROUTES } from '@hau/features/legal';
 import { filter } from 'rxjs';
 import { FormFieldComponent } from '@hau/shared/component/form-field/form-field.component';
@@ -49,6 +50,7 @@ import {
 })
 export class LoginComponent implements OnInit {
   readonly legalRoutes = LEGAL_ROUTES;
+  readonly showBusiness = environment.showBusiness;
 
   private readonly usernameKey = 'hau_business_username';
   // Retired: the Business login used to remember a company code; removed on load.
@@ -122,8 +124,13 @@ export class LoginComponent implements OnInit {
       this.route.snapshot.queryParamMap.get('error') ===
       'company_account_personal_login'
     ) {
-      this.selectTab('business');
-      this.noticeKey.set('auth.login.companyAccountPersonalLogin');
+      // Business UI hidden: see environment.showBusiness
+      if (this.showBusiness) {
+        this.selectTab('business');
+        this.noticeKey.set('auth.login.companyAccountPersonalLogin');
+      } else {
+        this.noticeKey.set('auth.login.companyAccountUnavailable');
+      }
     }
 
     this.authService.redirectToMainIfAuthenticated(this.router);
