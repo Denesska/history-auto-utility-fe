@@ -1976,7 +1976,9 @@
       "or": "sau",
       "privacyLine": "Sigur, privat și ușor de utilizat.",
       "privacyLineMuted": "Nu accesăm și nu distribuim niciodată datele tale Google.",
-      "legalNotice": "Prin conectare vei fi rugat să accepți Termenii și condițiile și Politica de confidențialitate."
+      "legalNotice": "Prin conectare vei fi rugat să accepți Termenii și condițiile și Politica de confidențialitate.",
+      "subtitleWithApple": "Conectează-te în siguranță cu contul tău Google sau Apple",
+      "privacyLineMutedWithApple": "Nu accesăm și nu distribuim niciodată datele tale Google sau Apple."
     },
     "features": {
       "privacy": {
@@ -3298,6 +3300,16 @@
       "wrongCurrentPassword": "Parola actuală este incorectă.",
       "genericError": "Nu am putut schimba parola. Încearcă din nou.",
       "success": "Parola a fost schimbată cu succes."
+    },
+    "apple": {
+      "button": "Continuă cu Apple",
+      "errors": {
+        "failed": "Conectarea cu Apple nu a reușit. Încearcă din nou.",
+        "emailRequired": "Apple nu a transmis o adresă de e-mail. În setările iPhone-ului, la Cont Apple › Conectare cu Apple, oprește folosirea pentru HAU, apoi încearcă din nou.",
+        "emailUnverified": "Adresa de e-mail a contului tău Apple nu este verificată.",
+        "accountConflict": "Această adresă de e-mail aparține unui cont care nu poate fi legat de acest Apple ID. Conectează-te ca până acum.",
+        "accountDisabled": "Acest cont este dezactivat."
+      }
     }
   },
   "legal": {

@@ -223,3 +223,84 @@ Short list of things the iOS side needs from the backend/server. The server-side
 - [ ] **Allow the iOS origin in the storage (R2) bucket CORS rules:** origin `capacitor://localhost`, method `PUT` (plus `GET`/`HEAD` if files are fetched from the app), header `Content-Type`. Seen on test and dev on 2026-12-15 (preflight 403); please check prod too. *Server side, 2026-12-15:* the same problem blocks Android APK uploads (origin `https://localhost`). Our R2 API key can't change CORS, so the owner has to add it in the Cloudflare dashboard on `hau-dev-uploads`, `hau-test-uploads` and the prod bucket. The origins are `capacitor://localhost` and `https://localhost`, the methods `PUT`, `GET` and `HEAD`, and the header `Content-Type`. *iOS side, 2026-12-15 16:27:* **dev works** (uploads tested in the app). **Still to do: `hau-test-uploads`** (preflight 403 for both origins) and the prod bucket (not checked).
 - [x] **Deploy a backend with the Trips API to test:** `https://test.denhau.ro/api/trip/car/1` returns 404 (2026-12-15), so Trips cannot load there. *Done 2026-12-15 15:51:* test now runs develop with Trips, trip sharing and the photo-upload error messages. `/api/trip/car/1` returns 401 without a login. Photo uploads from the apps still need the R2 CORS change in the Cloudflare dashboard (owner).
 - [x] **`dev.denhau.ro` returns 502** for the site and for `/api/auth/google` (2026-12-15, from 10:26 CET). The dev servers were deliberately stopped for a while that day. They are back up: the site and `/api/version` return 200.
+
+---
+
+## 7. Sign in with Apple (branch `feature/apple-login`)
+
+Native system sheet through a small local plugin, `ios/App/App/AppleSignInPlugin.swift` (no new
+package). It was written without a Mac, so **it has never been compiled**: start with a build.
+The project already contains the file, its registration in `MainViewController.swift`, and
+`ios/App/App/App.entitlements` with `com.apple.developer.applesignin` (+ `CODE_SIGN_ENTITLEMENTS`).
+The push branch uses the same entitlements file: it must end up with **both** `aps-environment` and
+`com.apple.developer.applesignin`.
+
+The button stays hidden until the backend you point at has the variables below and the database
+update applied.
+
+### 7.1 Apple Developer account (team `735T724P2W`, Account Holder or Admin)
+
+1. **Identifiers > App ID `ro.denhau.hau`**: enable **Sign in with Apple**, "Enable as a primary App ID".
+2. **Identifiers > + > Services IDs** (web and Android): e.g. identifier `ro.denhau.hau.web`. Enable
+   Sign in with Apple > Configure:
+   - Primary App ID: `ro.denhau.hau`
+   - Domains: `api.denhau.ro`, `dev.denhau.ro`, `test.denhau.ro`
+   - Return URLs (exact):
+     - `https://api.denhau.ro/api/auth/apple/callback`
+     - `https://dev.denhau.ro/api/auth/apple/callback`
+     - `https://test.denhau.ro/api/auth/apple/callback`
+
+   No file has to be uploaded to the servers. Each return URL must equal that backend's
+   `API_BASE_URL` + `/api/auth/apple/callback`.
+3. **Keys > +**: name e.g. "HAU Sign in with Apple", tick **Sign in with Apple** > Configure >
+   primary App ID `ro.denhau.hau`. Register and **download the `.p8` file: it can be downloaded only
+   once**. Note its Key ID.
+4. **Services > Sign in with Apple for Email Communication > Configure**: register the domain and the
+   sender address HAU sends mail from (ask the owner for the `MAIL_FROM` value) and check that the
+   SPF check passes. Without this, mail to Hide My Email users is rejected.
+
+### 7.2 Xcode
+
+- Target **App > Signing & Capabilities**: "Sign in with Apple" must be listed (it comes from the
+  entitlements file). With automatic signing, Xcode updates the provisioning profile; if signing
+  fails, check step 7.1.1.
+- `npm ci`, build the web app, `npx cap sync ios`, then build and run.
+
+### 7.3 What to hand to the owner
+
+| Variable | Value |
+|---|---|
+| `APPLE_TEAM_ID` | `735T724P2W` |
+| `APPLE_KEY_ID` | Key ID from 7.1.3 |
+| `APPLE_PRIVATE_KEY` | contents of the `.p8` file (one line, line breaks written as `\n`) |
+| `APPLE_BUNDLE_ID` | `ro.denhau.hau` |
+| `APPLE_SERVICES_ID` | the identifier from 7.1.2 |
+
+**The `.p8` file is a secret.** Never put it in git, in a chat, in an email or in this file. Hand it
+over through a shared vault of a password manager, a one-time secret link sent separately from its
+password, or in person. Alternatively the owner downloads it: whoever downloads keeps the only copy.
+
+### 7.4 Test checklist
+
+Use a real device with an Apple ID that has two-factor authentication. To repeat a "first time":
+iOS Settings > your name > Sign in with Apple > HAU > Stop Using Apple ID.
+
+| # | Test | Expected |
+|---|---|---|
+| 1 | Login screen, light and dark | "Continue with Apple" under "Continue with Google", same size; black in light, white in dark |
+| 2 | First login, "Share My Email", an email HAU doesn't know | Apple sheet with name and email; consent screen (terms/privacy), then an empty garage; name is right |
+| 3 | Log out, log in with Apple again | Shorter sheet (no name/email question); same account, same data, name kept |
+| 4 | Kill the app, reopen (cold start) | Still logged in. Then log out, kill, reopen and sign in: works |
+| 5 | Tap the button, then close the sheet | Back on the login screen, **no error**, button usable again |
+| 6 | An existing Google account, then Apple with the **same** email shared | Lands in the existing account with its cars; afterwards both buttons open it |
+| 7 | Hide My Email (with an Apple ID whose email has a HAU account) | A **new, empty** account with a `…@privaterelay.appleid.com` address (by design) |
+| 8 | Account made with Apple (shared email), then Google with that email | Same account and data |
+| 9 | Company login (username/password) on the Business tab | Unchanged |
+| 10 | Settings > delete account (type the account email) | Account deleted; in iOS Settings > Sign in with Apple, HAU is **gone**. Ask the owner to check the server log for "Apple token revoked" |
+| 11 | Log in with Apple after deleting | A new account; Apple asks for name and email again |
+| 12 | iOS Settings > Stop Using Apple ID while logged in, then use HAU, log out, log in | The running session stays (not handled yet); the next login shows the first-time sheet and returns to the **same** account |
+| 13 | Turn the network off, tap the button | An error message, no crash |
+| 14 | Google login, warm and cold start | Unchanged |
+| 15 | Web (`dev.denhau.ro`) and the Android app, if available | Apple page opens, returns signed in; "Cancel" returns to the login screen without an error |
+
+Note the results in the Test log (section 5).

@@ -230,6 +230,74 @@
   flex-shrink: 0;
 }
 
+// Sign in with Apple, per Apple's guidelines: black on light backgrounds, white on dark ones, the logo
+// file as tall as the button, and no smaller than the other sign-in button next to it.
+.login-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-providers--pair {
+  .google-signin-btn,
+  .apple-signin-btn {
+    height: 48px;
+    padding-block: 0;
+    font-size: 1.125rem;
+  }
+}
+
+.apple-signin-btn {
+  --apple-bg: #000;
+  --apple-fg: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0 20px;
+  overflow: hidden;
+  background: var(--apple-bg);
+  color: var(--apple-fg);
+  border: 1px solid var(--apple-bg);
+  border-radius: var(--hau-radius-lg);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.7; cursor: default; }
+
+  ion-spinner { width: 20px; height: 20px; margin-right: 10px; }
+}
+
+.apple-logo {
+  height: 46px;
+  width: 46px;
+  margin-left: -12px; // the artwork carries its own padding
+  flex-shrink: 0;
+
+  &--on-white { display: none; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :host-context(body:not(.light):not(.dark):not(.bmw)) .apple-signin-btn {
+    --apple-bg: #fff;
+    --apple-fg: #000;
+    .apple-logo--on-black { display: none; }
+    .apple-logo--on-white { display: block; }
+  }
+}
+:host-context(body.dark) .apple-signin-btn,
+:host-context(body.bmw) .apple-signin-btn {
+  --apple-bg: #fff;
+  --apple-fg: #000;
+  .apple-logo--on-black { display: none; }
+  .apple-logo--on-white { display: block; }
+}
+
+.local-login-error.login-provider-error {
+  margin: 12px 0 0;
+  text-align: center;
+}
+
 // Privacy note
 .login-privacy-note {
   display: flex;
