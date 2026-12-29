@@ -16,6 +16,8 @@ import { AUTH_ROUTES } from '@hau/features/auth/auth.routes.const';
 import { environment } from '../../../../environments/environment';
 import { LEGAL_ROUTES } from '@hau/features/legal';
 import { filter } from 'rxjs';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import { FormFieldComponent } from '@hau/shared/component/form-field/form-field.component';
 import { revealInvalidFields } from '@hau/shared/utils/form-validation';
 import { IonIcon } from '@ionic/angular';
@@ -40,6 +42,9 @@ import {
   chevronDownOutline,
 } from 'ionicons/icons';
 
+/** Longest the Google button stays blocked when nothing says the sign-in browser was closed. */
+export const GOOGLE_BUSY_MS = 15000;
+
 @Component({
   selector: 'hau-login',
   templateUrl: './login.component.html',
@@ -60,6 +65,11 @@ export class LoginComponent implements OnInit {
   readonly tab = signal<LoginTab>('personal');
   // Translation key of an informational message shown above the form (e.g. redirected from personal login).
   readonly noticeKey = signal<string | null>(null);
+  /** A Google sign-in is being started; a second press would open the browser again. */
+  readonly googleBusy = signal(false);
+  private googleBusyTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Web only: where to go on retry, when the auth guard sent us here because the server could not be reached. */
+  readonly offlineReturnUrl = signal<string | null>(null);
   private readonly moreContent =
     viewChild<ElementRef<HTMLElement>>('moreContent');
 
@@ -133,7 +143,14 @@ export class LoginComponent implements OnInit {
       }
     }
 
-    this.authService.redirectToMainIfAuthenticated(this.router);
+    const query = this.route.snapshot.queryParamMap;
+    if (query.get('offline')) {
+      // Retry navigates to the page that was asked for; no automatic redirect to the start page meanwhile.
+      this.offlineReturnUrl.set(query.get('returnUrl') || '/main');
+    } else {
+      this.authService.redirectToMainIfAuthenticated(this.router);
+    }
+    this.watchSignInBrowser();
 
     this.authService.isLoggedIn$
       .pipe(
@@ -146,7 +163,43 @@ export class LoginComponent implements OnInit {
   }
 
   loginWithGoogle() {
+    if (this.googleBusy()) {
+      return;
+    }
+    if (!navigator.onLine) {
+      this.noticeKey.set('auth.login.offline');
+      return;
+    }
+    this.noticeKey.set(null);
+    this.setGoogleBusy(true);
     this.authService.loginWithGoogle(this.tab());
+  }
+
+  retryConnection(): void {
+    const url = this.offlineReturnUrl();
+    if (url) {
+      void this.router.navigateByUrl(url);
+    }
+  }
+
+  private setGoogleBusy(busy: boolean): void {
+    if (this.googleBusyTimer) {
+      clearTimeout(this.googleBusyTimer);
+      this.googleBusyTimer = null;
+    }
+    this.googleBusy.set(busy);
+    if (busy) {
+      this.googleBusyTimer = setTimeout(() => this.setGoogleBusy(false), GOOGLE_BUSY_MS);
+    }
+  }
+
+  /** Native: closing the sign-in browser unblocks the button right away. */
+  private watchSignInBrowser(): void {
+    if (!Capacitor.isNativePlatform()) {
+      return;
+    }
+    const listener = Browser.addListener('browserFinished', () => this.setGoogleBusy(false));
+    this.destroyRef.onDestroy(() => void listener.then((handle) => handle.remove()));
   }
 
   /** Mobile hint under the card: smooth-scroll to the marketing content. */

@@ -1,3 +1,4 @@
+import { UnsentLogoutService } from '@hau/core/offline/unsent-logout.service';
 import { LocalDatePipe } from '@hau/shared/pipes/local-date.pipe';
 import { Component, computed, ElementRef, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -35,6 +36,7 @@ export class SelectOrganizationComponent implements OnInit {
     readonly showCreate = signal(false);
     readonly newName = signal('');
     private readonly _elRef = inject(ElementRef);
+    private readonly _unsentLogout = inject(UnsentLogoutService);
     /** Set once the form was submitted — switches on the required-field error states. */
     readonly createAttempted = signal(false);
     readonly requestAttempted = signal(false);
@@ -221,7 +223,8 @@ export class SelectOrganizationComponent implements OnInit {
         return revealInvalidFields(null, this._elRef, { extraInvalid: () => invalid });
     }
 
-    logout(): void {
+    async logout(): Promise<void> {
+        if (!(await this._unsentLogout.confirmLogout())) return;
         this.authService.logout().subscribe(() => {
             void this.router.navigate([AUTH_ROUTES.login.fullPath], { replaceUrl: true });
         });

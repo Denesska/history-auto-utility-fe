@@ -246,6 +246,15 @@
     }
   },
   "trips": {
+    "sharePhotos": {
+      "title": "Distribuie poze",
+      "choose": "Alege pozele",
+      "counter": "{{count}} din {{max}}",
+      "limit": "Poți distribui cel mult {{max}} poze odată.",
+      "toggle": "Selectează poza",
+      "submit": "Distribuie ({{count}})",
+      "progress": "Se pregătesc {{done}} din {{total}}"
+    },
     "draft": {
       "restored": "Ciornă restaurată"
     },
@@ -710,7 +719,8 @@
       "noFix": "Se așteaptă o poziție…",
       "saved": "Moment salvat",
       "addDetails": "Adaugă detalii",
-      "saveFailed": "Momentul nu a putut fi salvat. Încearcă din nou."
+      "saveFailed": "Momentul nu a putut fi salvat. Încearcă din nou.",
+      "tripsUnavailable": "Nu există călătorii salvate pe telefon. Conectează-te o dată ca să le încarci."
     },
     "allCars": "Toate mașinile",
     "carFilter": "Filtrează după mașină"
@@ -1847,6 +1857,17 @@
     }
   },
   "shared": {
+    "photoShare": {
+      "share": "Distribuie",
+      "offline": "Ești offline. Poți distribui pozele după ce ai conexiune.",
+      "failed": "Pozele nu au putut fi distribuite. Încearcă din nou.",
+      "partial": "Poze care nu au putut fi descărcate: {{count}}",
+      "downloaded": "Salvat în descărcări.",
+      "needsTap": "Pozele sunt pregătite.",
+      "shareNow": "Distribuie acum",
+      "blocked": "Browserul nu a putut pregăti poza.",
+      "open": "Deschide poza"
+    },
     "duplicateExpense": {
       "at": "la",
       "cancel": "Anulează",
@@ -3253,7 +3274,10 @@
       "tabBusiness": "Business",
       "rememberUsername": "Ține minte utilizatorul",
       "companyAccountPersonalLogin": "Acest cont este un cont de business și nu se poate conecta ca Personal. Folosește tab-ul Business.",
-      "companyAccountUnavailable": "Acest cont este un cont de business și momentan nu poate fi folosit pentru conectare."
+      "companyAccountUnavailable": "Acest cont este un cont de business și momentan nu poate fi folosit pentru conectare.",
+      "offline": "Nu ai conexiune la internet. Conectează-te pentru a intra în cont.",
+      "noConnection": "Nu există conexiune cu serverul.",
+      "retry": "Încearcă din nou"
     },
     "selectOrganization": {
       "title": "Alege o companie",
@@ -3403,5 +3427,32 @@
     },
     "privacyLink": "Politica de confidențialitate",
     "backToApp": "Înapoi la HAU"
+  },
+  "offline": {
+    "savedData": "Fără semnal. Vezi datele salvate la {{time}}.",
+    "logout": {
+      "title": "Ieși din cont?",
+      "message": "Înregistrări salvate pe telefon și netrimise încă: {{count}}. Dacă ieși din cont, se pierd.",
+      "confirm": "Ieși și șterge"
+    },
+    "outbox": {
+      "saved": "Salvat pe telefon. Se trimite când revine semnalul.",
+      "tryNow": "Încearcă acum",
+      "deleteTitle": "Ștergi înregistrarea netrimisă?",
+      "memory": "Amintire",
+      "title": "Netrimise încă",
+      "waiting": "Așteaptă trimiterea",
+      "failed": "Netrimis",
+      "notInTotals": "Cheltuielile care așteaptă trimiterea nu sunt incluse în totaluri.",
+      "notSent": "Netrimise: {{count}}",
+      "reason": {
+        "waiting": "Se trimite când revine semnalul.",
+        "duplicate": "Cheltuiala pare deja înregistrată. Alege ce facem.",
+        "tripGone": "Călătoria nu mai există sau nu mai ai acces la ea.",
+        "unavailable": "Acțiunea nu este disponibilă acum.",
+        "invalid": "Serverul nu a acceptat datele.",
+        "generic": "Nu a putut fi trimisă."
+      }
+    }
   }
 }

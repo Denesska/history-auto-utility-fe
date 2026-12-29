@@ -211,6 +211,12 @@ Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed 
 - Location is read ONLY after a tap: scanning a receipt must NOT show the location prompt any more.
 - Trip memory photos and receipts are uploaded without EXIF (incl. GPS): add a memory photo taken with location on, save, download it from the trip and check it has no GPS metadata. A HEIC the WebView can't decode fails with the usual "photo did not upload" message instead of being uploaded with its metadata.
 
+### Pending device check: sharing trip photos (new plugins)
+
+- `npx cap sync ios` is needed: `@capacitor/share` and `@capacitor/filesystem` 8.x (already listed in `CapApp-SPM/Package.swift`; Xcode resolves the packages).
+- `@capacitor/filesystem` uses the file timestamp API: an App Store upload may ask for `NSPrivacyAccessedAPICategoryFileTimestamp` (reason `C617.1`) in a `PrivacyInfo.xcprivacy`, which the app does not have yet.
+- To verify on device: in a trip with photos, "Share photos" -> WhatsApp (several images arrive as images, not links); share one photo from the full-screen viewer; cancel the share sheet (no error); airplane mode gives the offline message.
+
 ---
 
 ## 6. Requests for the server side

@@ -1,69 +1,94 @@
 import {inject} from '@angular/core';
-import {CanActivateFn, Router} from '@angular/router';
-import {AuthService} from './auth.service';
+import {CanActivateFn, Router, UrlTree} from '@angular/router';
+import {Capacitor} from '@capacitor/core';
+import {AuthService, UserProfile} from './auth.service';
 import {SessionContextService} from '@hau/core/session/session-context.service';
 import {AUTH_ROUTES} from '@hau/features/auth/auth.routes.const';
 import {map} from 'rxjs/operators';
 import {catchError, of} from 'rxjs';
 
+/** Where the account's pending obligations send it instead of `url`, or null. */
+function gateRedirect(router: Router, profile: UserProfile | null, url: string): UrlTree | null {
+    const targetPath = url.split('?')[0];
+    const isChangePasswordRoute = url === AUTH_ROUTES.changePassword.fullPath;
+    const isLegalConsentRoute = targetPath === AUTH_ROUTES.legalConsent.fullPath;
+    // must_change_password is false for every normal Google account.
+    if (profile?.must_change_password && !isChangePasswordRoute) {
+        return router.createUrlTree([AUTH_ROUTES.changePassword.fullPath], { queryParams: { forced: true } });
+    }
+
+    // GDPR gate (see features/legal/FEATURE.md): a pending Terms/Privacy
+    // acceptance blocks every other authenticated route, including the
+    // org picker — the consent screen itself and the forced password
+    // change are the only two exits, so neither one redirects here.
+    if (profile?.legal?.needsAcceptance && !isLegalConsentRoute && !isChangePasswordRoute) {
+        return router.createUrlTree([AUTH_ROUTES.legalConsent.fullPath], { queryParams: { returnUrl: url } });
+    }
+    return null;
+}
+
+/** Native: the page is already shown from saved data; act on what the server says once it answers. */
+function revalidateInBackground(authService: AuthService, router: Router, url: string): void {
+    if (!authService.isRevalidationDue()) {
+        return;
+    }
+    authService.checkSessionStatus().subscribe((status) => {
+        const current = router.getCurrentNavigation() ? url : router.url;
+        if (status === 'unauthenticated') {
+            // The login page sends a user who still has a token back into the app.
+            if (authService.hasToken()) authService.endSession();
+            void router.navigate([AUTH_ROUTES.login.fullPath], { queryParams: { returnUrl: current } });
+            return;
+        }
+        if (status === 'authenticated') {
+            const redirect = gateRedirect(router, authService.profile$.value, current);
+            if (redirect) void router.navigateByUrl(redirect);
+        }
+    });
+}
+
 export const authGuard: CanActivateFn = (route, state) => {
     const authService = inject(AuthService);
     const router = inject(Router);
     const returnUrl = state.url;
-    return authService.checkSession().pipe(
-        map((isAuthenticated) => {
-            if (!isAuthenticated) {
-                void router.navigate([AUTH_ROUTES.login.fullPath], { queryParams: { returnUrl } });
-                return false;
-            }
+    const native = Capacitor.isNativePlatform();
+    const toLogin = (extra: Record<string, unknown> = {}) =>
+        router.createUrlTree([AUTH_ROUTES.login.fullPath], { queryParams: { returnUrl, ...extra } });
+    const pass = () => gateRedirect(router, authService.profile$.value, returnUrl) ?? true;
 
-            // checkSession() just populated profile$ via tap() in the same
-            // pipeline, so this read is always fresh for this navigation.
-            // must_change_password is false for every normal Google account,
-            // so this branch is a no-op for them.
-            const profile = authService.profile$.value;
-            const targetPath = state.url.split('?')[0];
-            const isChangePasswordRoute = state.url === AUTH_ROUTES.changePassword.fullPath;
-            const isLegalConsentRoute = targetPath === AUTH_ROUTES.legalConsent.fullPath;
-            if (profile?.must_change_password && !isChangePasswordRoute) {
-                void router.navigate([AUTH_ROUTES.changePassword.fullPath], { queryParams: { forced: true } });
-                return false;
-            }
+    // Native never waits for the network when it can decide from the device.
+    if (native) {
+        if (!authService.hasToken()) {
+            return toLogin();
+        }
+        if (authService.profile$.value) {
+            revalidateInBackground(authService, router, returnUrl);
+            return pass();
+        }
+    }
 
-            // GDPR gate (see features/legal/FEATURE.md): a pending Terms/Privacy
-            // acceptance blocks every other authenticated route, including the
-            // org picker — the consent screen itself and the forced password
-            // change are the only two exits, so neither one redirects here.
-            if (profile?.legal?.needsAcceptance && !isLegalConsentRoute && !isChangePasswordRoute) {
-                void router.navigate([AUTH_ROUTES.legalConsent.fullPath], { queryParams: { returnUrl } });
-                return false;
+    return authService.checkSessionStatus().pipe(
+        map((status) => {
+            if (status === 'unauthenticated') {
+                return toLogin();
             }
-
-            return true;
+            // Unreachable server: native trusts the stored token, web needs a profile already in memory.
+            if (status === 'unknown' && !native && !authService.profile$.value) {
+                return toLogin({ offline: 1 });
+            }
+            return pass();
         }),
-        catchError((error) => {
-            console.error("Auth check failed:", error);
-            void router.navigate([AUTH_ROUTES.login.fullPath], { queryParams: { returnUrl } });
-            return of(false);
-        })
     );
 };
-    // void this.router.navigate([AUTH_ROUTES.login.fullPath]);
 
-// export const canActivate: CanActivateFn = (
-//     route: ActivatedRouteSnapshot,
-//     state: RouterStateSnapshot
-// ) => {
-//   const authService = inject(AuthenticationService);
-//   const router = inject(Router);
-//
-//   return authService.checkLogin().pipe(
-//       map(() => true),
-//       catchError(() => {
-//         return router.createUrlTree(['route-to-fallback-page']);
-//       })
-//   );
-// };
+/** Native with a stored session never shows the login screen. */
+export const loginRedirectGuard: CanActivateFn = () => {
+    const authService = inject(AuthService);
+    const router = inject(Router);
+    return Capacitor.isNativePlatform() && authService.hasToken()
+        ? router.parseUrl(authService.startUrl())
+        : true;
+};
 
 
 /**

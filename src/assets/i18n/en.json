@@ -246,6 +246,15 @@
     }
   },
   "trips": {
+    "sharePhotos": {
+      "title": "Share photos",
+      "choose": "Choose photos",
+      "counter": "{{count}} of {{max}}",
+      "limit": "You can share up to {{max}} photos at once.",
+      "toggle": "Select photo",
+      "submit": "Share ({{count}})",
+      "progress": "Preparing {{done}} of {{total}}"
+    },
     "draft": {
       "restored": "Draft restored"
     },
@@ -710,7 +719,8 @@
       "noFix": "Waiting for a position…",
       "saved": "Moment saved",
       "addDetails": "Add details",
-      "saveFailed": "Couldn't save the moment. Try again."
+      "saveFailed": "Couldn't save the moment. Try again.",
+      "tripsUnavailable": "No saved trips on this phone. Connect once to load them."
     },
     "allCars": "All cars",
     "carFilter": "Filter by car"
@@ -2316,6 +2326,17 @@
     }
   },
   "shared": {
+    "photoShare": {
+      "share": "Share",
+      "offline": "You are offline. Photos can be shared once you have a connection.",
+      "failed": "The photos could not be shared. Please try again.",
+      "partial": "Photos that could not be downloaded: {{count}}",
+      "downloaded": "Saved to your downloads.",
+      "needsTap": "Your photos are ready.",
+      "shareNow": "Share now",
+      "blocked": "This browser could not prepare the photo.",
+      "open": "Open photo"
+    },
     "duplicateExpense": {
       "at": "at",
       "cancel": "Cancel",
@@ -3253,7 +3274,10 @@
       "tabBusiness": "Business",
       "rememberUsername": "Remember username",
       "companyAccountPersonalLogin": "This account is a business account and cannot sign in as Personal. Please use the Business tab.",
-      "companyAccountUnavailable": "This account is a business account and can't be used to sign in right now."
+      "companyAccountUnavailable": "This account is a business account and can't be used to sign in right now.",
+      "offline": "You are offline. Connect to the internet to sign in.",
+      "noConnection": "No connection to the server.",
+      "retry": "Try again"
     },
     "selectOrganization": {
       "title": "Choose a company",
@@ -3403,5 +3427,32 @@
     },
     "privacyLink": "Privacy Policy",
     "backToApp": "Back to HAU"
+  },
+  "offline": {
+    "savedData": "No signal. You're seeing data saved at {{time}}.",
+    "logout": {
+      "title": "Log out?",
+      "message": "Entries saved on this phone and not sent yet: {{count}}. If you log out, they are lost.",
+      "confirm": "Log out and delete"
+    },
+    "outbox": {
+      "saved": "Saved on the phone. It will be sent when the signal returns.",
+      "tryNow": "Try now",
+      "deleteTitle": "Delete the unsent entry?",
+      "memory": "Memory",
+      "title": "Not sent yet",
+      "waiting": "Waiting to be sent",
+      "failed": "Not sent",
+      "notInTotals": "Expenses waiting to be sent are not included in the totals.",
+      "notSent": "Not sent: {{count}}",
+      "reason": {
+        "waiting": "It will be sent when there is signal.",
+        "duplicate": "It looks like this expense is already recorded. Choose what to do.",
+        "tripGone": "The trip no longer exists or you no longer have access to it.",
+        "unavailable": "This action is not available right now.",
+        "invalid": "The server did not accept these details.",
+        "generic": "It could not be sent."
+      }
+    }
   }
 }

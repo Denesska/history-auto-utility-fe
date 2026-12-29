@@ -8,6 +8,8 @@ car hangs (history, documents, reports, plan, notes, journal, sharing).
 
 ### The garage list
 
+In the phone app the garage stays readable without signal, from the last saved data.
+
 - What the garage shows depends on the account context you logged into
   (personal or business — see `ACCOUNT-CONTEXT.md`):
   - **Personal:** the cars **you own**, cars **shared with you personally**
@@ -416,6 +418,9 @@ are simply not drawn for now. Scanning the same certificate file again within 7
 days returns the earlier result instantly.
 
 ## Implementation
+
+- **Without signal (native)**: the garage comes from the saved bootstrap (`core/offline/FEATURE.md`);
+  car images that cannot load fall back to the placeholder via `appImageFallback`.
 
 **Public API: `index.ts`** exports `CARS_ROUTES`, `provideCarsCarPage` and the car-list/car-details/car-notes/car-access/car-wishes facades and NGXS states (`CarListFacade`/`CarListState`, `CarDetailsFacade`/`CarDetailsState`, `CarNotesFacade`/`CarNotesState`, `CarAccessFacade`/`CarAccessState`, `CarWishesFacade`/`CarWishesState`) — what the shell and other features (maintenance, notifications, settings, organization) import from `cars/`. The route array and lazy-loaded pages are not exported. In the other direction, `cars-details.component.ts` no longer imports `maintenance/`'s or `documents/`'s barrels at all (3d-2 refactor): the deadlines card, the expiry strip and the "Documente" hub tile's sub-label now come from each feature's own `CarDeadlineSource`/`CarTabContribution.subLabel` contributions (see `core/car-page/FEATURE.md`), and `CarDetailsState` no longer loads either feature's data (`loadCarDocuments`/`loadMaintenanceRecords`, and their `carDocuments$`/`maintenanceRecords$` selectors, are gone; `DeleteDocument`/`DeleteMaintenanceRecord` went with them — their only consumers now go through `DocumentsFacade`/`MaintenanceFacade` directly). One unrelated, pre-existing exception: `car-wishlist-panel.component.ts` still imports `SERVICE_TYPE_CONFIG`/`serviceTypeConfig` from `maintenance/`'s barrel (static label/icon config for a wish's `service_type`, the same enum maintenance records use — no facade, no HTTP, nothing feature-gated) — out of scope for 3d-2, which only covers the car hub's documents/maintenance *data* coupling, not this static-config one.
 

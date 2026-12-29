@@ -8,6 +8,27 @@ stays visible in development). There the login screen has no tabs, only the pers
 in; if one tries Google, a message says the account cannot be used right now. Everything
 about tabs, company accounts and companies below applies when business is shown.
 
+**Staying signed in.** You stay signed in as long as you use the app at least once
+every 30 days. You are sent back to the login screen only when you log out or the server
+says the session is no longer valid, never just because the connection is weak or missing.
+
+**Logging out with unsent entries (phone app).** If something added without signal has not been
+sent yet, logging out (also switching to the business account) asks for confirmation, says how
+many entries will be lost and deletes them if you confirm. Deleting the account deletes them too.
+If the session ends by itself they are kept and sent after you sign in again; another user never
+sees them.
+
+**Opening the app on a phone.** If you are signed in, the app opens straight away, without
+showing the login screen and without waiting for the network; the session is checked
+quietly in the background. If you left it less than a day ago, it reopens on the same page
+(otherwise on the usual start page). Opening it from a notification, a link or a shared
+file takes you where that points.
+
+**Without a connection.** In a browser, if the server cannot be reached and the app has
+nothing to go on, the login screen says so and offers "Try again", which returns you to the
+page you wanted. Pressing "Continue with Google" while offline only shows a message; while a
+sign-in is opening, the button is blocked so it cannot be pressed twice.
+
 The login screen has two tabs, **Personal** and **Business**. The last tab used is
 remembered for next time.
 
@@ -102,9 +123,11 @@ not affected. Every gated place is marked `Business UI hidden: see environment.s
     shape). On success, optimistically clears `must_change_password` on the cached
     profile so the guard (below) stops redirecting immediately, without waiting for
     the next `/auth/me` round trip.
-  - `checkSession()` — calls `GET /auth/me`, and as of this feature also `tap()`s the
-    full response into `profile$` (a `BehaviorSubject<UserProfile | null>`) before
-    mapping to the boolean `isAuthenticated` it always returned. `UserProfile` is
+  - `checkSessionStatus()` — calls `GET /auth/me` (8 s timeout), stores the response in
+    `profile$` and returns `'authenticated' | 'unauthenticated' | 'unknown'`.
+    `'unauthenticated'` only for a 401 (after a refresh the server rejected too) or
+    `MEMBERSHIP_REVOKED`; offline, timeouts and 5xx are `'unknown'`. `checkSession()` is the
+    boolean form (`true` only when authenticated). `UserProfile` is
     `{ id, email, google_id?, must_change_password, is_company_managed, ctx?, legal? }`
     — `must_change_password`/`is_company_managed` are always present and `false` for
     a normal Google account; `ctx` is the session context (see "Session context +
@@ -116,13 +139,35 @@ not affected. Every gated place is marked `Business UI hidden: see environment.s
     decide whether to show "Change password").
   - `profile$` is cleared (`next(null)`) in `clearLocalAuth()` so a different account
     logging in after a logout never inherits a stale cached profile.
+  - **Saved session (native only).** The last profile is kept in `localStorage`
+    (`hau.profile`, tied to the token's `sub`) and restored by `init()`, with the session
+    context (from the profile, else the token's `ctx` claim). Removed whenever user state is
+    reset (logout, new session, context switch). Never written on web (shared computers).
+    `startUrl()` is where a signed-in user lands (last route, else `/main`).
+  - **Saved data copies** (`core/offline/`) are wiped on logout, session end, a new session and
+    an account change, not on a context switch (copies are kept per context).
+  - **Unsent entries** (outbox, `core/offline/`) survive all of the above. Explicit logout buttons
+    (main menu logout and switch to business, settings logout, switch and account deletion, choose
+    company, legal consent decline) call `UnsentLogoutService` first; a new one must do the same.
+  - `refreshSession()` has a 15 s timeout; `endSession()` calls logout and clears local
+    state without waiting for the answer (no redirect loop through the login guard).
+  - **`authErrorInterceptor`** ends the session only when the refresh (or the retried
+    request) answers 401. Any other refresh failure just fails that request.
+  - **Cold start:** `'**'` and `/auth/login` (`loginRedirectGuard`) send a native user with a
+    token to `startUrl()`; login is never rendered. Unknown-route restore rules:
+    `core/navigation/FEATURE.md`.
 
 - **`authGuard`** (`auth.guard.ts`) — `canActivate` on the `/main` route subtree,
   and (as of the GDPR consent feature) also on `/auth/select-organization` and
-  `/auth/legal-consent` directly. After `checkSession()` confirms the user is
-  authenticated, it also reads `authService.profile$.value` (freshly populated by
-  the same `checkSession()` call, via `tap()`, earlier in the same pipeline) and
-  runs two checks in order:
+  `/auth/legal-consent` directly.
+  - **Native:** no token -> login; a profile in memory (saved or fresh) -> decides at once
+    and revalidates in the background at most once a minute (a changed gate navigates there,
+    a confirmed 401 ends the session); no profile -> waits for `checkSessionStatus()`, and
+    lets the user through if it is `'unknown'` (the backend still enforces the gates).
+  - **Web:** waits for `checkSessionStatus()`; `'unknown'` passes only with a profile already
+    in memory, otherwise login with `?returnUrl=&offline=1` (notice and retry button).
+
+  It then reads `authService.profile$.value` and runs two checks in order:
   1. `must_change_password`. If it's `true` and the target `state.url` isn't
      already the change-password route itself, it redirects to
      `AUTH_ROUTES.changePassword.fullPath` with `?forced=true` and blocks the
@@ -288,8 +333,11 @@ The backend (`issueSessionAndRedirect`, `auth.constants.ts`) picks the redirect 
   current role if the membership is still accepted, or a downgrade to
   `{ type: 'business', orgId: null }` (the org picker state) if it was removed or
   un-accepted, so a session can't keep refreshing with a stale role or access to an
-  org it no longer belongs to. `/auth/refresh` itself still doesn't rotate the
-  refresh token (unlike `/auth/context` and `local-login`, see below).
+  org it no longer belongs to. **Sliding session:** the refresh token lives 30 days,
+  and a successful `/auth/refresh` with a stored token older than 1 day issues and saves a
+  new one (`rotateRefreshTokenIfStale`, conditional on the stored token being unchanged, so a
+  concurrent logout is never undone). The access token stays 15 min; disabled users are
+  refused.
   - `POST /auth/local-login` accepts optional `context` (default `business`); `personal` -> 403
     `LOCAL_LOGIN_BUSINESS_ONLY`. Response also returns `ctx`.
   - `GET /auth/google?context=personal|business` (default personal) stores the choice in the
@@ -311,6 +359,10 @@ The backend (`issueSessionAndRedirect`, `auth.constants.ts`) picks the redirect 
 
 - The iOS return uses a custom URL scheme, which another installed app could in theory also claim (token interception). The hardened follow-up is Universal Links (an `apple-app-site-association` file on `app.denhau.ro` plus the Associated Domains entitlement). `app.denhau.ro` currently serves the SPA `index.html` for `/.well-known/apple-app-site-association`.
 
+- `/auth/refresh` accepts any correctly signed access token, however old, so with a sliding
+  session a leaked old token can keep refreshing while the session stays in use.
+- Offline start shows the app, the saved session and the saved garage and trips
+  (`core/offline/FEATURE.md`); other page data still needs the network.
 - The guard's redirect to the change-password screen only takes effect on the next
   navigation that passes through `authGuard` (i.e. any `/main/**` route change) —
   a user already sitting on a `/main/*` page when their password gets reset

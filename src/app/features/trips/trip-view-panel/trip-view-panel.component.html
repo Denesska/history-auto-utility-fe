@@ -23,7 +23,7 @@
       <div class="tvp-photos" [style.--n]="viewPhotos().length">
         @for (p of viewPhotos(); track p.url; let i = $index) {
           <button type="button" class="tvp-photo" [attr.aria-label]="'trips.view.openPhoto' | transloco" (click)="openPhoto(i)">
-            <img [src]="p.thumb" alt="" loading="lazy" decoding="async" />
+            <img appImageFallback [src]="p.thumb" alt="" loading="lazy" decoding="async" />
           </button>
         }
       </div>

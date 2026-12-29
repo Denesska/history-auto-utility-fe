@@ -42,6 +42,7 @@ import {
 } from '../trips.model';
 import { TripsService } from '../trips.service';
 import { formatMoney, formatTripDay } from '../trips.util';
+import { ImageFallbackDirective } from '@hau/shared/directive/image-fallback.directive';
 
 const MAX_PHOTOS = 12;
 const STATUS_MESSAGE_COUNT = 8;
@@ -84,7 +85,7 @@ interface PreviewBlockVm {
   templateUrl: 'trip-story-panel.component.html',
   styleUrls: ['./trip-story-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [IonIcon, IonSpinner, TranslocoPipe, FullscreenPanelComponent],
+  imports: [ImageFallbackDirective, IonIcon, IonSpinner, TranslocoPipe, FullscreenPanelComponent],
 })
 export class TripStoryPanelComponent implements OnInit, OnDestroy {
   private readonly _elRef = inject<ElementRef<HTMLElement>>(ElementRef);
