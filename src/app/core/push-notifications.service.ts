@@ -4,26 +4,34 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { initializeApp } from 'firebase/app';
 import { getMessaging, getToken } from 'firebase/messaging';
 import { environment } from '../../environments/environment';
-import { NotificationsApiService } from '@hau/core/notifications-api.service';
+import { NotificationsApiService, PushPlatform } from '@hau/core/notifications-api.service';
 
 @Injectable({ providedIn: 'root' })
 export class PushNotificationsService {
   constructor(private readonly notificationsApi: NotificationsApiService) {}
 
   async register(): Promise<void> {
-    if (Capacitor.getPlatform() === 'android') {
-      await this.registerAndroid();
+    const platform = Capacitor.getPlatform();
+    if (platform === 'android' || platform === 'ios') {
+      await this.registerNative(platform === 'ios' ? 'IOS' : 'ANDROID');
     } else if (Capacitor.getPlatform() === 'web') {
       await this.registerWeb();
     }
   }
 
-  private async registerAndroid(): Promise<void> {
+  /**
+   * Android and iOS. Both hand over an FCM token: on iOS AppDelegate.swift swaps the APNs token for one,
+   * and reports a registration error when GoogleService-Info.plist was not in the build.
+   */
+  private async registerNative(platform: PushPlatform): Promise<void> {
     const permission = await PushNotifications.requestPermissions();
     if (permission.receive !== 'granted') return;
 
     await PushNotifications.addListener('registration', token => {
-      this.notificationsApi.registerPushToken(token.value, 'ANDROID').subscribe();
+      this.notificationsApi.registerPushToken(token.value, platform).subscribe();
+    });
+    await PushNotifications.addListener('registrationError', err => {
+      console.warn('Push registration failed:', err.error);
     });
 
     await PushNotifications.register();

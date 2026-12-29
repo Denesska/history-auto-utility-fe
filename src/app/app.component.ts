@@ -109,8 +109,11 @@ export class AppComponent implements OnInit {
       void App.addListener('resume', () => void this.appUpdate.checkThrottled());
     }
 
-    if (Capacitor.getPlatform() === 'android') {
+    if (Capacitor.isNativePlatform()) {
       this.initializePushNotificationTaps();
+    }
+
+    if (Capacitor.getPlatform() === 'android') {
       this.initializeExitOnBackButton();
     }
 
