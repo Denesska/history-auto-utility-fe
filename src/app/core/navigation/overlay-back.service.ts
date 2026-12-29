@@ -7,6 +7,9 @@ import {
   Router,
 } from '@angular/router';
 
+/** `cssClass` of an Ionic overlay that Back must not close (e.g. the required app update). */
+export const BLOCKING_OVERLAY_CLASS = 'hau-overlay-blocking';
+
 interface OverlayEntry {
   id: number;
   /** Dismisses this overlay. Called by this service when Back closes it; the caller is
@@ -216,7 +219,7 @@ export class OverlayBackService {
     for (const [presentEvt, dismissEvt] of Object.entries(pairs)) {
       document.addEventListener(presentEvt, event => {
         const el = event.target as Element & { dismiss: () => Promise<boolean> };
-        if (unregisterByEl.has(el)) return;
+        if (unregisterByEl.has(el) || el.classList.contains(BLOCKING_OVERLAY_CLASS)) return;
         unregisterByEl.set(el, this.register(() => void el.dismiss()));
       });
       document.addEventListener(dismissEvt, event => {

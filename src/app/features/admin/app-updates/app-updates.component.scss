@@ -1,0 +1,48 @@
+@use '../admin-shared';
+
+:host { display: block; }
+
+.upd-releases {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  @media (min-width: 1024px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.upd-release { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+
+.upd-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.upd-platform { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--hau-text); }
+
+.upd-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 20px 0 8px;
+}
+
+.upd-list { list-style: none; margin: 0; padding: 0; }
+
+.upd-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hau-border);
+  font-size: 0.84rem;
+  color: var(--hau-text);
+
+  &:last-child { border-bottom: none; }
+}
+
+.upd-who { flex: 1 1 200px; overflow-wrap: anywhere; }
+.upd-meta { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; }

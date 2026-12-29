@@ -104,7 +104,7 @@ export class AppComponent implements OnInit {
       this.navShare.init();
       // Receive a shared file (MyBMW charging export) and open the charging import with it.
       this.sharedFile.init();
-      // Store-based "update available" popup: once at startup, then on resume (throttled to 6h).
+      // "Update the app" screen: at startup, then on resume (see core/app-update/FEATURE.md).
       void this.appUpdate.check();
       void App.addListener('resume', () => void this.appUpdate.checkThrottled());
     }
@@ -211,9 +211,19 @@ export class AppComponent implements OnInit {
   }
 
   private initializePushNotificationTaps(): void {
+    // With the app open Android shows no notification for it, so react to the message itself.
+    void PushNotifications.addListener('pushNotificationReceived', notification => {
+      if (notification.data?.['type'] === 'APP_UPDATE') {
+        void this.zone.run(() => this.appUpdate.checkAfterReminder());
+      }
+    });
     void PushNotifications.addListener(
       'pushNotificationActionPerformed',
       action => {
+        if (action.notification.data?.['type'] === 'APP_UPDATE') {
+          void this.zone.run(() => this.appUpdate.checkAfterReminder());
+          return;
+        }
         const url = this.buildNotificationUrl(action.notification.data);
         void this.zone.run(() => this.router.navigateByUrl(url));
       },
