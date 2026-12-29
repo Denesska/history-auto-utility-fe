@@ -2,6 +2,9 @@
 
 ## Functionality
 
+While business is temporarily hidden (test and production), organization and business
+account approval notifications are not listed or counted outside a business session.
+
 The app notifies a user about things that need their attention, in-app and (when they're not
 actively using the app) by push/email:
 
@@ -51,6 +54,11 @@ is open; if a user isn't connected, the notification still shows up the next tim
 loaded, and (except where noted above) a push notification is sent instead.
 
 ## Implementation
+
+`NotificationsFacade` filters `ORG_*` and `BUSINESS_ACCESS_*` types out of `items$` and
+`unreadCount$` when `environment.showBusiness` is `false` and the session is not business
+(see `features/auth/FEATURE.md`). Nothing is deleted; setting the flag to `true` shows them
+again. Push notification texts are sent by the backend and are not affected.
 
 **Language:** the in-app panel renders every type through Transloco keys (`sidebar.notifications.*`), never backend text. Push texts are built in `history-auto-utility-be/src/modules/notifications/push.service.ts` (`PUSH_TEXTS`, en/ro/ru for every `NotificationType`; DOCUMENT_EXPIRING/MAINTENANCE_DUE texts live in their mail templates). The recipient language is `data.lang` when the type sets it, otherwise looked up from `UserSettings.language` at send time (`resolveMailLang`, fallback en). New `NotificationType`s must add an entry in `PUSH_TEXTS`, a panel key in en/ro/ru, and pass the recipient's (not the actor's) language to any email.
 

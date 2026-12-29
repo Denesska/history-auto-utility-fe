@@ -2,6 +2,9 @@
 
 ## Functionality
 
+Business is temporarily hidden in test and production: there is no "switch to business
+account" option there. See `features/auth/FEATURE.md`.
+
 The Settings screen ("Setări", reached via the Account tab on mobile or the sidebar profile
 area on desktop) lets a user control their personal app preferences and their session:
 
@@ -96,6 +99,9 @@ Every choice is saved immediately (no separate "Save" step) and applies right aw
 The very bottom of Settings has an "About the app" card showing which build is running, so it is visible on phones too (the sidebar that also shows it is hidden on small screens). Rows: Version, Built on (date, in the app language) and Status ("Up to date" / "Update available"). On any non-release build (dev, test, or a production build that is not exactly a tagged release) the card also shows an environment badge (DEV / TEST), the Build number and commit (with "modified" if built from uncommitted changes), how many commits there are since the last release, and the build time.
 
 ## Implementation
+
+The "switch to business account" option is gated by `environment.showBusiness` (see
+`features/auth/FEATURE.md`; set it to `true` to show it again).
 
 **Public API: `index.ts`** exists as the feature boundary but exports nothing yet — no other feature consumes `settings/` today (the shell lazy-loads its routes by relative path); `settings/` itself is a heavy consumer of other features (admin, auth, cars, main, notifications).
 

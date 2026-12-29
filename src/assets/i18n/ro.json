@@ -3252,7 +3252,8 @@
       "tabPersonal": "Personal",
       "tabBusiness": "Business",
       "rememberUsername": "Ține minte utilizatorul",
-      "companyAccountPersonalLogin": "Acest cont este un cont de business și nu se poate conecta ca Personal. Folosește tab-ul Business."
+      "companyAccountPersonalLogin": "Acest cont este un cont de business și nu se poate conecta ca Personal. Folosește tab-ul Business.",
+      "companyAccountUnavailable": "Acest cont este un cont de business și momentan nu poate fi folosit pentru conectare."
     },
     "selectOrganization": {
       "title": "Alege o companie",

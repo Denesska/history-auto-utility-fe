@@ -93,6 +93,7 @@ import {
   ResolvedBottomBarEntry,
 } from '@hau/core/navigation/navigation-preferences.service';
 import { SingleCarService } from '@hau/core/navigation/single-car.service';
+import { environment } from '../../../environments/environment';
 
 /** A sidebar entry. `scope`/`orgRoles` mirror the route's `data` (see main.routes.ts / ACCOUNT-CONTEXT.md). */
 export interface NavItem extends ContextScopeData {
@@ -134,6 +135,8 @@ const ICON_BASE = 'assets/icons';
   ],
 })
 export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck {
+  // Business UI hidden: see environment.showBusiness
+  readonly showBusiness = environment.showBusiness;
   private readonly _destroyRef = inject(DestroyRef);
   readonly versionService = inject(VersionService);
   private readonly device = inject(DeviceContextService);

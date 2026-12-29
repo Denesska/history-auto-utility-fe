@@ -2,6 +2,12 @@
 
 ## Functionality
 
+**Business is temporarily hidden** in test and production while it is being reworked (it
+stays visible in development). There the login screen has no tabs, only the personal
+"Continue with Google" sign-in, so company accounts (username and password) cannot sign
+in; if one tries Google, a message says the account cannot be used right now. Everything
+about tabs, company accounts and companies below applies when business is shown.
+
 The login screen has two tabs, **Personal** and **Business**. The last tab used is
 remembered for next time.
 
@@ -65,6 +71,16 @@ appears for company-managed accounts — a Google-identity account manages its
 password through Google itself, so it never sees this option.
 
 ## Implementation
+
+**Business UI flag:** `showBusiness` in `src/environments/environment*.ts` (`true` for dev,
+local and proxy; `false` for test, prod and the base `environment.ts`). Set it to `true` and
+rebuild to bring business back; the backend is unchanged. It hides the login tabs,
+`AuthService.getLoginTab()` always answers `personal` (the stored `hau_login_tab` is kept),
+and the company-account error shows `auth.login.companyAccountUnavailable`. It also gates the
+"switch to business" entries (main sidebar, settings), the business sections in Admin, the
+company lines on the public account-deletion page and, in non-business sessions, the
+organization/business notifications. Already active business sessions, routes and guards are
+not affected. Every gated place is marked `Business UI hidden: see environment.showBusiness`.
 
 - `select-organization/`: company name (create or business-access request) and note use `<app-form-field>` projection with manual state (`[required]`, `[error]` driven by `createAttempted`/`requestAttempted` signals); submit goes through `revealInvalidFields(new FormGroup({}), host, { extraInvalid })` to scroll/focus the first red field. Submit buttons are no longer disabled for empty input — pressing them reveals the errors. No local field CSS.
 

@@ -2,6 +2,9 @@
 
 ## Functionality
 
+Business is temporarily hidden in test and production: a personal session there has no
+"Business account" entry. See `features/auth/FEATURE.md`.
+
 This is the app's main navigation frame — every screen after login sits inside it.
 
 **On desktop** (wide screens), navigation is a permanent left sidebar with:
@@ -26,6 +29,9 @@ This is the app's main navigation frame — every screen after login sits inside
 - **Switching to business:** a personal session has a small "Business account" entry (bottom of the sidebar; in the Account screen on mobile). It logs you out and opens the login page on the Business tab.
 
 ## Implementation
+
+The sidebar "switch to business" button is gated by `environment.showBusiness` (see
+`features/auth/FEATURE.md`; set it to `true` to show it again).
 
 **Public API: `index.ts`** exports `scopeDataOf`/`ContextScopeData` (re-exported from `context-scope.guard.ts`, which now itself re-exports them — along with `fitsContext` — from `core/context/context-scope.ts`, where the actual scope/role/feature matching logic lives so `core/car-page/car-page-contributions.service.ts` can reuse it without `core/` importing a feature) and `AccountDetailsComponent` — used by `auth/` (the error interceptor reads scope data off the route) and `organization/`/`settings/` respectively. `MainComponent` and `main.routes.ts` stay internal to the shell.
 

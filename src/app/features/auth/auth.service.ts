@@ -180,6 +180,10 @@ export class AuthService {
 
     /** Last used login tab (Personal/Business); defaults to personal. Never throws. */
     getLoginTab(): LoginTab {
+        // Business UI hidden: see environment.showBusiness. The stored value is kept.
+        if (!environment.showBusiness) {
+            return 'personal';
+        }
         try {
             return window.localStorage.getItem(this.loginTabKey) === 'business' ? 'business' : 'personal';
         } catch {
