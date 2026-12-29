@@ -50,7 +50,7 @@ area on desktop) lets a user control their personal app preferences and their se
 - **Expiry reminders**: two toggle pills: "Notify me before documents expire" (RCA/ITP/Rovinietă) and "Notify me when
   maintenance is due" (service-plan items coming due, plus the reminder dates you set on maintenance records);
   each defaults to on. Below them a single compact row reads "Remind me [Day of] [1] [3] [7] [14] [30] days before": a joined
-  segmented group of small chips, multi-select (default 7, 3, 1 and the day itself). Hovering/long-pressing
+  segmented group of small chips, multi-select (default: all on). Hovering/long-pressing
   a chip shows its full meaning (e.g. "7 days before expiry"). The row applies to document expiry and to maintenance record dates; when both toggles are off it stays visible
   but dimmed and not clickable. A muted note underneath says a reminder is also always sent the day after expiry.
 - **Trip diary & stories** (personal accounts only): a single toggle pill, on by default. Off keeps Trips a pure expense tracker (no memories, ratings, photos or Jurnal story); on enables them. See `features/trips/FEATURE.md`.
