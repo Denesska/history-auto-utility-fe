@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { effect, inject, Injectable, untracked } from '@angular/core';
+import { DestroyRef, effect, inject, Injectable, untracked } from '@angular/core';
 import { ToastController } from '@ionic/angular';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom, Observable, Subject, throwError, throwIfEmpty, timeout, TimeoutError } from 'rxjs';
@@ -79,6 +79,7 @@ export class TripOutboxService {
   /** Something reached the server: the id of its trip. */
   readonly sent$ = this._sent$.asObservable();
 
+  private _destroyed = false;
   private _running: Promise<void> | null = null;
   private _again = false;
   private _delay = RETRY_MIN_MS;
@@ -90,9 +91,17 @@ export class TripOutboxService {
       this._delay = RETRY_MIN_MS;
       void this.kick();
     };
-    window.addEventListener('online', kickNow);
-    document.addEventListener('visibilitychange', () => {
+    const visible = () => {
       if (document.visibilityState === 'visible') kickNow();
+    };
+    window.addEventListener('online', kickNow);
+    document.addEventListener('visibilitychange', visible);
+    inject(DestroyRef).onDestroy(() => {
+      this._destroyed = true;
+      clearTimeout(this._timer);
+      window.removeEventListener('online', kickNow);
+      document.removeEventListener('visibilitychange', visible);
+      this._sent$.complete();
     });
     // App start and login: once it is known whose items may go.
     effect(() => {
@@ -188,7 +197,7 @@ export class TripOutboxService {
 
   /** Never two runs at once: a call during one makes it take another look at the end. */
   kick(): Promise<void> {
-    if (!this.enabled) return Promise.resolve();
+    if (!this.enabled || this._destroyed) return Promise.resolve();
     if (this._running) {
       this._again = true;
       return this._running;
@@ -204,6 +213,7 @@ export class TripOutboxService {
     do {
       this._again = false;
       for (const { clientId } of this.mine()) {
+        if (this._destroyed) return;
         // Read again: an item may have been deleted, or the session may have changed, meanwhile.
         const item = this.mine().find(i => i.clientId === clientId);
         if (!item || item.state !== 'pending') continue;
@@ -212,8 +222,9 @@ export class TripOutboxService {
           break;
         }
       }
-    } while (this._again && !stop);
+    } while (this._again && !stop && !this._destroyed);
 
+    if (this._destroyed) return;
     if (!this.mine().some(i => i.state === 'pending')) {
       this._delay = RETRY_MIN_MS;
       return;
