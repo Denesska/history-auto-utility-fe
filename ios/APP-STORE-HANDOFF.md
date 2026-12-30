@@ -13,7 +13,7 @@ Use the existing record if it has already been created. Do not create a second a
 | Subtitle | `Car maintenance & documents` (27/30 characters) |
 | Primary language | English (U.S.) (if already chosen, keep the existing setting) |
 | Bundle ID | `ro.denhau.hau` — matches the Xcode target and Capacitor config. Select the registered explicit App ID; do not create another ID. |
-| SKU | `HAU-IOS` if making the first record and no SKU exists; otherwise keep the existing immutable SKU. Internal identifier, not customer-facing. |
+| SKU | `ro.denhau.hau` if making the first record and no SKU exists; otherwise keep the existing immutable SKU. Internal identifier, not customer-facing. |
 | Primary category | Productivity |
 | Secondary category | Utilities |
 | Support URL | `https://home.denhau.ro/#contact` — live HTTPS corporate contact form, support email and legal company address. |
@@ -199,6 +199,45 @@ Some AI-assisted entry features are optional and have a manual alternative. The 
 ```
 
 Do not use the notes to claim a feature tested if not actually checked. Never add a real personal account or a secret to notes. If an app feature requires specific external hardware or context, explain test path accurately in the private reviewer notes, rather than concealing it.
+
+## 7a. App Store screenshots — capture on the Mac
+
+The reviewed Xcode project explicitly sets `TARGETED_DEVICE_FAMILY = "1,2"` in both configurations: **iPhone and iPad**. Confirm this in the actual final archive; do not remove iPad support merely to skip screenshots. Apple's [current screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) are authoritative; follow the actual required slots in App Store Connect on the submission date (older instructions may still refer to 6.5/6.9-inch labels).
+
+| Capture set | Accepted portrait pixel sizes | Plan |
+| --- | --- | --- |
+| iPhone Dynamic Island medium | 1179 × 2556 or 1206 × 2622 | Required by current Apple reference. Use iPhone 15/16/17/18 Pro or another listed compatible Simulator, and check actual pixel size. |
+| iPhone Dynamic Island large | 1260 × 2736, 1290 × 2796 or 1320 × 2868 | Recommended additional set, particularly if the App Store Connect UI asks for large/6.9-inch. Modern Pro Max Simulator. |
+| iPhone Face ID large (6.5-inch legacy) | 1242 × 2688 or 1284 × 2778 | Use only if required by the actual slot or as a supported alternative where Apple permits; modern large sets avoid unnecessary legacy captures. |
+| iPad 13-inch | 2048 × 2732 or 2064 × 2752 | Required because HAU supports iPad. Use iPad Pro 13-inch M4/M5 or another supported Simulator. |
+
+Landscape uses reversed width and height, but prefer a coherent portrait set where HAU's UI supports it. Apple requires at least one, up to 10 files per device size; supply **5–6 genuine screenshots** per required family if practical. PNG/JPEG accepted, no transparency/alpha channels. Apple may scale eligible large images for smaller display classes; do not manually distort UI just to fit a slot. If using a future iOS SDK, verify any new foldable/other display requirements on Apple's page (the reference currently lists a future iPhone Duo requirement starting April 2027 for applicable SDKs).
+
+**Capture order (English primary localization):**
+
+1. Garage/vehicle overview: show the core value and a fictional vehicle, not login/splash.
+2. Maintenance and service history: visibly organized entries and mileage.
+3. Documents and renewal reminders: fictional sample documents/expiry dates, no real identifiers.
+4. Costs / expenses / reports: sample values illustrating expense history.
+5. Trips and map: fictional route/places, expenses and memories; no home location or real user's coordinates.
+6. Journal or controlled vehicle sharing: fictional story/invitation if verified in this archive.
+
+Use the same fictitious demo dataset, language, light or dark theme, and coherent status bar style on device families. The first three should communicate the principal use cases clearly. For iPad capture actual iPad layout, not a stretched iPhone image. The [Apple screenshot review rule 2.3.3](https://developer.apple.com/help/app-review/guideline-reference/2-3-3-screenshots/) requires the set to show the actual app in use; avoid a title-art or login-only set. Optional labels/overlays must accurately describe what is on screen and leave the actual UI visible. The current [public Play listing](https://play.google.com/store/apps/details?id=ro.denhau.hau) showed three screenshot assets when inspected; these are Android marketing references only, not verified iOS captures. Reuse the wording/visual ideas if desired, but never upload Android status bars/device chrome, fabricated UI or misleading edits to the iOS listing.
+
+**Mac capture procedure:** use the exact approved iOS source / matching build. In Xcode run the app on the specific iPhone and iPad Simulators (or physical devices of the required sizes). Use dedicated fictitious test data via the authorized test setup; the final visible screens must match the submitted app. Never put reviewer credentials or actual vehicle/user data into screenshots. For Simulator, navigate to each screen and use File > Save Screen (or native Simulator screenshot shortcut / `xcrun simctl io`); use the actual Simulator screenshot, not a desktop window capture. Example on Mac, replacing `<device-UDID>` with an actual device from list:
+
+```bash
+xcrun simctl list devices booted
+mkdir -p AppStoreScreenshots/iphone AppStoreScreenshots/ipad
+# If exactly one simulator is booted:
+xcrun simctl io booted screenshot AppStoreScreenshots/iphone/01-garage.png
+# If several simulators are booted, use the specific device instead:
+# DEVICE_UDID='paste actual device UDID here'
+# xcrun simctl io "$DEVICE_UDID" screenshot AppStoreScreenshots/iphone/01-garage.png
+sips -g pixelWidth -g pixelHeight -g hasAlpha AppStoreScreenshots/iphone/01-garage.png
+```
+
+Repeat with clear filenames for each screen/device. If the PNG genuinely contains an alpha channel, export an opaque JPEG/PNG preserving the exact pixel dimensions and review it visually. Use the actual required device type and portrait/landscape slot, inspect readability at small product-page size, check that no real email, name, plate/VIN, contract, location or private identifiers are visible, and upload the images to the matching iPhone/iPad slots under **App Previews and Screenshots**. Optional app preview video is not required. Keep screenshots outside the code repo unless owner approves a dedicated sanitized assets branch; no store action without owner approval. See [upload screenshots](https://developer.apple.com/help/app-store-connect/manage-app-information/upload-app-previews-and-screenshots/).
 
 ## 8. App Store Connect submission gate
 
