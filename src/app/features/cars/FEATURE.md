@@ -49,6 +49,7 @@ In the phone app the garage stays readable without signal, from the last saved d
   list itself still exists underneath — reachable via "Add vehicle" in that car's "…" menu, the
   only way to add a second one in this mode. With no cars, or two or more, the garage behaves
   as a normal list. See "Single car" in `core/navigation/FEATURE.md`.
+  Without a photo, the car's name and its buttons sit in the top bar, just like the garage's title.
 - **Favourite car:** when you have several cars, a bottom-bar shortcut that's tied to "a car"
   (Documents, History, …) opens whichever car that slot is assigned to in Settings, falling back
   to your favourite car if the slot's own car is no longer accessible. Set or change the
@@ -501,7 +502,10 @@ days returns the earlier result instantly.
   **sold/archived** view (read-only summary). The active view is the one route
   that gets the overlay header (`MainComponent.isCarHubOverlay`) so the hero
   photo bleeds under it; the sold view sets a title, which switches it back to
-  a normal header bar.
+  a normal header bar. In single-car mode without a hero photo (`isNameInBar()`,
+  personal only) the car's name and the star/fuel/"…" buttons (`nameActionsTpl`)
+  move into the shell header, like the Garage's title and buttons, and the name
+  row keeps only the plate/owner line (not rendered when both are empty).
 - **Active-view order and expiry strip**: hero, name row, mute chip/notices,
   mileage card, `.vd-expiry-strip`, `.vd-hub-grid`, `.vd-deadlines`, overview
   card. The strip is built by `cars-details/deadline-chips.util.ts`
