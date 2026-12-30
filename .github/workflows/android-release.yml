@@ -43,6 +43,8 @@ jobs:
         run: node --test scripts/ci/android-release.test.mjs
       - name: Test release evidence helper
         run: node --test scripts/ci/release-evidence.test.mjs
+      - name: Test signed release notes delivery without credentials
+        run: node --test scripts/generate-release-notes-delivery.test.mjs
       - name: Install locked dependencies
         run: npm ci
       - name: Prepare example web configurations for CI
