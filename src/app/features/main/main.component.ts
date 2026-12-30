@@ -1,3 +1,4 @@
+import { UnsentLogoutService } from '@hau/core/offline/unsent-logout.service';
 import { NavigationHistoryService } from '@hau/core/navigation/navigation-history.service';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -93,6 +94,10 @@ import {
   ResolvedBottomBarEntry,
 } from '@hau/core/navigation/navigation-preferences.service';
 import { SingleCarService } from '@hau/core/navigation/single-car.service';
+import { environment } from '../../../environments/environment';
+import { OfflineStore } from '@hau/core/offline/offline-store.service';
+import { OfflineBannerComponent } from '@hau/core/offline/offline-banner.component';
+import { ImageFallbackDirective } from '@hau/shared/directive/image-fallback.directive';
 
 /** A sidebar entry. `scope`/`orgRoles` mirror the route's `data` (see main.routes.ts / ACCOUNT-CONTEXT.md). */
 export interface NavItem extends ContextScopeData {
@@ -119,6 +124,8 @@ const ICON_BASE = 'assets/icons';
   styleUrls: ['./main.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    ImageFallbackDirective,
+    OfflineBannerComponent,
     IonButtons,
     IonBackButton,
     IonToolbar,
@@ -134,6 +141,8 @@ const ICON_BASE = 'assets/icons';
   ],
 })
 export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck {
+  // Business UI hidden: see environment.showBusiness
+  readonly showBusiness = environment.showBusiness;
   private readonly _destroyRef = inject(DestroyRef);
   readonly versionService = inject(VersionService);
   private readonly device = inject(DeviceContextService);
@@ -194,6 +203,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
   };
 
   private readonly featureService = inject(FeatureService);
+  private readonly _unsentLogout = inject(UnsentLogoutService);
+  readonly offlineStore = inject(OfflineStore);
 
   private readonly allNavItems: NavItem[] = [
     {
@@ -375,6 +386,9 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
     this._hostEl.nativeElement.addEventListener('click', this._onBackClick, true);
     this.versionService.check();
     this.bootstrapFacade.bootstrap();
+    this.offlineStore.reload$
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe(() => this.bootstrapFacade.forceRefresh());
 
     this.notificationsFacade.load();
     this.notificationsSocketService.connect();
@@ -515,6 +529,12 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
     return /^\/main\/blog\/[^/]+\/edit$/.test(path);
   }
 
+  // A single article (/main/blog/:id) is a detail page with its own back button, so no tab bar/FAB.
+  get isBlogViewRoute(): boolean {
+    const path = this.currentPath.split('?')[0];
+    return path !== BLOG_ROUTES.new.fullPath && /^\/main\/blog\/[^/]+$/.test(path);
+  }
+
   // Reached via a car's own "Jurnal" tile (/main/blog?carId=X) — the path is
   // still the top-level blog route, but the list is locked to that one car
   // (see BlogListComponent isScoped), so it's a car-scoped screen just like
@@ -638,6 +658,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
       (this.isScopedCarRoute && !this.isScopedCarBottomBarRoute) ||
       this.isCarFormRoute ||
       this.isBlogWriteRoute ||
+      this.isBlogViewRoute ||
       (this.isScopedBlogRoute && !this.isScopedBlogBottomBarRoute) ||
       this.isScopedDocumentsRoute ||
       this.isAdminRoute ||
@@ -1006,7 +1027,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
     return 'garage';
   }
 
-  logout() {
+  async logout(): Promise<void> {
+    if (!(await this._unsentLogout.confirmLogout())) return;
     this.carListFacade.reset();
     this.bootstrapFacade.reset();
     this.notificationsSocketService.disconnect();
@@ -1019,7 +1041,8 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
    * Personal -> business: switching is a re-login for now (ACCOUNT-CONTEXT.md).
    * Remember the Business tab, log out and land on the login page.
    */
-  switchToBusinessAccount(): void {
+  async switchToBusinessAccount(): Promise<void> {
+    if (!(await this._unsentLogout.confirmLogout())) return;
     this.authService.setLoginTab('business');
     this.carListFacade.reset();
     this.bootstrapFacade.reset();

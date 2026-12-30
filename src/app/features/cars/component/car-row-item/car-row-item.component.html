@@ -4,7 +4,7 @@
 
     <div class="row-thumb" slot="start">
       @if (defaultPhoto) {
-        <img [src]="defaultPhoto | imageUrl" class="thumb-img" [alt]="car.make + ' ' + car.model"/>
+        <img appImageFallback [src]="defaultPhoto | imageUrl" class="thumb-img" [alt]="car.make + ' ' + car.model"/>
       } @else {
         @if (sessionContext.isBusiness()) {
           <div class="thumb-placeholder thumb-placeholder--silhouette">

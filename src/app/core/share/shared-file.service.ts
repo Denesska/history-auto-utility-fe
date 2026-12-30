@@ -4,7 +4,7 @@ import { App } from '@capacitor/app';
 import { registerPlugin } from '@capacitor/core';
 import { filter, firstValueFrom, Subscription, take, timeout } from 'rxjs';
 import { HAU_ROUTES } from '@hau/app.routes.const';
-import { AuthService } from '@hau/features/auth';
+import { AUTH_SESSION_PROVIDER } from '@hau/core/session/auth-session-provider';
 
 interface PendingFileResult {
   name?: string;
@@ -37,7 +37,7 @@ const IMPORT_ROUTE = `${HAU_ROUTES.maintenance.fullPath}/import-bmw`;
 export class SharedFileService {
   private readonly _router = inject(Router);
   private readonly _zone = inject(NgZone);
-  private readonly _auth = inject(AuthService);
+  private readonly _auth = inject(AUTH_SESSION_PROVIDER);
 
   /** The shared file waiting to be handled by the import screen; that screen clears it with {@link clear}. */
   readonly pending = signal<File | null>(null);

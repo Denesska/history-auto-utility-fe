@@ -15,6 +15,7 @@ import { addIcons } from 'ionicons';
 import { chevronBackOutline, chevronForwardOutline } from 'ionicons/icons';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PhotoViewerService } from '@hau/shared/component/photo-lightbox/photo-viewer.service';
+import { ImageFallbackDirective } from '@hau/shared/directive/image-fallback.directive';
 
 export interface PhotoItem {
   url: string;
@@ -27,7 +28,7 @@ export interface PhotoItem {
   styleUrls: ['./photo-carousel.component.scss'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ImageUrlPipe, IonIcon, TranslocoPipe],
+  imports: [ImageFallbackDirective, ImageUrlPipe, IonIcon, TranslocoPipe],
 })
 export class PhotoCarouselComponent implements OnChanges {
   @Input() photos: PhotoItem[] = [];

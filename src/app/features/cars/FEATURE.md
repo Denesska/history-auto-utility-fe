@@ -8,6 +8,8 @@ car hangs (history, documents, reports, plan, notes, journal, sharing).
 
 ### The garage list
 
+In the phone app the garage stays readable without signal, from the last saved data.
+
 - What the garage shows depends on the account context you logged into
   (personal or business — see `ACCOUNT-CONTEXT.md`):
   - **Personal:** the cars **you own**, cars **shared with you personally**
@@ -134,6 +136,10 @@ returns you to that car's page, unchanged. Bulk-importing many cars at once
 
 ### A car's hub screen
 
+With only one car (personal account) the garage is never shown, so the "Trips
+shared with me" block appears at the bottom of that car's screen, only when
+there is something in it.
+
 The car's own landing screen leads with a full-bleed **photo carousel** (tap to
 open full screen, where you can pinch or double-tap/double-click to zoom in),
 then the car's name, plate, and its sections. In a
@@ -255,6 +261,14 @@ On the other side, a car shared **with you** shows **who owns it** ("Shared by
 with me" list (cards and compact rows) and on the car's own screen. Your role is what
 gates the actions you see on that car — a Viewer, for instance, gets no add/edit
 buttons anywhere.
+
+Opening a car you were invited to but haven't answered yet (from the push
+notification, the notifications list or a link) shows an **invitation screen**:
+the car's photo (or its silhouette) in the background and, over it, who invited
+you, the make, model, year and plate, your role with a short explanation, and
+**Accept** / **Refuse**. Accept removes the screen and opens the car. Refuse
+confirms with a message and returns you to the garage. If the invitation was
+withdrawn or you no longer have access, you are told so and taken to the garage.
 
 ### User assignment (Utilizator)
 
@@ -416,6 +430,9 @@ are simply not drawn for now. Scanning the same certificate file again within 7
 days returns the earlier result instantly.
 
 ## Implementation
+
+- **Without signal (native)**: the garage comes from the saved bootstrap (`core/offline/FEATURE.md`);
+  car images that cannot load fall back to the placeholder via `appImageFallback`.
 
 **Public API: `index.ts`** exports `CARS_ROUTES`, `provideCarsCarPage` and the car-list/car-details/car-notes/car-access/car-wishes facades and NGXS states (`CarListFacade`/`CarListState`, `CarDetailsFacade`/`CarDetailsState`, `CarNotesFacade`/`CarNotesState`, `CarAccessFacade`/`CarAccessState`, `CarWishesFacade`/`CarWishesState`) — what the shell and other features (maintenance, notifications, settings, organization) import from `cars/`. The route array and lazy-loaded pages are not exported. In the other direction, `cars-details.component.ts` no longer imports `maintenance/`'s or `documents/`'s barrels at all (3d-2 refactor): the deadlines card, the expiry strip and the "Documente" hub tile's sub-label now come from each feature's own `CarDeadlineSource`/`CarTabContribution.subLabel` contributions (see `core/car-page/FEATURE.md`), and `CarDetailsState` no longer loads either feature's data (`loadCarDocuments`/`loadMaintenanceRecords`, and their `carDocuments$`/`maintenanceRecords$` selectors, are gone; `DeleteDocument`/`DeleteMaintenanceRecord` went with them — their only consumers now go through `DocumentsFacade`/`MaintenanceFacade` directly). One unrelated, pre-existing exception: `car-wishlist-panel.component.ts` still imports `SERVICE_TYPE_CONFIG`/`serviceTypeConfig` from `maintenance/`'s barrel (static label/icon config for a wish's `service_type`, the same enum maintenance records use — no facade, no HTTP, nothing feature-gated) — out of scope for 3d-2, which only covers the car hub's documents/maintenance *data* coupling, not this static-config one.
 
@@ -692,6 +709,21 @@ days returns the earlier result instantly.
   the Prisma `select` shape) — `organization.component.ts`'s
   `showDriverAssignment` computed then hides the current-user/"assign"
   trailing button entirely so there's nothing to tap through to a 403.
+- **Invitation screen** (`component/car-invitation/`, hosted by `cars-details`
+  as an `ion-content` `slot="fixed"` layer, so the shell header and back button
+  stay usable). `CarDetailsState` keeps the last load failure (`loadError`:
+  car id + HTTP status) and drops another car's `item` when a new load starts.
+  On "no access" only (`GET /car/:id` answers 200 with an empty body, which `CarDetailsState` turns into a 404
+  load error; a real 403/404 counts too), `cars-details` calls `service/car-invitation-api.service.ts`
+  (hand-written, not in the generated client): a pending invite shows the
+  screen, 403/404 means toast + garage (URL replaced); network/server errors
+  are never treated as "no access". A business session skips the call. Accept
+  goes through `CarAccessFacade.acceptInvitation` and reruns the page's loaders
+  (`_loadPage`); Refuse is `leaveAccess`. Both reload `NotificationsFacade`.
+  Backend: `GET /car/:carId/access/invitation` returns only the caller's own
+  pending invite (make, model, variant, year, plate, role, inviter's name,
+  default photo); `DELETE /car/:carId/access/leave` on a pending row also
+  deletes the invitee's `CAR_SHARED` notification (the owner is not notified).
 - `remove-car-panel/` — the sold/restore/delete bottom sheet. Emits
   `markSold` / `restore` / `deletePermanently` / `closed`; the host decides
   what to do.
@@ -1151,6 +1183,10 @@ details are in `history-auto-utility-be/src/modules/ai-usage/FEATURE.md`.
   pattern as the photo lightbox), so a card's overflow/transform can't clip the fixed overlay and
   clicks inside it never bubble to the card. The badge click also stops propagation/default.
   `ReminderMuteService` reloads mutes via an effect on `SessionContextService.context`.
+
+### Shared trips on the single-car hub (2026-12-30)
+
+`cars-details` renders `<app-shared-trips-section>` (trips barrel) when the context is personal and `SingleCarService.singleCar()` is the hub's car. The empty host is hidden in the scss so it takes no flex gap. With zero cars the garage is not redirected and `cars-list` shows the section as usual.
 
 ### Share search and owner info (2026-10-23)
 

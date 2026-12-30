@@ -32,6 +32,11 @@ export class TripsService {
   /** Emits after a trip was created, edited, finished, reopened, deleted or a share was accepted/declined/left (drives the car hub tile's subtitle). */
   readonly tripsChanged$ = this._tripsChanged$.asObservable();
 
+  /** For writes made elsewhere (the outbox sender). */
+  notifyChanged(): void {
+    this._tripsChanged$.next();
+  }
+
   /** All trips of a car, each with its `summary` (no `expenses`). */
   getTripsForCar(carId: number): Observable<Trip[]> {
     return this._http.get<Trip[]>(`${this._base}/car/${carId}`);
@@ -71,6 +76,16 @@ export class TripsService {
 
   deleteTrip(tripId: number): Observable<unknown> {
     return this._http.delete(`${this._base}/${tripId}`).pipe(tap(() => this._tripsChanged$.next()));
+  }
+
+  /** Removes the trip from the caller's lists only; a shared participant also leaves it. */
+  hideTrip(tripId: number) {
+    return this._http.post<{ hidden: boolean; left_share: boolean }>(`${this._base}/${tripId}/hide`, {})
+      .pipe(tap(() => this._tripsChanged$.next()));
+  }
+
+  unhideTrip(tripId: number) {
+    return this._http.delete(`${this._base}/${tripId}/hide`).pipe(tap(() => this._tripsChanged$.next()));
   }
 
   addExpense(tripId: number, payload: TripExpensePayload): Observable<TripExpense> {

@@ -28,6 +28,7 @@ import { AppUpdateService } from '@hau/core/app-update/app-update.service';
 import { DeviceContextService } from '@hau/core/device/device-context.service';
 import { SingleCarService } from '@hau/core/navigation/single-car.service';
 import { HAU_ROUTES } from '@hau/app.routes.const';
+import { NotificationsFacade } from '@hau/shared/state/notifications/notifications.facade';
 import { CARS_ROUTES } from '@hau/features/cars';
 import { tripRootPath } from '@hau/features/trips';
 import { addIcons } from 'ionicons';
@@ -83,6 +84,7 @@ export class AppComponent implements OnInit {
     // family of CSS vars; see core/device/FEATURE.md).
     _deviceContext: DeviceContextService,
     private readonly appUpdate: AppUpdateService,
+    private readonly notificationsFacade: NotificationsFacade,
   ) {
     languageSync.start();
     defaultCurrency.start();
@@ -109,15 +111,18 @@ export class AppComponent implements OnInit {
       void App.addListener('resume', () => void this.appUpdate.checkThrottled());
     }
 
-    if (Capacitor.getPlatform() === 'android') {
+    if (Capacitor.isNativePlatform()) {
       this.initializePushNotificationTaps();
+    }
+
+    if (Capacitor.getPlatform() === 'android') {
       this.initializeExitOnBackButton();
     }
 
     if (Capacitor.getPlatform() === 'web' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', event => {
         if (event.data?.type === 'navigate') {
-          void this.zone.run(() => this.router.navigateByUrl(event.data.url));
+          void this.zone.run(() => this.openFromNotification(event.data.url));
         }
       });
     }
@@ -136,7 +141,8 @@ export class AppComponent implements OnInit {
         this.resetExitSequence();
         // Outrank Ionic's own page-stack pop (priority 0) so system Back follows
         // the navigation history like every in-app Back; overlays (100) still win.
-        if (this.navHistory.canGoBack()) {
+        // With no history (a page reopened at cold start) back() goes to the logical parent.
+        if (this.navHistory.canGoBack() || this.normalizedRouterUrl().startsWith('/main/')) {
           event.detail.register(1, () =>
             this.zone.run(() => this.navHistory.back()),
           );
@@ -225,16 +231,24 @@ export class AppComponent implements OnInit {
           return;
         }
         const url = this.buildNotificationUrl(action.notification.data);
-        void this.zone.run(() => this.router.navigateByUrl(url));
+        void this.zone.run(() => this.openFromNotification(url));
       },
     );
   }
 
+  /** The push was sent because this device wasn't connected, so an app already open has an outdated list. */
+  private openFromNotification(url: string): void {
+    if (this.router.url.startsWith(HAU_ROUTES.main.fullPath)) this.notificationsFacade.load();
+    void this.router.navigateByUrl(url);
+  }
+
   private buildNotificationUrl(data: Record<string, any>): string {
+    // A trip invite opens the notifications list, where it is accepted. A car invite opens the car page, which asks.
+    if (data?.['type'] === 'TRIP_SHARED') return HAU_ROUTES.settings.fullPath;
     const navigableTypes = ['CAR_SHARED', 'CAR_ACCESS_ROLE_CHANGED'];
     try {
       const payload = JSON.parse(data?.['payload'] ?? '{}');
-      if (['TRIP_SHARED', 'TRIP_SHARE_ACCEPTED'].includes(data?.['type']) && payload.tripId != null) {
+      if (data?.['type'] === 'TRIP_SHARE_ACCEPTED' && payload.tripId != null) {
         return tripRootPath(Number(payload.tripId));
       }
       if (navigableTypes.includes(data?.['type']) && payload.carId != null) {

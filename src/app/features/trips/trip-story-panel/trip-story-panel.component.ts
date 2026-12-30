@@ -42,6 +42,7 @@ import {
 } from '../trips.model';
 import { TripsService } from '../trips.service';
 import { formatMoney, formatTripDay } from '../trips.util';
+import { ImageFallbackDirective } from '@hau/shared/directive/image-fallback.directive';
 
 const MAX_PHOTOS = 12;
 const STATUS_MESSAGE_COUNT = 8;
@@ -84,7 +85,7 @@ interface PreviewBlockVm {
   templateUrl: 'trip-story-panel.component.html',
   styleUrls: ['./trip-story-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [IonIcon, IonSpinner, TranslocoPipe, FullscreenPanelComponent],
+  imports: [ImageFallbackDirective, IonIcon, IonSpinner, TranslocoPipe, FullscreenPanelComponent],
 })
 export class TripStoryPanelComponent implements OnInit, OnDestroy {
   private readonly _elRef = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -445,6 +446,7 @@ export class TripStoryPanelComponent implements OnInit, OnDestroy {
       TRIP_STORY_NOT_ENOUGH_CONTENT: 'trips.story.errors.notEnough',
       TRIP_STORY_INVALID_PHOTO: 'trips.story.errors.invalidPhoto',
       TRIP_STORY_PHOTO_UNAVAILABLE: 'trips.story.errors.photoUnavailable',
+      TRIP_STORY_ALREADY_WRITTEN: 'trips.story.errors.alreadyWritten',
       JOURNAL_GENERATION_LIMIT: `blog.ai.limit.${body?.reason === 'weekly' ? 'weekly' : 'daily'}`,
       JOURNAL_GENERATION_RUNNING: 'blog.ai.errors.running',
       AI_DISABLED: 'trips.story.errors.busy',

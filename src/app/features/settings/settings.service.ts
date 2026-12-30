@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import type { UserPreferencesProvider } from '@hau/core/user-preferences-provider';
 
 export interface UserSettings {
     language: string;
@@ -19,7 +20,7 @@ export interface UserSettings {
 export type UpdateUserSettings = Partial<UserSettings>;
 
 @Injectable({ providedIn: 'root' })
-export class SettingsService {
+export class SettingsService implements UserPreferencesProvider {
     private readonly API_URL = `${environment.apiUrl}/user-settings`;
 
     constructor(private readonly http: HttpClient) {}

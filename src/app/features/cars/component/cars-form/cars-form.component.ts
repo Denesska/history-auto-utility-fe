@@ -326,7 +326,6 @@ export class CarsFormComponent implements OnInit, AfterViewInit {
       imagesOutline,
     });
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (this as any).isSubmitting = toSignal(this._carFacade.submitting$, {
       initialValue: false,
     });

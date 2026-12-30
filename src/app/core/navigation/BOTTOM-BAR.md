@@ -42,7 +42,7 @@ is set with the star on a car or from the dropdown in Settings.
 - On a car's screens (car page and its tabs, records, edit forms). Two exceptions keep it: the car's
   own page in single-car mode ("My car", no back button), and a car tab that is in the bar **for that
   same car** (for example Documents assigned to this car).
-- While adding a vehicle, or writing or editing a Journal entry.
+- While adding a vehicle, or reading, writing or editing a Journal entry.
 - On the Journal filtered to one car, unless Journal for that car is in the bar.
 - On a single document (view, add, edit) and inside a contract (wizard, detail).
 - On the Suppliers, Organization, Fleet costs and Admin screens, even when opened from a bar slot.

@@ -130,7 +130,13 @@
         "days": "{{doc}} pentru {{car}} expiră în {{days}}",
         "tomorrow": "{{doc}} pentru {{car}} expiră mâine",
         "today": "{{doc}} pentru {{car}} expiră astăzi",
-        "expired": "{{doc}} pentru {{car}} a expirat ieri"
+        "expired": "{{doc}} pentru {{car}} a expirat ieri",
+        "noCar": {
+          "days": "{{doc}} expiră în {{days}}",
+          "tomorrow": "{{doc}} expiră mâine",
+          "today": "{{doc}} expiră astăzi",
+          "expired": "{{doc}} a expirat ieri"
+        }
       },
       "docTypes": {
         "RCA": "RCA",
@@ -246,6 +252,15 @@
     }
   },
   "trips": {
+    "sharePhotos": {
+      "title": "Distribuie poze",
+      "choose": "Alege pozele",
+      "counter": "{{count}} din {{max}}",
+      "limit": "Poți distribui cel mult {{max}} poze odată.",
+      "toggle": "Selectează poza",
+      "submit": "Distribuie ({{count}})",
+      "progress": "Se pregătesc {{done}} din {{total}}"
+    },
     "draft": {
       "restored": "Ciornă restaurată"
     },
@@ -445,7 +460,10 @@
         "doneTitle": "Povestea ta e în Jurnal",
         "doneSubtitle": "Deschide-o ca s-o citești, s-o îmbunătățești sau s-o publici.",
         "open": "Deschide",
-        "newVersion": "Creează o versiune nouă"
+        "newVersion": "Creează o versiune nouă",
+        "sharedTitle": "Povestea călătoriei",
+        "sharedSubtitle": "Deschide-o ca să citești cum a fost călătoria.",
+        "unpublished": "Povestea nu este publicată încă."
       },
       "tone": {
         "title": "Cum să sune?",
@@ -498,7 +516,8 @@
         "invalidPhoto": "Una dintre pozele selectate nu aparține acestei călătorii. Redeschide povestea și alege din nou.",
         "photoUnavailable": "O poză nu a putut fi citită acum. Încearcă din nou într-un moment.",
         "busy": "Scriitorul de povești e ocupat acum. Încearcă din nou în câteva minute.",
-        "notFinished": "Povestea poate fi scrisă doar după ce călătoria s-a încheiat."
+        "notFinished": "Povestea poate fi scrisă doar după ce călătoria s-a încheiat.",
+        "alreadyWritten": "Altcineva a scris deja povestea acestei călătorii."
       },
       "step": "Pasul {{current}} din {{total}}",
       "next": "Înainte",
@@ -710,10 +729,20 @@
       "noFix": "Se așteaptă o poziție…",
       "saved": "Moment salvat",
       "addDetails": "Adaugă detalii",
-      "saveFailed": "Momentul nu a putut fi salvat. Încearcă din nou."
+      "saveFailed": "Momentul nu a putut fi salvat. Încearcă din nou.",
+      "tripsUnavailable": "Nu există călătorii salvate pe telefon. Conectează-te o dată ca să le încarci."
     },
     "allCars": "Toate mașinile",
-    "carFilter": "Filtrează după mașină"
+    "carFilter": "Filtrează după mașină",
+    "remove": {
+      "action": "Șterge călătoria doar pentru mine",
+      "header": "Scoți călătoria pentru tine?",
+      "message": "„{{name}}” va fi scoasă din listele și din Jurnalul tău. Rămâne pentru cel care a creat-o și pentru ceilalți. Dacă ți-a fost partajată, vei pierde accesul la ea.",
+      "confirm": "Scoate",
+      "done": "Călătoria a fost scoasă pentru tine",
+      "undo": "Anulează",
+      "failed": "Călătoria nu a putut fi scoasă. Încearcă din nou."
+    }
   },
   "navHistory": {
     "title": "Destinații trimise",
@@ -868,6 +897,7 @@
     "customDaysOverdue": "întârziat cu {{ days }} zile"
   },
   "blog": {
+    "writtenBy": "Scris de {{name}}",
     "title": "Jurnal",
     "subtitle": "Poveștile, experiențele și jurnalul mașinii tale",
     "newEntry": "Intrare nouă",
@@ -1058,6 +1088,17 @@
         "changes": "Corecturi: {{count}}",
         "noChanges": "Nu am găsit greșeli de corectat."
       }
+    },
+    "reader": {
+      "badge": "Partajat",
+      "remove": "Scoate din Jurnalul meu",
+      "addBack": "Adaugă înapoi în Jurnalul meu",
+      "editCopy": "Editează o copie",
+      "removeHeader": "Scoți din Jurnalul tău?",
+      "removeMessage": "Dispare doar din Jurnalul tău. Autorul și ceilalți îl păstrează, iar tu îl poți deschide în continuare din călătorie.",
+      "removed": "Scos din Jurnalul tău",
+      "restored": "Adăugat înapoi în Jurnalul tău",
+      "failed": "Ceva nu a mers. Încearcă din nou."
     }
   },
   "documents": {
@@ -1102,7 +1143,8 @@
       "REGISTRATION": "Certificat de înmatriculare",
       "ROAD_TAX": "Impozit auto",
       "ROV_PICKER": "Viniete",
-      "ROV_FOREIGN": "Vinietă"
+      "ROV_FOREIGN": "Vinietă",
+      "OTHER": "Alt document"
     },
     "typeAbbr": {
       "RCA": "RCA",
@@ -1143,7 +1185,9 @@
         "policyholder": "Asigurat",
         "cnpId": "CNP / Serie CI",
         "supplier": "Furnizor (din director)",
-        "noSupplier": "— niciunul —"
+        "noSupplier": "— niciunul —",
+        "title": "Denumire",
+        "notes": "Notițe"
       },
       "placeholders": {
         "provider": "ex. Allianz-Țiriac",
@@ -1154,7 +1198,9 @@
         "totalAmount": "ex. 1036.14",
         "bonusMalus": "ex. B8",
         "policyholder": "ex. Ion Popescu",
-        "cnpId": "ex. 1900101012345"
+        "cnpId": "ex. 1900101012345",
+        "title": "Amendă parcare, Autorizație, Calcule",
+        "notes": "Detalii pe care vrei să le ții minte"
       },
       "selectType": "Selectează tipul",
       "selectVehicle": "Selectează vehiculul",
@@ -1162,7 +1208,8 @@
         "documentTypeRequired": "Tipul documentului este obligatoriu.",
         "vehicleRequired": "Vehiculul este obligatoriu.",
         "validFromRequired": "Data de început a valabilității este obligatorie.",
-        "validUntilRequired": "Data de sfârșit a valabilității este obligatorie."
+        "validUntilRequired": "Data de sfârșit a valabilității este obligatorie.",
+        "titleRequired": "Denumirea este obligatorie."
       },
       "statusOptions": {
         "active": "Activ",
@@ -1204,7 +1251,13 @@
       },
       "viewCurrentFile": "Vezi fișierul",
       "uploadFailed": "Documentul a fost salvat, dar fișierul nu a putut fi încărcat. Deschide documentul și atașează-l din nou.",
-      "bnrConversionHint": "Suma va fi convertită automat în RON la cursul BNR din data „Valabil de la” (ziua plății)."
+      "bnrConversionHint": "Suma va fi convertită automat în RON la cursul BNR din data „Valabil de la” (ziua plății).",
+      "file": {
+        "required": "Atașează un fișier.",
+        "tooLarge": "Fișierul depășește limita de 5 MB.",
+        "unsupported": "Acest format de fișier nu este acceptat pentru tipul ales."
+      },
+      "uploadHintOther": "PDF, imagini, Word, Excel, PowerPoint, OpenDocument, RTF, TXT sau CSV, maximum 5 MB"
     },
     "detail": {
       "documentInfo": "Informații document",
@@ -1236,7 +1289,9 @@
       "createSuccess": "Documentul a fost salvat cu succes.",
       "createError": "Eroare la salvarea documentului. Încearcă din nou.",
       "updateSuccess": "Documentul a fost actualizat cu succes.",
-      "updateError": "Eroare la actualizarea documentului. Încearcă din nou."
+      "updateError": "Eroare la actualizarea documentului. Încearcă din nou.",
+      "otherLimit": "Ai atins limita de 20 de documente de tip „Alt document” aici. Șterge unul ca să adaugi altul.",
+      "carlessOwnerOnly": "Doar proprietarul mașinii poate scoate documentul de pe ea."
     },
     "list": {
       "hasFile": "Are fișier atașat",
@@ -1268,9 +1323,18 @@
         "ended": "Încheiată pe {{date}}",
         "upcoming": "Devine valabilă pe {{date}}"
       }
-    }
+    },
+    "noCar": "Fără mașină"
   },
   "cars": {
+    "invitation": {
+      "from": "{{name}} te-a invitat la această mașină",
+      "refused": "Invitația a fost refuzată cu succes.",
+      "noAccess": "Nu mai ai acces la această mașină.",
+      "loadError": "Nu am putut încărca invitația. Încearcă din nou.",
+      "acceptError": "Nu am putut accepta invitația. Încearcă din nou.",
+      "refuseError": "Nu am putut refuza invitația. Încearcă din nou."
+    },
     "favorite": {
       "add": "Marchează ca favorită",
       "remove": "Elimină de la favorite"
@@ -1847,6 +1911,17 @@
     }
   },
   "shared": {
+    "photoShare": {
+      "share": "Distribuie",
+      "offline": "Ești offline. Poți distribui pozele după ce ai conexiune.",
+      "failed": "Pozele nu au putut fi distribuite. Încearcă din nou.",
+      "partial": "Poze care nu au putut fi descărcate: {{count}}",
+      "downloaded": "Salvat în descărcări.",
+      "needsTap": "Pozele sunt pregătite.",
+      "shareNow": "Distribuie acum",
+      "blocked": "Browserul nu a putut pregăti poza.",
+      "open": "Deschide poza"
+    },
     "duplicateExpense": {
       "at": "la",
       "cancel": "Anulează",
@@ -2433,6 +2508,28 @@
         "unplugged": "Deconectat: {{ value }}"
       }
     }
+  },
+  "releaseNotes": {
+    "title": "Ce e nou",
+    "intro": "Descoperă îmbunătățirile și remedierile lansate pentru platforma ta.",
+    "currentVersion": "Versiunea ta: {{ version }}",
+    "currentUnknown": "Versiunea instalată nu a putut fi identificată.",
+    "loading": "Se încarcă istoricul versiunilor…",
+    "empty": "Notele de lansare nu sunt încă disponibile.",
+    "noDetails": "Nu au fost publicate detalii pentru această platformă.",
+    "relation": {
+      "installed": "Versiunea ta",
+      "newer": "Versiune mai nouă",
+      "earlier": "Versiune anterioară",
+      "different-build": "Compilare diferită"
+    },
+    "category": {
+      "feature": "Noutate",
+      "improvement": "Îmbunătățire",
+      "fix": "Remediere",
+      "security": "Securitate"
+    },
+    "requiresVersion": "Necesită versiunea {{ version }} sau una mai nouă"
   },
   "buildInfo": {
     "title": "Despre aplicație",
@@ -3254,7 +3351,11 @@
       "tabPersonal": "Personal",
       "tabBusiness": "Business",
       "rememberUsername": "Ține minte utilizatorul",
-      "companyAccountPersonalLogin": "Acest cont este un cont de business și nu se poate conecta ca Personal. Folosește tab-ul Business."
+      "companyAccountPersonalLogin": "Acest cont este un cont de business și nu se poate conecta ca Personal. Folosește tab-ul Business.",
+      "companyAccountUnavailable": "Acest cont este un cont de business și momentan nu poate fi folosit pentru conectare.",
+      "offline": "Nu ai conexiune la internet. Conectează-te pentru a intra în cont.",
+      "noConnection": "Nu există conexiune cu serverul.",
+      "retry": "Încearcă din nou"
     },
     "selectOrganization": {
       "title": "Alege o companie",
@@ -3414,5 +3515,32 @@
     },
     "privacyLink": "Politica de confidențialitate",
     "backToApp": "Înapoi la HAU"
+  },
+  "offline": {
+    "savedData": "Fără semnal. Vezi datele salvate la {{time}}.",
+    "logout": {
+      "title": "Ieși din cont?",
+      "message": "Înregistrări salvate pe telefon și netrimise încă: {{count}}. Dacă ieși din cont, se pierd.",
+      "confirm": "Ieși și șterge"
+    },
+    "outbox": {
+      "saved": "Salvat pe telefon. Se trimite când revine semnalul.",
+      "tryNow": "Încearcă acum",
+      "deleteTitle": "Ștergi înregistrarea netrimisă?",
+      "memory": "Amintire",
+      "title": "Netrimise încă",
+      "waiting": "Așteaptă trimiterea",
+      "failed": "Netrimis",
+      "notInTotals": "Cheltuielile care așteaptă trimiterea nu sunt incluse în totaluri.",
+      "notSent": "Netrimise: {{count}}",
+      "reason": {
+        "waiting": "Se trimite când revine semnalul.",
+        "duplicate": "Cheltuiala pare deja înregistrată. Alege ce facem.",
+        "tripGone": "Călătoria nu mai există sau nu mai ai acces la ea.",
+        "unavailable": "Acțiunea nu este disponibilă acum.",
+        "invalid": "Serverul nu a acceptat datele.",
+        "generic": "Nu a putut fi trimisă."
+      }
+    }
   }
 }

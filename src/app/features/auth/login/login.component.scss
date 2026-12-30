@@ -222,6 +222,8 @@
     border-color: rgba(15, 23, 42, 0.18);
     box-shadow: var(--hau-shadow-soft);
   }
+
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 
 .google-g {
@@ -414,6 +416,8 @@
   background: var(--hau-primary-soft);
   border-radius: var(--hau-radius-md);
 }
+
+.login-retry { margin-bottom: 16px; }
 
 .local-login-remember {
   display: flex;

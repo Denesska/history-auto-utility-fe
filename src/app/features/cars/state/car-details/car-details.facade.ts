@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { AddCarDto, CarDto } from '@hau/autogenapi/models';
 import { CarDetailsActions } from '@hau/features/cars/state/car-details/car-details.actions';
-import { CarDetailsState } from '@hau/features/cars/state/car-details/car-details.state';
+import { CarDetailsState, CarLoadError } from '@hau/features/cars/state/car-details/car-details.state';
 import { Store } from '@ngxs/store';
 import { Observable } from 'rxjs';
 
@@ -9,6 +9,7 @@ import { Observable } from 'rxjs';
 export class CarDetailsFacade {
   currentCar$: Observable<CarDto | null | undefined> = inject(Store).select(CarDetailsState.currentCar);
   loading$: Observable<boolean> = inject(Store).select(CarDetailsState.loading);
+  loadError$: Observable<CarLoadError | null> = inject(Store).select(CarDetailsState.loadError);
   submitting$: Observable<boolean> = inject(Store).select(CarDetailsState.submitting);
 
   constructor(private readonly _store: Store) { }

@@ -6,6 +6,7 @@ import {
   isForeignVignette,
   vignetteCountryOf,
 } from '@hau/shared/config/vignette-country.config';
+import { OTHER_DOCUMENT_TYPE } from '@hau/shared/utils/other-document.util';
 
 /**
  * Expiry of the car's own document of this type (the active one if several).
@@ -96,12 +97,14 @@ const dayStart = (iso: string): Date => new Date(iso.slice(0, 10) + 'T00:00:00')
  * - Newer document after a gap: the chain (and the combined bar) stays continuous-only, but
  *   `warnTarget` points at the latest-expiry document expiring after the chain end, so alerts skip
  *   the current document. Must stay in sync with the backend's identical rule.
+ * OTHER documents are unrelated to one another, so they never form a chain.
  */
 export function getCoverageChain(
   docs: readonly DocumentDto[] | null | undefined,
   docType: string,
   opts?: { country?: string | null },
 ): CoverageChain | null {
+  if (docType === OTHER_DOCUMENT_TYPE) return null;
   const wantCountry =
     docType === 'ROV' ? (opts?.country || HOME_VIGNETTE_COUNTRY) : null;
   const pool = (docs ?? []).filter(
@@ -346,12 +349,15 @@ export function calcDocStatus(
  *   every expired one is superseded — a not-expired document always runs past it;
  * - otherwise only the most recently expired one stays (the real "renew this"
  *   signal), and the older expired ones are superseded.
+ * OTHER documents are unrelated to one another: each is a kind of its own.
  */
 export function supersededDocumentIds(
   docs: readonly DocumentDto[] | null | undefined,
 ): Set<number> {
   const kindOf = (d: DocumentDto) =>
-    `${d.car_id}|${d.document_type}|${vignetteCountryOf(d) ?? ''}`;
+    d.document_type === OTHER_DOCUMENT_TYPE
+      ? `${d.document_type}|${d.id}`
+      : `${d.car_id}|${d.document_type}|${vignetteCountryOf(d) ?? ''}`;
   const expired = (d: DocumentDto) =>
     calcDocStatus(d.expiry_date).status === 'expired';
   const expiryTime = (d: DocumentDto) => new Date(d.expiry_date!).getTime();

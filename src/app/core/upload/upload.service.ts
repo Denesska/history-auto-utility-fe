@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { from, Observable, switchMap } from 'rxjs';
+import { from, Observable, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { shrinkImageIfLarge, stripImageMetadata } from '@hau/shared/utils/image-resize.util';
 
@@ -19,6 +19,13 @@ const UPLOAD_SHRINK: Partial<Record<UploadContextType, { maxDimension: number; q
  * metadata can't be removed fails the upload instead of going up as is.
  */
 const STRIP_METADATA: ReadonlySet<UploadContextType> = new Set<UploadContextType>(['trip_moment', 'trip_expense']);
+
+/** The storage refused or failed the file itself. */
+export class R2UploadError extends Error {
+  constructor(readonly status: number, statusText: string) {
+    super(`R2 upload failed: ${status} ${statusText}`);
+  }
+}
 
 export interface UploadResult {
   fileId: number;
@@ -57,15 +64,22 @@ export class UploadService {
    *   2. PUT file directly to R2 (native fetch — bypasses the withCredentials interceptor)
    *   3. Confirm upload with backend
    *
-   * Returns the fileId and fileKey on success.
+   * Returns the fileId and fileKey on success. `onUploaded` runs once the file is in storage, so a
+   * caller can retry just the confirmation (starting over then would upload it twice).
    */
-  uploadFile(file: File, contextType: UploadContextType, contextId?: number): Observable<UploadResult> {
-    return from(this._prepare(file, contextType)).pipe(
+  uploadFile(
+    file: File,
+    contextType: UploadContextType,
+    contextId?: number,
+    onUploaded?: (fileId: number) => void,
+  ): Observable<UploadResult> {
+    return from(this.prepare(file, contextType)).pipe(
       switchMap(prepared =>
-        this._requestUploadUrl(prepared, contextType, contextId).pipe(
+        this.requestUpload(prepared, contextType, contextId).pipe(
           switchMap(({ fileId, fileKey, uploadUrl }) =>
-            from(this._putToR2(uploadUrl, prepared)).pipe(
-              switchMap(() => this._confirmUpload(fileId)),
+            from(this.putFile(uploadUrl, prepared)).pipe(
+              tap(() => onUploaded?.(fileId)),
+              switchMap(() => this.confirmUpload(fileId)),
               switchMap(confirmed => [{ fileId: confirmed.fileId, fileKey }] as UploadResult[]),
             ),
           ),
@@ -90,13 +104,13 @@ export class UploadService {
     return this._http.delete<void>(`${this._apiUrl}/upload/${fileId}`);
   }
 
-  // ── Private helpers ────────────────────────────────────────────────────────
+  // ── The steps of `uploadFile`, also run one by one by the outbox ────────────
 
   /**
    * Trip contexts: always strip metadata (and shrink). Other contexts that opt in: shrink big photos only
    * (no-op when already small or not decodable).
    */
-  private _prepare(file: File, contextType: UploadContextType): Promise<File> {
+  prepare(file: File, contextType: UploadContextType): Promise<File> {
     const cfg = UPLOAD_SHRINK[contextType];
     if (STRIP_METADATA.has(contextType)) {
       return stripImageMetadata(file, cfg?.maxDimension ?? 2560, cfg?.quality ?? 0.85);
@@ -104,7 +118,7 @@ export class UploadService {
     return cfg ? shrinkImageIfLarge(file, cfg.maxDimension, cfg.quality) : Promise.resolve(file);
   }
 
-  private _requestUploadUrl(
+  requestUpload(
     file: File,
     contextType: UploadContextType,
     contextId?: number,
@@ -118,18 +132,19 @@ export class UploadService {
     });
   }
 
-  private async _putToR2(signedUrl: string, file: File): Promise<void> {
+  async putFile(signedUrl: string, file: File, signal?: AbortSignal): Promise<void> {
     const response = await fetch(signedUrl, {
       method: 'PUT',
       body: file,
       headers: { 'Content-Type': file.type },
+      signal,
     });
     if (!response.ok) {
-      throw new Error(`R2 upload failed: ${response.status} ${response.statusText}`);
+      throw new R2UploadError(response.status, response.statusText);
     }
   }
 
-  private _confirmUpload(fileId: number): Observable<ConfirmUploadResponse> {
+  confirmUpload(fileId: number): Observable<ConfirmUploadResponse> {
     return this._http.post<ConfirmUploadResponse>(`${this._apiUrl}/upload/${fileId}/confirm`, {});
   }
 }

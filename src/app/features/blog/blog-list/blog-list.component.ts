@@ -1,3 +1,4 @@
+import { JournalReaderService } from '../data/journal-reader.service';
 import { inject, ChangeDetectionStrategy, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ViewModeService } from '@hau/core/view-mode.service';
@@ -96,6 +97,7 @@ export interface CarTab {
 })
 export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
   private readonly _destroyRef = inject(DestroyRef);
+  readonly reader = inject(JournalReaderService);
   /** Page FAB is redundant while the shell "+" shows and has an action (see DeviceContextService.pageFabHidden). */
   readonly device = inject(DeviceContextService);
   readonly viewModeService = inject(ViewModeService);
@@ -104,7 +106,7 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
   });
 
   onEntryAction(
-    action: 'view' | 'edit' | 'delete' | 'pin',
+    action: 'view' | 'edit' | 'delete' | 'pin' | 'copy' | 'hide',
     entry: BlogEntryDto,
   ): void {
     if (action === 'view') this.viewEntry(entry);
@@ -114,6 +116,8 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
       });
     if (action === 'delete') void this._confirmDelete(entry);
     if (action === 'pin') this.blogFacade.togglePin(entry.id);
+    if (action === 'copy') void this.reader.editCopy(entry.id);
+    if (action === 'hide') void this.reader.confirmRemove(entry.id, () => this.blogFacade.loadEntries());
   }
 
   private async _confirmDelete(entry: BlogEntryDto): Promise<void> {
@@ -470,7 +474,10 @@ export class BlogListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
     let entries: BlogEntryDto[];
 
     if (this.isPersonalTab) {
-      entries = this.allEntries.filter(e => e.category === 'PERSONAL');
+      // A story someone else wrote about a car the viewer has no tab for still has to be listed somewhere.
+      entries = this.allEntries.filter(
+        e => e.category === 'PERSONAL' || (!e.is_author && !this.cars.some(c => c.id === e.car_id)),
+      );
     } else {
       entries = this.allEntries.filter(
         e => e.category === 'VEHICLE' && e.car_id === this.activeCarId,

@@ -18,6 +18,7 @@ import {
     AdminBucket, AdminBusinessAccessRequestDto, AdminLabelCount, AdminOrganization, AdminRange,
     AdminStats, AdminUserRow, BusinessAccessRequestStatus,
 } from './admin.model';
+import { environment } from '../../../environments/environment';
 
 const RANGES: AdminRange[] = [7, 30, 90, 365, 0];
 const PLATFORM_LABELS: Record<string, string> = { ios: 'iOS', android: 'Android', web: 'Web' };
@@ -33,6 +34,8 @@ const PLATFORM_LABELS: Record<string, string> = { ios: 'iOS', android: 'Android'
     ],
 })
 export class AdminComponent implements ViewWillEnter, ViewWillLeave {
+    // Business UI hidden: see environment.showBusiness
+    readonly showBusiness = environment.showBusiness;
     private readonly _api = inject(AdminApiService);
     private readonly _transloco = inject(TranslocoService);
     private readonly _headerActions = inject(HeaderActionsService);

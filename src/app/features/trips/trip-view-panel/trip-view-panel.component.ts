@@ -22,8 +22,13 @@ import { PhotoViewerService } from '@hau/shared/component/photo-lightbox/photo-v
 import { tripCategoryConfig } from '../trip-categories.config';
 import { Trip, TripExpense, TripMoment, TripPhoto } from '../trips.model';
 import { formatAltitude, formatSpeed, formatTripDay, formatTripTime, localDayOf } from '../trips.util';
+import { firstValueFrom } from 'rxjs';
+import { TripsService } from '../trips.service';
+import { toSharePhotos } from '../trip-share-photos-panel/trip-share-photos.util';
+import { ImageFallbackDirective } from '@hau/shared/directive/image-fallback.directive';
 
 interface ViewPhoto {
+  id: number;
   url: string;
   thumb: string;
 }
@@ -51,12 +56,13 @@ function formatAmount(amount: number, currency: string): string {
   templateUrl: 'trip-view-panel.component.html',
   styleUrls: ['./trip-view-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [IonIcon, TranslocoPipe, FullscreenPanelComponent],
+  imports: [ImageFallbackDirective, IonIcon, TranslocoPipe, FullscreenPanelComponent],
 })
 export class TripViewPanelComponent implements OnInit, OnChanges, OnDestroy {
   private readonly _elRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _renderer = inject(Renderer2);
   private readonly _viewer = inject(PhotoViewerService);
+  private readonly _tripsService = inject(TripsService);
 
   @Input({ required: true }) trip!: Trip;
   @Input({ required: true }) moment!: TripMoment;
@@ -103,6 +109,11 @@ export class TripViewPanelComponent implements OnInit, OnChanges, OnDestroy {
       list.map(p => p.url),
       index,
       this.title || 'Photo',
+      [],
+      {
+        photos: list.map(p => ({ id: p.id, url: p.url, name: this.trip.name })),
+        refresh: async () => toSharePhotos(await firstValueFrom(this._tripsService.getTripPhotos(this.trip.id)), this.trip.name),
+      },
     );
   }
 
@@ -120,7 +131,7 @@ export class TripViewPanelComponent implements OnInit, OnChanges, OnDestroy {
     this.altitude = m.altitude_m != null ? formatAltitude(m.altitude_m) : null;
     this.speed = m.speed_kmh != null ? formatSpeed(m.speed_kmh) : null;
     this.viewPhotos.set(
-      this.photos.filter(p => p.context_type === 'trip_moment' && p.context_id === m.id).map(p => ({ url: p.url, thumb: p.thumb_url ?? p.url })),
+      this.photos.filter(p => p.context_type === 'trip_moment' && p.context_id === m.id).map(p => ({ id: p.id, url: p.url, thumb: p.thumb_url ?? p.url })),
     );
     const l = m.expense_id != null ? (this.trip.expenses ?? []).find(e => e.id === m.expense_id) : undefined;
     const cfg = l ? tripCategoryConfig(l.category) : null;

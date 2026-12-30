@@ -1,5 +1,12 @@
 <ion-content class="vd-page">
-  @if (currentCar$ | async; as car) {
+  @if (invitation; as invite) {
+    <app-car-invitation
+      slot="fixed"
+      [invitation]="invite"
+      (accepted)="onInvitationAccepted()"
+      (refused)="onInvitationRefused()"
+    />
+  } @else if (currentCar$ | async; as car) {
 
     <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- SOLD / ARCHIVED VIEW                                          -->
@@ -134,7 +141,7 @@
           <div class="vd-biz-thumb-wrap">
             <div class="vd-biz-thumb" [class.is-busy]="photoSubmitting$ | async">
               @if (thumb) {
-                <img [src]="thumb.url | imageUrl" [alt]="car.make + ' ' + car.model" />
+                <img appImageFallback [src]="thumb.url | imageUrl" [alt]="car.make + ' ' + car.model" />
               } @else {
                 <app-vehicle-silhouette [make]="car.make" [model]="car.model" />
               }
@@ -357,7 +364,7 @@
           @for (chip of chips; track chip.key) {
             <button type="button" class="vd-expiry-chip" [class.vd-expiry-chip--overdue]="chip.state === 'overdue'"
                     [attr.aria-label]="'cars.details.hub.expiryStrip.chipLabel' | transloco:{
-                      name: (chip.labelKey | transloco) + (chip.flagCode ? ' ' + chip.flagCode : ''),
+                      name: (chip.label || (chip.labelKey | transloco)) + (chip.flagCode ? ' ' + chip.flagCode : ''),
                       remaining: (chip.full.key | transloco: chip.full.params)
                     }"
                     (click)="focusDeadline(chip.key)">
@@ -465,7 +472,7 @@
                         [class.vd-deadline-dot--warning]="item.state === 'warning'"
                         [class.vd-deadline-dot--overdue]="item.state === 'overdue'"></span>
                   <span class="vd-deadline-label">
-                    {{ item.labelKey | transloco }}
+                    {{ item.label || (item.labelKey | transloco) }}
                     @if (item.countryCode) {
                       <app-country-tag [code]="item.countryCode" class="vd-deadline-country"></app-country-tag>
                     }
@@ -505,7 +512,7 @@
                 <div class="vd-deadline-meta">
                   <span class="vd-deadline-detail">{{ detail.key | transloco: detail.params }}</span>
 
-                  @if (item.state !== 'ok') {
+                  @if (item.state !== 'ok' && !item.noRenew) {
                     <button type="button" class="vd-deadline-action"
                             [class.vd-deadline-action--solid]="item.state === 'overdue'"
                             (click)="$event.stopPropagation(); onDeadlineAction(item, car)">
@@ -652,6 +659,11 @@
         </div>
       </div>
 
+      <!-- Single-car mode never shows the garage, so its "trips shared with me" block lives here. -->
+      @if (sessionContext.isPersonal() && singleCarId() === car.id) {
+        <app-shared-trips-section />
+      }
+
     </div>
 
     @if (photoViewerOpen) {
@@ -666,7 +678,7 @@
         <div class="vd-photo-viewer">
           <div class="vd-photo-viewer-img" [class.is-busy]="viewerBusy">
             @if (viewerPhoto) {
-              <img [src]="viewerPhoto.url | imageUrl" [alt]="car.make + ' ' + car.model" />
+              <img appImageFallback [src]="viewerPhoto.url | imageUrl" [alt]="car.make + ' ' + car.model" />
             } @else {
               <app-vehicle-silhouette [make]="car.make" [model]="car.model" />
             }

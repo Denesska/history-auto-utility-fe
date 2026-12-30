@@ -28,6 +28,15 @@
       (click)="openEditTrip()">
       <ion-icon name="create-outline"></ion-icon>
     </button>
+    @if (photos().length) {
+      <button
+        type="button"
+        class="hau-header-icon-btn td-hdr-btn"
+        [attr.aria-label]="'trips.sharePhotos.title' | transloco"
+        (click)="sharePhotosOpen.set(true)">
+        <ion-icon name="images-outline"></ion-icon>
+      </button>
+    }
     @if (showShare()) {
       <button
         type="button"
@@ -37,19 +46,19 @@
         <ion-icon name="share-outline"></ion-icon>
       </button>
     }
-    @if (carAccess()) {
+    @if (trip()) {
       <button
         type="button"
         class="hau-header-icon-btn hau-header-icon-btn--delete td-hdr-btn"
-        [attr.aria-label]="'trips.detail.deleteTrip' | transloco"
+        [attr.aria-label]="(trip()!.can_delete ? 'trips.detail.deleteTrip' : 'trips.remove.action') | transloco"
         (click)="confirmDeleteTrip()">
-        <ion-icon name="trash-outline"></ion-icon>
+        <ion-icon [name]="trip()!.can_delete ? 'trash-outline' : 'eye-off-outline'"></ion-icon>
       </button>
     }
   }
 </ng-template>
 
-<ion-content class="td-page">
+<ion-content class="td-page" [appSwipeTabs]="diaryOn() && !!trip() && !overlayOpen()" (swipeTab)="setTab($event === 'next' ? 'diary' : 'expenses')">
   <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
@@ -105,6 +114,11 @@
                 <ion-icon name="speedometer-outline"></ion-icon>
               </button>
             }
+            @if (photos().length) {
+              <button type="button" class="td-icon-btn td-head__phone-only" [attr.aria-label]="'trips.sharePhotos.title' | transloco" (click)="sharePhotosOpen.set(true)">
+                <ion-icon name="images-outline"></ion-icon>
+              </button>
+            }
             @if (showShare()) {
               <button type="button" class="td-icon-btn td-head__phone-only" [attr.aria-label]="'trips.share.button' | transloco" (click)="openShare()">
                 <ion-icon name="share-outline"></ion-icon>
@@ -113,9 +127,9 @@
             <button type="button" class="td-icon-btn td-head__phone-only" [attr.aria-label]="'trips.detail.editTrip' | transloco" (click)="openEditTrip()">
               <ion-icon name="create-outline"></ion-icon>
             </button>
-            @if (carAccess()) {
-              <button type="button" class="td-icon-btn td-icon-btn--danger td-head__phone-only" [attr.aria-label]="'trips.detail.deleteTrip' | transloco" (click)="confirmDeleteTrip()">
-                <ion-icon name="trash-outline"></ion-icon>
+            @if (trip()) {
+              <button type="button" class="td-icon-btn td-icon-btn--danger td-head__phone-only" [attr.aria-label]="(trip()!.can_delete ? 'trips.detail.deleteTrip' : 'trips.remove.action') | transloco" (click)="confirmDeleteTrip()">
+                <ion-icon [name]="trip()!.can_delete ? 'trash-outline' : 'eye-off-outline'"></ion-icon>
               </button>
             }
           </div>
@@ -166,36 +180,7 @@
               }
             </section>
 
-            <!-- Story card: only once the trip is finished -->
-            @if (finished() && diaryOn()) {
-              <section class="td-story" [class.td-story--muted]="!storyReady() && !trip()!.journal_entry_id">
-                <div class="td-story__icon"><ion-icon name="book-outline" aria-hidden="true"></ion-icon></div>
-                <div class="td-story__text">
-                  @if (trip()!.journal_entry_id) {
-                    <h3>{{ 'trips.story.card.doneTitle' | transloco }}</h3>
-                    <p>{{ 'trips.story.card.doneSubtitle' | transloco }}</p>
-                  } @else {
-                    <h3>{{ 'trips.story.card.title' | transloco }}</h3>
-                    <p>{{ (storyReady() ? 'trips.story.card.subtitle' : 'trips.story.card.notEnough') | transloco }}</p>
-                  }
-                </div>
-                <div class="td-story__actions">
-                  @if (trip()!.journal_entry_id) {
-                    <button type="button" class="td-story__btn" (click)="openStoryEntry()">
-                      {{ 'trips.story.card.open' | transloco }}
-                    </button>
-                    <button type="button" class="td-story__btn td-story__btn--ghost" [disabled]="!storyReady()" (click)="openStory()">
-                      {{ 'trips.story.card.newVersion' | transloco }}
-                    </button>
-                  } @else {
-                    <button type="button" class="td-story__btn" [disabled]="!storyReady()" (click)="openStory()">
-                      <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
-                      {{ 'trips.story.card.create' | transloco }}
-                    </button>
-                  }
-                </div>
-              </section>
-            }
+            <ng-container [ngTemplateOutlet]="storyTpl"></ng-container>
 
             @if (unconvertedCount() > 0) {
               <div class="td-banner" role="note">
@@ -240,7 +225,15 @@
           </div>
 
           <div class="td-col td-col--list">
+            @if (totalsIncomplete()) {
+              <div class="td-banner" role="note">
+                <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+                <span>{{ 'offline.outbox.notInTotals' | transloco }}</span>
+              </div>
+            }
+            <ng-container [ngTemplateOutlet]="unsentTpl" [ngTemplateOutletContext]="{ $implicit: unsentExpenses() }"></ng-container>
             @if (!hasExpenses()) {
+              @if (!unsentExpenses().length) {
               <div class="td-empty">
                 <div class="td-empty__icon"><ion-icon name="wallet-outline"></ion-icon></div>
                 <h2 class="td-empty__title">{{ 'trips.detail.empty.title' | transloco }}</h2>
@@ -252,6 +245,7 @@
                   </button>
                 </div>
               </div>
+              }
             } @else {
               <div class="td-list-head">
                 <h2 class="td-card__title">{{ 'trips.detail.expenses' | transloco }}</h2>
@@ -296,7 +290,7 @@
                           [showRenew]="diaryOn()"
                           [renewLabel]="r.memoryLabel"
                           [renewIcon]="r.memoryIcon"
-                          [showDelete]="!r.locked"
+                          [showDelete]="!r.locked && r.expense.can_delete !== false"
                           (action)="onExpenseAction($event, r)">
                           <span rowThumbnail class="td-ico" [style.background]="r.tintVar" [style.color]="r.colorVar">
                             <ion-icon [name]="r.icon" aria-hidden="true"></ion-icon>
@@ -357,7 +351,10 @@
       } @else {
         <!-- Diary tab -->
         <div class="td-diary">
+          <ng-container [ngTemplateOutlet]="storyTpl"></ng-container>
+          <ng-container [ngTemplateOutlet]="unsentTpl" [ngTemplateOutletContext]="{ $implicit: unsentMoments() }"></ng-container>
           @if (!hasMoments()) {
+            @if (!unsentMoments().length) {
             <div class="td-empty">
               <div class="td-empty__icon"><ion-icon name="heart-outline"></ion-icon></div>
               <h2 class="td-empty__title">{{ 'trips.detail.diary.emptyTitle' | transloco }}</h2>
@@ -369,6 +366,7 @@
                 </button>
               </div>
             </div>
+            }
           } @else {
             <div class="td-list-head">
               <h2 class="td-card__title">{{ 'trips.detail.diary.title' | transloco }}</h2>
@@ -386,7 +384,7 @@
                           @if (c.thumbs.length) {
                             <span class="td-mem__photos" [style.--n]="c.thumbs.length">
                               @for (p of c.thumbs; track p.id) {
-                                <img [src]="p.thumb_url ?? p.url" alt="" loading="lazy" decoding="async" (click)="openPhotos(c, $index, $event)" />
+                                <img appImageFallback [src]="p.thumb_url ?? p.url" alt="" loading="lazy" decoding="async" (click)="openPhotos(c, $index, $event)" />
                               }
                               @if (c.photoCount > c.thumbs.length) {
                                 <span class="td-mem__more">+{{ c.photoCount - c.thumbs.length }}</span>
@@ -427,12 +425,16 @@
                           </button>
                         }
                         <div class="td-mem__actions">
-                          <button type="button" class="td-mem__edit" [attr.aria-label]="'common.edit' | transloco" (click)="openEditMoment(c.moment)">
-                            <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
-                          </button>
-                          <button type="button" class="td-mem__del" [attr.aria-label]="'trips.moment.delete.header' | transloco" (click)="confirmDeleteMoment(c.moment)">
-                            <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
-                          </button>
+                          @if (c.moment.can_edit !== false) {
+                            <button type="button" class="td-mem__edit" [attr.aria-label]="'common.edit' | transloco" (click)="openEditMoment(c.moment)">
+                              <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                            </button>
+                          }
+                          @if (c.moment.can_delete !== false) {
+                            <button type="button" class="td-mem__del" [attr.aria-label]="'trips.moment.delete.header' | transloco" (click)="confirmDeleteMoment(c.moment)">
+                              <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                            </button>
+                          }
                         </div>
                       </article>
                     }
@@ -445,6 +447,82 @@
       }
     }
   </div>
+
+  <!-- Story card (both tabs): only once the trip is finished -->
+  <ng-template #storyTpl>
+    @if (finished() && diaryOn()) {
+      @if (storyEntry(); as entry) {
+        <div class="td-story-preview">
+          <app-blog-entry-item [entry]="entry" mode="cards" [preview]="true" (action)="openStoryEntry()"></app-blog-entry-item>
+          @if (entry.is_author) {
+            <button type="button" class="td-story__btn td-story__btn--ghost" [disabled]="!storyReady()" (click)="openStory()">
+              {{ 'trips.story.card.newVersion' | transloco }}
+            </button>
+          }
+        </div>
+      } @else {
+        <section class="td-story" [class.td-story--muted]="!storyReady() && !trip()!.journal_entry_id">
+          <div class="td-story__icon"><ion-icon name="book-outline" aria-hidden="true"></ion-icon></div>
+          <div class="td-story__text">
+            @if (trip()!.journal_entry_state === 'unpublished') {
+              <h3>{{ 'trips.story.card.sharedTitle' | transloco }}</h3>
+              <p>{{ 'trips.story.card.unpublished' | transloco }}</p>
+            } @else if (trip()!.journal_entry_id && trip()!.journal_entry_is_author === false) {
+              <h3>{{ 'trips.story.card.sharedTitle' | transloco }}</h3>
+              <p>{{ 'trips.story.card.sharedSubtitle' | transloco }}</p>
+            } @else if (trip()!.journal_entry_id) {
+              <h3>{{ 'trips.story.card.doneTitle' | transloco }}</h3>
+              <p>{{ 'trips.story.card.doneSubtitle' | transloco }}</p>
+            } @else {
+              <h3>{{ 'trips.story.card.title' | transloco }}</h3>
+              <p>{{ (storyReady() ? 'trips.story.card.subtitle' : 'trips.story.card.notEnough') | transloco }}</p>
+            }
+          </div>
+          @if (trip()!.journal_entry_state !== 'unpublished') {
+            <div class="td-story__actions">
+              @if (trip()!.journal_entry_id) {
+                <button type="button" class="td-story__btn" (click)="openStoryEntry()">
+                  {{ 'trips.story.card.open' | transloco }}
+                </button>
+                @if (trip()!.journal_entry_is_author !== false) {
+                  <button type="button" class="td-story__btn td-story__btn--ghost" [disabled]="!storyReady()" (click)="openStory()">
+                    {{ 'trips.story.card.newVersion' | transloco }}
+                  </button>
+                }
+              } @else {
+                <button type="button" class="td-story__btn" [disabled]="!storyReady()" (click)="openStory()">
+                  <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+                  {{ 'trips.story.card.create' | transloco }}
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
+    }
+  </ng-template>
+
+  <!-- Saved on the phone, waiting to be sent (either tab) -->
+  <ng-template #unsentTpl let-rows>
+    @if (rows.length) {
+      <div class="td-day__rows">
+        @for (u of rows; track u.item.clientId) {
+          <article class="td-mem">
+            <button type="button" class="td-mem__body" (click)="openUnsent(u.item)">
+              <span class="td-mem__text">{{ u.title }}</span>
+              <span class="td-exp__meta">{{ u.reason }}</span>
+              <span class="td-mem__snap">
+                <span class="td-mem__snap-chip"><ion-icon [name]="u.icon" aria-hidden="true"></ion-icon>{{ u.badgeKey | transloco }}</span>
+                @if (u.item.photos.length) {
+                  <span class="td-mem__snap-chip"><ion-icon name="camera-outline" aria-hidden="true"></ion-icon>{{ u.item.photos.length }}</span>
+                }
+              </span>
+            </button>
+          </article>
+        }
+      </div>
+    }
+  </ng-template>
 
   <!-- Add FAB (phone/tablet): the action follows the tab - Expenses: expense, Diary: memory -->
   @if (trip() && !overlayOpen() && !device.pageFabHidden()) {
@@ -468,6 +546,7 @@
       [expense]="editingExpense()"
       [restore]="expenseRestore()"
       (closed)="onExpensePanelClosed()"
+      (queued)="onExpensePanelClosed()"
       (saved)="onExpenseSaved($event)"
       (savedKeepOpen)="onEntryKeptOpen()">
     </app-trip-expense-panel>
@@ -481,6 +560,7 @@
       [restore]="momentRestore()"
       [photos]="photos()"
       (closed)="onMomentPanelClosed()"
+      (queued)="onMomentPanelClosed()"
       (saved)="onMomentChanged($event)"
       (savedKeepOpen)="onEntryKeptOpen()">
     </app-trip-moment-panel>
@@ -500,6 +580,15 @@
   @if (storyPanelOpen() && trip()) {
     <app-trip-story-panel [trip]="trip()!" (closed)="onStoryPanelClosed()" (saved)="onStorySaved($event)">
     </app-trip-story-panel>
+  }
+
+  @if (sharePhotosOpen() && trip()) {
+    <app-trip-share-photos-panel
+      [tripId]="tripId"
+      [tripName]="trip()!.name"
+      [photos]="photos()"
+      (closed)="sharePhotosOpen.set(false)">
+    </app-trip-share-photos-panel>
   }
 
   <!-- Finish trip sheet -->

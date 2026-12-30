@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
-  AlertController,
   IonContent,
   IonFab,
   IonFabButton,
@@ -31,8 +30,12 @@ import { TripFormComponent } from '../trip-form/trip-form.component';
 import { tripCategoryConfig } from '../trip-categories.config';
 import { Trip, UserTripDto } from '../trips.model';
 import { TripsService } from '../trips.service';
+import { TripRemovalService } from '../trip-removal.service';
+import { TripOutboxService } from '../trip-outbox.service';
+import { TripOutboxActionsService } from '../trip-outbox-actions.service';
 import { tripDetailPath, tripLivePath, tripRootPath } from '../trips.routes.const';
 import { budgetPercent, formatMoney, formatTripDateRange, isTripOngoing } from '../trips.util';
+import { OfflineStore } from '@hau/core/offline/offline-store.service';
 
 const ALL_CARS = 'all';
 
@@ -80,9 +83,13 @@ interface TripCardVm {
 export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
   private readonly _route = inject(ActivatedRoute);
   private readonly _navCtrl = inject(NavController);
-  private readonly _alertCtrl = inject(AlertController);
+  private readonly _removal = inject(TripRemovalService);
   private readonly _transloco = inject(TranslocoService);
   private readonly _tripsService = inject(TripsService);
+  private readonly _offline = inject(OfflineStore);
+  private readonly _outbox = inject(TripOutboxService);
+  private readonly _outboxActions = inject(TripOutboxActionsService);
+  private readonly _destroyRef = inject(DestroyRef);
   private readonly _headerActions = inject(HeaderActionsService);
   private readonly _fabAction = inject(FabActionService);
   private readonly _router = inject(Router);
@@ -127,6 +134,15 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
       .map(t => this._toCard(t, showCar));
   });
 
+  /** Refused items whose trip cannot be opened any more: this is the only place left to reach them. */
+  readonly stranded = computed(() => {
+    // Only the all-cars list, once loaded, proves that a trip is not there.
+    const known = this.allMode && !this.loading() && !this.loadFailed() ? new Set(this.trips().map(t => t.id)) : null;
+    return this._outbox
+      .mine()
+      .filter(i => i.state === 'attention' && (i.errorStatus === 404 || (known !== null && !known.has(i.tripId))));
+  });
+
   // Form state for a new trip on the all-cars page.
   readonly formCarId = signal(0);
   /** Cars to choose from in the form; empty when the car is already decided. */
@@ -144,6 +160,13 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
 
   ngOnInit(): void {
     this.carId = Number(this._route.snapshot.paramMap.get('id'));
+    // Also brings a row back after "Undo".
+    this._tripsService.tripsChanged$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(() => {
+      if (this._viewActive()) this.load();
+    });
+    this._offline.reload$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(() => {
+      if (this._viewActive()) this.load();
+    });
   }
 
   // IonicRouteStrategy caches routed pages — set up / tear down shell state with the Ionic hooks.
@@ -227,6 +250,10 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
     if (cars.length > 1) this.formCars.set(cars);
   }
 
+  openStranded(): void {
+    void this._outboxActions.openList(this.stranded());
+  }
+
   /** Live screen without a preselected trip (it picks the ongoing one). */
   openLive(): void {
     void this._navCtrl.navigateForward(tripLivePath());
@@ -257,26 +284,7 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
   }
 
   async confirmDelete(trip: Trip): Promise<void> {
-    const alert = await this._alertCtrl.create({
-      header: this._transloco.translate('trips.delete.header'),
-      message: this._transloco.translate('trips.delete.message', { name: trip.name }),
-      buttons: [
-        { text: this._transloco.translate('common.cancel'), role: 'cancel' },
-        {
-          text: this._transloco.translate('common.delete'),
-          role: 'destructive',
-          handler: () => this._delete(trip),
-        },
-      ],
-    });
-    await alert.present();
-  }
-
-  private _delete(trip: Trip): void {
-    this._tripsService.deleteTrip(trip.id).subscribe({
-      next: () => this.trips.update(list => list.filter(t => t.id !== trip.id)),
-      error: () => this.load(),
-    });
+    await this._removal.confirm(trip, () => this.trips.update(list => list.filter(t => t.id !== trip.id)));
   }
 
   /** Ongoing first, then newest start date first. */

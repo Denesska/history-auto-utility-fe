@@ -8,6 +8,8 @@ import { NavigationHistoryService } from '@hau/core/navigation/navigation-histor
 import { APPLE_SIGN_IN, AppleSignInPlugin } from './apple-sign-in.plugin';
 import { appleErrorKey } from './apple-auth.util';
 import { AuthService } from './auth.service';
+import { provideRouter } from '@angular/router';
+import { OfflineStore } from '@hau/core/offline/offline-store.service';
 
 describe('Sign in with Apple', () => {
   let service: AuthService;
@@ -20,6 +22,8 @@ describe('Sign in with Apple', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: OfflineStore, useValue: jasmine.createSpyObj('OfflineStore', { clear: Promise.resolve() }) },
         { provide: APPLE_SIGN_IN, useValue: plugin },
         { provide: Store, useValue: jasmine.createSpyObj('Store', ['dispatch']) },
         { provide: NavigationHistoryService, useValue: jasmine.createSpyObj('NavigationHistoryService', ['clear']) },
@@ -96,6 +100,8 @@ describe('Sign in with Apple', () => {
     request.flush({ accessToken: 'access', ctx: { type: 'business', orgId: null } });
     expect(await second).toBe('signed-in');
     expect(saved).toHaveBeenCalledWith('access');
+    // Same as the Google and local sign-ins: another account's saved copies are wiped.
+    expect(TestBed.inject(OfflineStore).clear).toHaveBeenCalled();
     expect(window.localStorage.getItem('hau_apple_name')).toBeNull();
   });
 

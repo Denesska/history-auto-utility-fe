@@ -1,10 +1,11 @@
-import { computed, inject, Provider } from '@angular/core';
+import { computed, EnvironmentProviders, inject, provideEnvironmentInitializer, Provider } from '@angular/core';
 import { NavController } from '@ionic/angular';
 import { HAU_ROUTES } from '@hau/app.routes.const';
 import { provideNavDestinations } from '@hau/core/navigation/nav-destinations';
 import { provideNavTakeover } from '@hau/core/navigation/nav-takeover';
 import { OngoingTripService } from './ongoing-trip.service';
 import { isTripReportUrl } from './ongoing-trip.util';
+import { TripOutboxService } from './trip-outbox.service';
 import { tripRootPath } from './trips.routes.const';
 
 /**
@@ -24,6 +25,11 @@ export function provideTripsNav(): Provider {
       allLink: () => ({ commands: [HAU_ROUTES.trips.fullPath] }),
     },
   ]);
+}
+
+/** Starts the sender of what was saved without signal, so it runs without any trip page being open. */
+export function provideTripsOutbox(): EnvironmentProviders {
+  return provideEnvironmentInitializer(() => void inject(TripOutboxService));
 }
 
 /**

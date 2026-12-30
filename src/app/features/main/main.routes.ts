@@ -19,7 +19,7 @@ import {BlogFacade, BlogState, provideBlogCarPage, provideBlogNav} from '@hau/fe
 import {DocumentsFacade, DocumentsState, provideDocumentsCarPage, provideDocumentsNav} from '@hau/features/documents';
 import {MaintenanceFacade, MaintenanceState, provideMaintenanceCarPage, provideMaintenanceNav} from '@hau/features/maintenance';
 import {provideReportsCarPage, provideReportsNav} from '@hau/features/reports';
-import {provideTripsCarPage, provideTripsNav, provideTripsTakeover} from '@hau/features/trips';
+import {provideTripsCarPage, provideTripsNav, provideTripsOutbox, provideTripsTakeover} from '@hau/features/trips';
 import {provideSupplierNav} from '@hau/features/supplier';
 import {provideOrganizationNav} from '@hau/features/organization';
 import {provideSaleContractNav} from '@hau/features/sale-contract';
@@ -93,6 +93,7 @@ export const mainRoutes: Routes = [
             provideTripsNav(),
             // An ongoing trip takes over the bar's last slot and the centre "+" (core/navigation/BOTTOM-BAR.md).
             provideTripsTakeover(),
+            provideTripsOutbox(),
             provideCarsNav(),
             provideSupplierNav(),
             provideOrganizationNav(),

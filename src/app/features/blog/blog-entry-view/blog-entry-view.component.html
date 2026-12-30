@@ -6,7 +6,17 @@
          Deliberately outside the @if(entry) below (re-guarded internally instead): the
          ViewChild must exist by the time ionViewWillEnter runs, which is before entry first loads. -->
     <ng-template #headerActionsTpl>
-      @if (entry) {
+      @if (entry && !entry.is_author) {
+        <button class="hau-header-icon-btn" [disabled]="reader.copying()" [attr.aria-label]="'blog.reader.editCopy' | transloco" [title]="'blog.reader.editCopy' | transloco" (click)="editCopy()">
+          <ion-icon name="copy-outline"></ion-icon>
+        </button>
+        @if (!entry.is_hidden) {
+          <button class="hau-header-icon-btn" [attr.aria-label]="'blog.reader.remove' | transloco" [title]="'blog.reader.remove' | transloco" (click)="removeFromJournal()">
+            <ion-icon name="eye-off-outline"></ion-icon>
+          </button>
+        }
+      }
+      @if (entry?.is_author) {
         <button class="hau-header-icon-btn" [attr.aria-label]="'common.edit' | transloco" (click)="editEntry()">
           <ion-icon name="create-outline"></ion-icon>
         </button>
@@ -70,12 +80,17 @@
 
             <p class="entry-meta">
               <span>{{ entry.date | localDate:'d MMMM y' }}</span>
+              @if (!entry.is_author) { <span>{{ 'blog.writtenBy' | transloco: { name: entry.author_name } }} <span class="tag-chip tag--blue">{{ 'blog.reader.badge' | transloco }}</span></span> }
               @if (entry.car_name) { <span>{{ entry.car_name }}</span> }
               @if (entry.km !== null) { <span>{{ entry.km | number }} km</span> }
               @if (entry.price !== null) { <span>{{ entry.price | number }} RON</span> }
               <span>{{ 'blog.readingTime' | transloco: { minutes: minutes } }}</span>
             </p>
           </header>
+
+          @if (!entry.is_author && entry.is_hidden) {
+            <button type="button" class="back-link" (click)="addBack()">{{ 'blog.reader.addBack' | transloco }}</button>
+          }
 
           <app-journal-article
             [doc]="entry.content_json"
@@ -118,12 +133,14 @@
                     </button>
                   </li>
                 }
-                <li>
-                  <button type="button" class="series-add" (click)="writeNextPart()">
-                    <span class="series-num"><ion-icon name="add-outline"></ion-icon></span>
-                    <span class="series-title">{{ 'blog.series.writeNext' | transloco }}</span>
-                  </button>
-                </li>
+                @if (entry.is_author) {
+                  <li>
+                    <button type="button" class="series-add" (click)="writeNextPart()">
+                      <span class="series-num"><ion-icon name="add-outline"></ion-icon></span>
+                      <span class="series-title">{{ 'blog.series.writeNext' | transloco }}</span>
+                    </button>
+                  </li>
+                }
               </ol>
 
               @if (previousPart || nextPart) {

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { NavigationHistoryService } from '@hau/core/navigation/navigation-history.service';
 import { CARS_ROUTES } from '@hau/features/cars/cars.routes.const';
@@ -13,10 +14,17 @@ import { TranslocoService } from '@jsverse/transloco';
 import { Action, Selector, State, StateContext } from '@ngxs/store';
 import { take } from 'rxjs';
 
+export interface CarLoadError {
+  carId: number;
+  status: number;
+}
+
 export interface CarDetailsStateModel {
   currentCar: {
     item?: CarDto | null;
     loading: boolean;
+    /** Why the last load failed — tells "no access" apart from a network or server error. */
+    error?: CarLoadError | null;
   };
   submitting: boolean;
 }
@@ -56,22 +64,41 @@ export class CarDetailsState {
   }
 
   @Selector()
+  static loadError(state: CarDetailsStateModel): CarLoadError | null {
+    return state.currentCar.error ?? null;
+  }
+
+  @Selector()
   static submitting(state: CarDetailsStateModel): boolean {
     return state.submitting;
   }
 
   @Action(CarDetailsActions.LoadCurrentCar)
   loadCurrentCar(
-    { dispatch }: StateContext<CarDetailsStateModel>,
+    { dispatch, getState, patchState }: StateContext<CarDetailsStateModel>,
     { id }: CarDetailsActions.LoadCurrentCar,
   ) {
+    const { item, loading } = getState().currentCar;
+    // Never leave another car's data on screen while (or after failing) loading this one.
+    patchState({
+      currentCar: {
+        item: item?.id === Number(id) ? item : null,
+        loading,
+        error: null,
+      },
+    });
     this._carService
       .carControllerGetCar({ id })
       .pipe(take(1))
       .subscribe({
+        // No access or no such car: the server answers 200 with an empty body, not 403/404.
         next: response =>
-          dispatch(new CarDetailsActions.LoadCurrentCarSuccess(response)),
-        error: err => dispatch(new CarDetailsActions.LoadCurrentCarError(err)),
+          dispatch(
+            response
+              ? new CarDetailsActions.LoadCurrentCarSuccess(response)
+              : new CarDetailsActions.LoadCurrentCarError(new HttpErrorResponse({ status: 404 }), id),
+          ),
+        error: err => dispatch(new CarDetailsActions.LoadCurrentCarError(err, id)),
       });
   }
 
@@ -91,13 +118,14 @@ export class CarDetailsState {
   @Action(CarDetailsActions.LoadCurrentCarError)
   loadCurrentCarError(
     { patchState }: StateContext<CarDetailsStateModel>,
-    { err }: CarDetailsActions.LoadCurrentCarError,
+    { err, id }: CarDetailsActions.LoadCurrentCarError,
   ) {
     console.error('Error loading car:', err);
     patchState({
       currentCar: {
         item: null,
         loading: false,
+        error: { carId: Number(id), status: err.status },
       },
     });
   }

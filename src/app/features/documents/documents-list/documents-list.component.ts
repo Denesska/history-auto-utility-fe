@@ -72,6 +72,7 @@ import {
 import { combineLatest, take } from 'rxjs';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { DeviceContextService } from '@hau/core/device/device-context.service';
+import { customDocTitle } from '@hau/shared/utils/other-document.util';
 
 export interface DocViewModel {
   doc: DocumentDto;
@@ -112,12 +113,18 @@ function buildViewModel(
     status,
     daysLeft,
     urgency: daysLeft === null ? null : docUrgencyClass(daysLeft),
+    // An "other" document goes by the user's title.
     typeLabel:
+      customDocTitle(doc) ??
       transloco.translate(docLabelKey(doc)) +
-      (country
-        ? ` ${country} ${transloco.translate(countryNameKey(country))}`
-        : ''),
-    carLabel: car ? `${car.make} ${car.model}` : '—',
+        (country
+          ? ` ${country} ${transloco.translate(countryNameKey(country))}`
+          : ''),
+    carLabel: car
+      ? `${car.make} ${car.model}`
+      : doc.car_id == null
+        ? transloco.translate('documents.noCar')
+        : '—',
     isActive: doc.is_active !== false,
     progressPercent: calcDocProgress(doc.issue_date, doc.expiry_date),
     continuedUntil: null,
@@ -160,7 +167,8 @@ export class DocumentsListComponent
   private readonly cars = signal<CarDto[]>([]);
 
   // ── Filter state ─────────────────────────────────────────────────
-  readonly selectedCarId = signal<number | 'all'>('all');
+  /** 'none' = only the documents that belong to no car. */
+  readonly selectedCarId = signal<number | 'all' | 'none'>('all');
   readonly selectedType = signal<string>('all');
   readonly selectedStatus = signal<DocStatus | 'all'>('all');
   readonly searchQuery = signal('');
@@ -216,6 +224,11 @@ export class DocumentsListComponent
         value: c.id,
         label: `${c.make} ${c.model}`,
       })),
+      // Offered only when there is something to show under it.
+      ...(this.selectedCarId() === 'none' ||
+      this.allDocs().some(d => d.doc.car_id == null)
+        ? [{ value: 'none', label: this._transloco.translate('documents.noCar') }]
+        : []),
     ];
   }
 
@@ -331,7 +344,9 @@ export class DocumentsListComponent
 
   // ── Filters ───────────────────────────────────────────────────────
   onCarChange(value: string | number): void {
-    this.selectedCarId.set(value === 'all' ? 'all' : Number(value));
+    this.selectedCarId.set(
+      value === 'all' || value === 'none' ? value : Number(value),
+    );
     this.applyFilters();
   }
 
@@ -364,7 +379,9 @@ export class DocumentsListComponent
     let docs = this.allDocs();
 
     const selectedCarId = this.selectedCarId();
-    if (selectedCarId !== 'all') {
+    if (selectedCarId === 'none') {
+      docs = docs.filter(d => d.doc.car_id == null);
+    } else if (selectedCarId !== 'all') {
       docs = docs.filter(d => d.doc.car_id === selectedCarId);
     }
     const selectedType = this.selectedType();
@@ -428,7 +445,7 @@ export class DocumentsListComponent
     const carId = this.selectedCarId();
     void this._router.navigate([DOCUMENTS_ROUTES.add.fullPath], {
       // Preselects, without locking, the car the list is filtered to.
-      queryParams: carId === 'all' ? {} : { preferCarId: carId },
+      queryParams: typeof carId === 'number' ? { preferCarId: carId } : {},
     });
   }
 

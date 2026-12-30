@@ -2,6 +2,9 @@
 
 ## Functionality
 
+While business is temporarily hidden (test and production), organization and business
+account approval notifications are not listed or counted outside a business session.
+
 The app notifies a user about things that need their attention, in-app and (when they're not
 actively using the app) by push/email:
 
@@ -46,11 +49,19 @@ notification marks it read and (for car-related types) opens that car, "Mark all
 a dismiss (×) button. Car-share and organization-invite rows show an Accept button instead of the
 dismiss text, and that button disappears once the invite has actually been accepted (checked
 against the live car/organization list, not just the notification's own state, so a stale
-notification never offers to accept an invite twice). New notifications arrive live while the app
-is open; if a user isn't connected, the notification still shows up the next time the list is
+notification never offers to accept an invite twice). Tapping a car invitation row (not its Accept
+button) opens the car's invitation screen, where it can be accepted or refused; a refused invitation
+disappears from the list. Tapping the phone or browser notification of a car invitation opens that
+same screen; the one for a trip invitation opens this list, so it can be accepted there. New
+notifications arrive live while the app is open; if a user isn't connected, the notification still shows up the next time the list is
 loaded, and (except where noted above) a push notification is sent instead.
 
 ## Implementation
+
+`NotificationsFacade` filters `ORG_*` and `BUSINESS_ACCESS_*` types out of `items$` and
+`unreadCount$` when `environment.showBusiness` is `false` and the session is not business
+(see `features/auth/FEATURE.md`). Nothing is deleted; setting the flag to `true` shows them
+again. Push notification texts are sent by the backend and are not affected.
 
 **Language:** the in-app panel renders every type through Transloco keys (`sidebar.notifications.*`), never backend text. Push texts are built in `history-auto-utility-be/src/modules/notifications/push.service.ts` (`PUSH_TEXTS`, en/ro/ru for every `NotificationType`; DOCUMENT_EXPIRING/MAINTENANCE_DUE texts live in their mail templates). The recipient language is `data.lang` when the type sets it, otherwise looked up from `UserSettings.language` at send time (`resolveMailLang`, fallback en). New `NotificationType`s must add an entry in `PUSH_TEXTS`, a panel key in en/ro/ru, and pass the recipient's (not the actor's) language to any email.
 
@@ -88,6 +99,16 @@ loaded, and (except where noted above) a push notification is sent instead.
   environment. Before `getToken()`, the web registration drops a push
   subscription made with a different VAPID key, so browsers re-subscribe after a project change.
   Android needs a new build.
+- iOS: `AppDelegate.swift` swaps the APNs token for an FCM one, registered with platform `IOS`. It needs
+  `GoogleService-Info.plist` in the build and an APNs key uploaded in the same Firebase project. The backend sends iOS
+  the Android content plus the default sound, and never retries it through the legacy project (iOS was never in it).
+- Push tap: `CAR_SHARED` opens the car page (`/main/cars/details/:id`), which shows the invitation screen while the
+  invite is pending (see `features/cars/FEATURE.md`); `TRIP_SHARED` opens `/main/settings` (the list with Accept).
+  Decided in `app.component.ts` (`buildNotificationUrl`, native) and `firebase-messaging-sw.template.js`
+  (`buildUrl`, web): keep the two in step. A tap also reloads the list when the app was already open.
+- Android notification icon: `drawable/ic_stat_hau.xml` (the car from the logo) and the accent `@color/hau_notification`, set
+  through the Firebase `default_notification_icon` / `default_notification_color` entries in `AndroidManifest.xml`. Android uses only
+  the icon's transparency, so it must stay a single-colour shape without a background. Changes need a new Android build.
 - Firebase project migration (backend `PushService`): `FIREBASE_SERVICE_ACCOUNT_PATH` is the primary
   project; the optional `FIREBASE_LEGACY_SERVICE_ACCOUNT_PATH` is the previous one. Tokens the primary
   rejects as another project's (`messaging/mismatched-credential` and similar) are retried through the

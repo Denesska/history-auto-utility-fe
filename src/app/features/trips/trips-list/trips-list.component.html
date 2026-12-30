@@ -36,6 +36,13 @@
         (valueChange)="onCarFilter($event)" />
     }
 
+    @if (stranded().length) {
+      <button type="button" class="tl-empty__btn" (click)="openStranded()">
+        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+        {{ 'offline.outbox.notSent' | transloco: { count: stranded().length } }}
+      </button>
+    }
+
     @if (loading()) {
       @for (_ of [1, 2, 3]; track $index) {
         <div class="tl-skeleton"><ion-skeleton-text animated></ion-skeleton-text></div>

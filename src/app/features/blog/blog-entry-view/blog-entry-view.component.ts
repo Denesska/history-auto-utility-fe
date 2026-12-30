@@ -35,7 +35,7 @@ import {
   constructOutline,
   mapOutline,
   waterOutline,
-  carOutline,
+  carOutline, copyOutline, eyeOffOutline,
 } from 'ionicons/icons';
 import { BlogEntryDto, BlogImageDto, BlogSeriesPartDto } from '@hau/autogenapi/models';
 import { BlogFacade } from '@hau/features/blog/state/blog.facade';
@@ -48,6 +48,7 @@ import { PhotoViewerService } from '@hau/shared/component/photo-lightbox/photo-v
 import { LoaderComponent } from '@hau/shared/component/loader/loader.component';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { filter, take } from 'rxjs';
+import { JournalReaderService } from '../data/journal-reader.service';
 import { JournalArticleComponent } from '../components/journal-article/journal-article.component';
 import { docImageSources, readingMinutes, toStoredSrc } from '../content/journal-content';
 
@@ -95,12 +96,13 @@ export class BlogEntryViewComponent
   private readonly _route = inject(ActivatedRoute);
   private readonly _navCtrl = inject(NavController);
   private readonly _blogFacade = inject(BlogFacade);
+  readonly reader = inject(JournalReaderService);
   private readonly _transloco = inject(TranslocoService);
   private readonly _headerActions = inject(HeaderActionsService);
   private readonly _alertCtrl = inject(AlertController);
 
   constructor() {
-    addIcons({
+    addIcons({ copyOutline, eyeOffOutline,
       addOutline,
       arrowBackOutline,
       arrowForwardOutline,
@@ -236,6 +238,28 @@ export class BlogEntryViewComponent
 
   navigateToBlog(): void {
     this._navHistory.back({ fallback: '/main/blog' });
+  }
+
+  editCopy(): void {
+    if (this.entry) void this.reader.editCopy(this.entry.id);
+  }
+
+  removeFromJournal(): void {
+    const entry = this.entry;
+    if (!entry) return;
+    void this.reader.confirmRemove(entry.id, () => {
+      this._blogFacade.loadEntries();
+      this.navigateToBlog();
+    });
+  }
+
+  addBack(): void {
+    const entry = this.entry;
+    if (!entry) return;
+    this.reader.addBack(entry.id, () => {
+      this.entry = { ...entry, is_hidden: false };
+      this._blogFacade.loadEntries();
+    });
   }
 
   editEntry(): void {

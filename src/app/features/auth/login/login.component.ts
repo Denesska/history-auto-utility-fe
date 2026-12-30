@@ -14,8 +14,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AppleSignInMode, AuthService, LoginTab } from '@hau/features/auth/auth.service';
 import { appleErrorKey } from '@hau/features/auth/apple-auth.util';
 import { AUTH_ROUTES } from '@hau/features/auth/auth.routes.const';
+import { environment } from '../../../../environments/environment';
 import { LEGAL_ROUTES } from '@hau/features/legal';
 import { filter } from 'rxjs';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import { FormFieldComponent } from '@hau/shared/component/form-field/form-field.component';
 import { revealInvalidFields } from '@hau/shared/utils/form-validation';
 import { IonIcon, IonSpinner } from '@ionic/angular';
@@ -49,6 +52,9 @@ const APPLE_API_ERRORS: Record<string, string> = {
   COMPANY_ACCOUNT_PERSONAL_LOGIN: 'company_account_personal_login',
 };
 
+/** Longest a sign-in button stays blocked when nothing says the sign-in browser was closed. */
+export const GOOGLE_BUSY_MS = 15000;
+
 @Component({
   selector: 'hau-login',
   templateUrl: './login.component.html',
@@ -59,6 +65,7 @@ const APPLE_API_ERRORS: Record<string, string> = {
 })
 export class LoginComponent implements OnInit {
   readonly legalRoutes = LEGAL_ROUTES;
+  readonly showBusiness = environment.showBusiness;
 
   private readonly usernameKey = 'hau_business_username';
   // Retired: the Business login used to remember a company code; removed on load.
@@ -68,6 +75,11 @@ export class LoginComponent implements OnInit {
   readonly tab = signal<LoginTab>('personal');
   // Translation key of an informational message shown above the form (e.g. redirected from personal login).
   readonly noticeKey = signal<string | null>(null);
+  /** A browser sign-in (Google, or Apple on web/Android) is being started; a second press would open the browser again. */
+  readonly googleBusy = signal(false);
+  private googleBusyTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Web only: where to go on retry, when the auth guard sent us here because the server could not be reached. */
+  readonly offlineReturnUrl = signal<string | null>(null);
   private readonly moreContent =
     viewChild<ElementRef<HTMLElement>>('moreContent');
 
@@ -142,7 +154,14 @@ export class LoginComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(mode => this.appleMode.set(mode));
 
-    this.authService.redirectToMainIfAuthenticated(this.router);
+    const query = this.route.snapshot.queryParamMap;
+    if (query.get('offline')) {
+      // Retry navigates to the page that was asked for; no automatic redirect to the start page meanwhile.
+      this.offlineReturnUrl.set(query.get('returnUrl') || '/main');
+    } else {
+      this.authService.redirectToMainIfAuthenticated(this.router);
+    }
+    this.watchSignInBrowser();
 
     this.authService.isLoggedIn$
       .pipe(
@@ -155,19 +174,60 @@ export class LoginComponent implements OnInit {
   }
 
   loginWithGoogle() {
-    this.appleError.set(null);
-    this.authService.loginWithGoogle(this.tab());
-  }
-
-  async loginWithApple(): Promise<void> {
-    if (this.appleBusy()) {
+    if (this.googleBusy()) {
+      return;
+    }
+    if (!navigator.onLine) {
+      this.noticeKey.set('auth.login.offline');
       return;
     }
     this.appleError.set(null);
     this.noticeKey.set(null);
+    this.setGoogleBusy(true);
+    this.authService.loginWithGoogle(this.tab());
+  }
+
+  retryConnection(): void {
+    const url = this.offlineReturnUrl();
+    if (url) {
+      void this.router.navigateByUrl(url);
+    }
+  }
+
+  private setGoogleBusy(busy: boolean): void {
+    if (this.googleBusyTimer) {
+      clearTimeout(this.googleBusyTimer);
+      this.googleBusyTimer = null;
+    }
+    this.googleBusy.set(busy);
+    if (busy) {
+      this.googleBusyTimer = setTimeout(() => this.setGoogleBusy(false), GOOGLE_BUSY_MS);
+    }
+  }
+
+  /** Native: closing the sign-in browser unblocks the button right away. */
+  private watchSignInBrowser(): void {
+    if (!Capacitor.isNativePlatform()) {
+      return;
+    }
+    const listener = Browser.addListener('browserFinished', () => this.setGoogleBusy(false));
+    this.destroyRef.onDestroy(() => void listener.then((handle) => handle.remove()));
+  }
+
+  async loginWithApple(): Promise<void> {
+    if (this.appleBusy() || this.googleBusy()) {
+      return;
+    }
+    this.appleError.set(null);
+    if (!navigator.onLine) {
+      this.noticeKey.set('auth.login.offline');
+      return;
+    }
+    this.noticeKey.set(null);
 
     if (this.appleMode() === 'web') {
       // On the web the page leaves; in the Android app the in-app browser opens over this screen.
+      this.setGoogleBusy(true);
       this.authService.loginWithAppleRedirect(this.tab());
       return;
     }
@@ -192,8 +252,13 @@ export class LoginComponent implements OnInit {
     }
     // A company-managed account tried the Personal tab: explain and switch to Business.
     if (error === 'company_account_personal_login') {
-      this.selectTab('business');
-      this.noticeKey.set('auth.login.companyAccountPersonalLogin');
+      // Business UI hidden: see environment.showBusiness
+      if (this.showBusiness) {
+        this.selectTab('business');
+        this.noticeKey.set('auth.login.companyAccountPersonalLogin');
+      } else {
+        this.noticeKey.set('auth.login.companyAccountUnavailable');
+      }
       return;
     }
     this.appleError.set(appleErrorKey(error));

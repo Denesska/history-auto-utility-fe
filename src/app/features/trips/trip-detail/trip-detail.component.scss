@@ -121,6 +121,15 @@ ion-fab.td-fab { @media (min-width: 1024px) { display: none; } }
 .td-budget--over .td-budget__rest { color: var(--hau-danger-fg); opacity: 1; font-weight: 700; }
 
 // ─── Story card ─────────────────────────────────────────────────────────────
+.td-story-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+
+  app-blog-entry-item { align-self: stretch; }
+}
+
 .td-story {
   display: flex; flex-direction: column; gap: 12px;
   padding: 16px;

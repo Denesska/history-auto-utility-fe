@@ -28,6 +28,10 @@ export interface CarDeadlineItem {
   carId: number;
   kind: DeadlineKind;
   labelKey: string;
+  /** The user's own name for the item (an OTHER document): plain text, shown instead of `labelKey`. */
+  label?: string;
+  /** Nothing to renew or schedule: no action button on the card (an OTHER document). */
+  noRenew?: boolean;
   icon: string;
   state: DeadlineState;
   progressPercent: number;

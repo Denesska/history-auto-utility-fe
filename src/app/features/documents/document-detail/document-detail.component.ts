@@ -76,6 +76,7 @@ import {
   openOutline,
 } from 'ionicons/icons';
 import { combineLatest, EMPTY, switchMap, take } from 'rxjs';
+import { customDocTitle } from '@hau/shared/utils/other-document.util';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 export interface DocumentDetailVm {
@@ -87,6 +88,8 @@ export interface DocumentDetailVm {
   country: string | null;
   daysLeft: number | null;
   typeLabel: string;
+  /** What the document is called: the user's title for OTHER, else the type label. */
+  name: string;
   typeIcon: string;
   typeColor: string;
   carLabel: string;
@@ -273,7 +276,7 @@ export class DocumentDetailComponent
 
   private _pushHeaderTitle(): void {
     if (!this._viewActive) return;
-    this._headerActions.setTitle(this.vm?.typeLabel ?? null);
+    this._headerActions.setTitle(this.vm?.name ?? null);
   }
 
   get breadcrumbItems(): BreadcrumbItem[] {
@@ -282,7 +285,7 @@ export class DocumentDetailComponent
         label: this._transloco.translate('documents.title'),
         action: () => this.goBack(),
       },
-      { label: this.vm?.typeLabel ?? '' },
+      { label: this.vm?.name ?? '' },
     ];
   }
 
@@ -306,18 +309,24 @@ export class DocumentDetailComponent
     const supplier = supplierId
       ? this._suppliers.find(s => s.id === supplierId)
       : null;
+    const typeLabel = cfg
+      ? this._transloco.translate(docLabelKey(doc))
+      : doc.document_type;
     return {
       doc,
       car,
       status,
       daysLeft,
       country: vignetteCountryOf(doc),
-      typeLabel: cfg
-        ? this._transloco.translate(docLabelKey(doc))
-        : doc.document_type,
+      typeLabel,
+      name: customDocTitle(doc) ?? typeLabel,
       typeIcon: cfg?.icon ?? 'document-outline',
       typeColor: cfg?.color ?? 'slate',
-      carLabel: car ? `${car.make} ${car.model}` : '—',
+      carLabel: car
+        ? `${car.make} ${car.model}`
+        : doc.car_id == null
+          ? this._transloco.translate('documents.noCar')
+          : '—',
       fileSizeLabel: doc.file_size ? formatBytes(doc.file_size) : null,
       isPdf: ext === 'pdf',
       isImage: ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext),

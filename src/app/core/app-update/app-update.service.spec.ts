@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpBackend, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AlertController } from '@ionic/angular';
@@ -6,17 +6,23 @@ import { AppUpdateAvailability } from '@capawesome/capacitor-app-update';
 import { TranslocoService } from '@jsverse/transloco';
 import { of } from 'rxjs';
 import { DeviceContextService } from '../device/device-context.service';
-import { APP_UPDATE_PLUGIN, AppUpdateService, ServerAnswer } from './app-update.service';
+import { environment } from '../../../environments/environment';
+import { APP_UPDATE_CLIENT_INFO, APP_UPDATE_PLUGIN, AppUpdateService, ServerAnswer } from './app-update.service';
 
 interface FakeAlert {
   options: any;
   dismissed: boolean;
+  dismiss(): Promise<boolean>;
 }
 
 describe('AppUpdateService', () => {
   let alerts: FakeAlert[];
   let storeAvailability: AppUpdateAvailability | 'error';
   let openAppStore: jasmine.Spy;
+  let getAppUpdateInfo: jasmine.Spy;
+  let warn: jasmine.Spy;
+  let previousSnooze: string | null;
+  const client = { version: '0.6.6', build: 7 };
   let service: AppUpdateService;
   let http: HttpTestingController;
 
@@ -35,7 +41,8 @@ describe('AppUpdateService', () => {
   async function run(check: () => Promise<void>, server: ServerAnswer | null): Promise<any> {
     const done = check();
     await tick();
-    const request = http.expectOne(r => r.url.endsWith('/version/check'));
+    const request = http.expectOne({ method: 'POST', url: environment.apiUrl + '/version/check' });
+    expect(request.request.body).toEqual(jasmine.objectContaining({ platform: 'android', ...client }));
     if (server) request.flush(server);
     else request.error(new ProgressEvent('offline'));
     await done;
@@ -44,35 +51,45 @@ describe('AppUpdateService', () => {
   const startup = (server: ServerAnswer | null) => run(() => service.check(), server);
 
   beforeEach(() => {
+    previousSnooze = localStorage.getItem('hau.appUpdate.snooze');
     localStorage.removeItem('hau.appUpdate.snooze');
     alerts = [];
     storeAvailability = AppUpdateAvailability.UPDATE_NOT_AVAILABLE;
     openAppStore = jasmine.createSpy('openAppStore').and.resolveTo();
+    getAppUpdateInfo = jasmine.createSpy('getAppUpdateInfo').and.callFake(async () => {
+      if (storeAvailability === 'error') throw new Error('Install not allowed');
+      return { updateAvailability: storeAvailability, availableVersionCode: '9' };
+    });
+    warn = spyOn(console, 'warn');
     const alertCtrl = {
       create: async (options: any) => {
-        const alert: FakeAlert = { options, dismissed: false };
-        alerts.push(alert);
-        return {
-          present: async () => undefined,
-          dismiss: async () => (alert.dismissed = true),
-          onDidDismiss: () => new Promise(() => undefined),
+        let resolveDismiss!: () => void;
+        const dismissed = new Promise<void>(resolve => (resolveDismiss = resolve));
+        const alert: FakeAlert = {
+          options,
+          dismissed: false,
+          dismiss: async () => {
+            alert.dismissed = true;
+            resolveDismiss();
+            return true;
+          },
         };
+        alerts.push(alert);
+        return { present: async () => undefined, dismiss: alert.dismiss, onDidDismiss: () => dismissed };
       },
     };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: APP_UPDATE_CLIENT_INFO, useValue: () => Promise.resolve(client) },
         { provide: DeviceContextService, useValue: { isNative: true, platform: 'android' } },
         { provide: AlertController, useValue: alertCtrl },
         { provide: TranslocoService, useValue: { selectTranslate: (key: string) => of(key) } },
         {
           provide: APP_UPDATE_PLUGIN,
           useValue: {
-            getAppUpdateInfo: async () => {
-              if (storeAvailability === 'error') throw new Error('Install not allowed');
-              return { updateAvailability: storeAvailability, availableVersionCode: '9' };
-            },
+            getAppUpdateInfo,
             openAppStore,
           },
         },
@@ -80,9 +97,16 @@ describe('AppUpdateService', () => {
     });
     service = TestBed.inject(AppUpdateService);
     http = TestBed.inject(HttpTestingController);
+    // The test backend handles every HTTP request; no production API is contacted.
+    expect(TestBed.inject(HttpBackend) as unknown).toBe(http);
   });
 
-  afterEach(() => http.verify());
+  afterEach(async () => {
+    http.verify();
+    for (const alert of open()) await alert.dismiss();
+    if (previousSnooze === null) localStorage.removeItem('hau.appUpdate.snooze');
+    else localStorage.setItem('hau.appUpdate.snooze', previousSnooze);
+  });
 
   it('shows nothing when both say up to date', async () => {
     await startup(answer());
@@ -102,6 +126,7 @@ describe('AppUpdateService', () => {
     storeAvailability = AppUpdateAvailability.UPDATE_AVAILABLE;
     await startup(null);
     expect(titles()).toEqual(['appUpdate.title']);
+    expect(warn).toHaveBeenCalledWith('[app-update] server check failed', jasmine.objectContaining({ status: 0 }));
   });
 
   it('never blocks when the check fails', async () => {
@@ -133,8 +158,7 @@ describe('AppUpdateService', () => {
     const available = answer({ status: 'available' });
     await startup(available);
     open()[0].options.buttons[0].handler();
-    open()[0].dismissed = true;
-    (service as any).alert = null;
+    await open()[0].dismiss();
 
     await startup(available);
     expect(open()).toEqual([]);
@@ -160,5 +184,8 @@ describe('AppUpdateService', () => {
 
     await service.checkThrottled();
     http.expectNone(r => r.url.endsWith('/version/check'));
+    expect(getAppUpdateInfo).toHaveBeenCalledTimes(2);
+    expect(open()).toEqual([]);
+    expect(warn).toHaveBeenCalledWith('[app-update] server check failed', jasmine.objectContaining({ status: 0 }));
   });
 });

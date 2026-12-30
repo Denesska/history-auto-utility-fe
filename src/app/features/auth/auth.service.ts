@@ -1,6 +1,6 @@
 import { NavigationHistoryService } from '@hau/core/navigation/navigation-history.service';
 import {inject, Injectable} from '@angular/core';
-import {BehaviorSubject, catchError, filter, firstValueFrom, from, Observable, of, switchMap, take, tap, throwError} from 'rxjs';
+import {BehaviorSubject, catchError, defer, filter, firstValueFrom, from, Observable, of, switchMap, take, tap, throwError, timeout} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {map} from 'rxjs/operators';
 import { HttpClient } from '@angular/common/http';
@@ -10,14 +10,24 @@ import { Browser } from '@capacitor/browser';
 import { SecureStoragePlugin } from 'capacitor-secure-storage-plugin';
 import { HAU_ROUTES } from '@hau/app.routes.const';
 import { SessionContext, SessionContextService } from '@hau/core/session/session-context.service';
+import type { AuthSessionProvider } from '@hau/core/session/auth-session-provider';
 import { Store } from '@ngxs/store';
 import { BootstrapActions } from '@hau/shared/state/bootstrap/bootstrap.actions';
 import { SessionReset } from '@hau/core/session/session.actions';
 import { APPLE_SIGN_IN, AppleAuthorization } from './apple-sign-in.plugin';
+import { LastRouteService } from '@hau/core/navigation/last-route.service';
+import { OfflineStore } from '@hau/core/offline/offline-store.service';
 
 export type LoginTab = 'personal' | 'business';
 export type LoginContext = LoginTab;
 
+/** Outcome of asking the server about the session. Only a confirmed 401 is 'unauthenticated'; offline, timeouts and 5xx are 'unknown'. */
+export type SessionStatus = 'authenticated' | 'unauthenticated' | 'unknown';
+
+export const SESSION_CHECK_TIMEOUT_MS = 8000;
+export const REFRESH_TIMEOUT_MS = 15000;
+const REVALIDATE_EVERY_MS = 60_000;
+const PROFILE_KEY = 'hau.profile';
 /** How this device signs in with Apple: the iOS system sheet, or the browser redirect (web, Android). */
 export type AppleSignInMode = 'native' | 'web';
 
@@ -51,7 +61,7 @@ export interface UserProfile {
 @Injectable({
     providedIn: 'root'
 })
-export class AuthService {
+export class AuthService implements AuthSessionProvider {
     private API_URL = environment.apiUrl;
     private tokenKey = 'jwt';
     // Secure storage (Keychain/Keystore) is async; this cache backs the
@@ -78,9 +88,12 @@ export class AuthService {
     private readonly store = inject(Store);
     private readonly navHistory = inject(NavigationHistoryService);
     private readonly appleSignIn = inject(APPLE_SIGN_IN);
+    private readonly lastRoute = inject(LastRouteService);
+    private readonly offlineStore = inject(OfflineStore);
     private readonly loginTabKey = 'hau_login_tab';
     // Apple sends the name once; kept until the server has created the account.
     private readonly appleNameKey = 'hau_apple_name';
+    private lastSessionCheckAt = 0;
 
     constructor(private http: HttpClient) {
     }
@@ -93,7 +106,81 @@ export class AuthService {
             this.cachedToken = null;
         }
         await this.seedDevTokenIfPresent();
+        if (Capacitor.isNativePlatform()) {
+            this.restoreSavedSession();
+            this.lastRoute.start(() => this.userKey());
+        }
         this.isLoggedIn$.next(this.hasToken());
+    }
+
+    /**
+     * Native cold start: what the guards need is rebuilt from the device, so the
+     * app can open without waiting for the network. The profile is used only if
+     * it was saved for the user of the stored token; without one, the session
+     * context comes from the token's `ctx` claim (the backend still enforces it).
+     */
+    private restoreSavedSession(): void {
+        const claims = this.tokenClaims();
+        if (!claims) {
+            return;
+        }
+        const profile = this.readSavedProfile(claims.sub);
+        if (profile) {
+            this.profile$.next(profile);
+        }
+        this.sessionContext.set(profile?.ctx ?? claims.ctx);
+    }
+
+    private tokenClaims(): { sub?: string; ctx?: SessionContext } | null {
+        const payload = this.cachedToken?.split('.')[1];
+        if (!payload) {
+            return null;
+        }
+        try {
+            return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+        } catch {
+            return null;
+        }
+    }
+
+    private userKey(): string | null {
+        return this.tokenClaims()?.sub ?? null;
+    }
+
+    private readSavedProfile(sub: string | undefined): UserProfile | null {
+        try {
+            const saved = JSON.parse(window.localStorage.getItem(PROFILE_KEY) ?? 'null');
+            return sub && saved?.sub === sub ? saved.profile : null;
+        } catch {
+            return null;
+        }
+    }
+
+    /** Native only: a browser may be a shared computer. */
+    private saveProfile(profile: UserProfile): void {
+        const sub = this.userKey();
+        if (!Capacitor.isNativePlatform() || !sub) {
+            return;
+        }
+        try {
+            window.localStorage.setItem(PROFILE_KEY, JSON.stringify({ sub, profile }));
+        } catch {
+            // Best-effort: the next launch just asks the server.
+        }
+    }
+
+    private removeSavedProfile(): void {
+        try {
+            window.localStorage.removeItem(PROFILE_KEY);
+        } catch {
+            // Best-effort.
+        }
+    }
+
+    /** Where a signed-in user lands: on native, the page they left (if recent), otherwise the default. */
+    startUrl(): string {
+        const last = Capacitor.isNativePlatform() ? this.lastRoute.read(this.userKey()) : null;
+        return last ?? HAU_ROUTES.main.fullPath;
     }
 
     /**
@@ -127,15 +214,33 @@ export class AuthService {
         }
     }
 
-    checkSession(): Observable<boolean> {
-        return this.http.get<UserProfile>(`${this.API_URL}/auth/me`).pipe(
+    /** Asks `/auth/me` who is signed in, giving up after SESSION_CHECK_TIMEOUT_MS. Never errors. */
+    checkSessionStatus(): Observable<SessionStatus> {
+        return defer(() => {
+            this.lastSessionCheckAt = Date.now();
+            return this.http.get<UserProfile>(`${this.API_URL}/auth/me`);
+        }).pipe(
+            timeout(SESSION_CHECK_TIMEOUT_MS),
             tap((profile) => this.applyProfile(profile)),
-            map(() => true),
+            map((): SessionStatus => 'authenticated'),
             catchError((error) => {
                 console.error("Session check failed:", error);
-                return of(false);
+                const rejected = error?.status === 401 || error?.error?.code === 'MEMBERSHIP_REVOKED';
+                if (!rejected && Capacitor.isNativePlatform() && this.sessionContext.context() === null) {
+                    this.sessionContext.set(this.tokenClaims()?.ctx);
+                }
+                return of<SessionStatus>(rejected ? 'unauthenticated' : 'unknown');
             })
         );
+    }
+
+    checkSession(): Observable<boolean> {
+        return this.checkSessionStatus().pipe(map((status) => status === 'authenticated'));
+    }
+
+    /** True when the last `/auth/me` is old enough to ask again in the background. */
+    isRevalidationDue(): boolean {
+        return Date.now() - this.lastSessionCheckAt >= REVALIDATE_EVERY_MS;
     }
 
     /**
@@ -170,6 +275,9 @@ export class AuthService {
     private resetUserState(): void {
         // Earlier pages may belong to another user/context and no longer be reachable.
         this.navHistory.clear();
+        this.lastRoute.clear();
+        this.removeSavedProfile();
+        this.lastSessionCheckAt = 0;
         this.store.dispatch([
             new BootstrapActions.Reset(),
             new SessionReset(),
@@ -180,13 +288,19 @@ export class AuthService {
         const previous = this.profile$.value;
         if (previous && previous.id !== profile.id) {
             this.resetUserState();
+            void this.offlineStore.clear();
         }
         this.profile$.next(profile);
         this.sessionContext.set(profile.ctx);
+        this.saveProfile(profile);
     }
 
     /** Last used login tab (Personal/Business); defaults to personal. Never throws. */
     getLoginTab(): LoginTab {
+        // Business UI hidden: see environment.showBusiness. The stored value is kept.
+        if (!environment.showBusiness) {
+            return 'personal';
+        }
         try {
             return window.localStorage.getItem(this.loginTabKey) === 'business' ? 'business' : 'personal';
         } catch {
@@ -205,7 +319,7 @@ export class AuthService {
     redirectToMainIfAuthenticated(router: Router): void {
         this.checkSession().subscribe((isAuthenticated) => {
             if (isAuthenticated) {
-                void router.navigate([HAU_ROUTES.main.fullPath], { replaceUrl: true });
+                void router.navigateByUrl(this.startUrl(), { replaceUrl: true });
             }
         });
     }
@@ -232,6 +346,8 @@ export class AuthService {
             // The write must complete (await it) before this resolves — if the app
             // gets backgrounded/killed right after, an un-awaited write can be lost,
             // leaving the next launch with a stale token.
+            // Without a limit a hanging request would leave every later caller waiting.
+            timeout(REFRESH_TIMEOUT_MS),
             switchMap((response) => response?.accessToken
                 ? from(this.saveToken(response.accessToken))
                 : of(undefined)),
@@ -328,6 +444,7 @@ export class AuthService {
 
         // Same order as the local login: context before the token flips isLoggedIn$.
         this.resetUserState();
+        void this.offlineStore.clear();
         this.sessionContext.set(response.ctx);
         await this.saveToken(response.accessToken);
         return 'signed-in';
@@ -370,6 +487,7 @@ export class AuthService {
             // login screen navigate into /main right away.
             tap((response) => {
                 this.resetUserState();
+                void this.offlineStore.clear();
                 this.sessionContext.set(response.ctx);
             }),
             switchMap((response) => from(this.saveToken(response.accessToken)).pipe(map(() => ({ mustChangePassword: response.mustChangePassword })))),
@@ -409,7 +527,9 @@ export class AuthService {
             tap(() => {
                 const current = this.profile$.value;
                 if (current) {
-                    this.profile$.next({ ...current, must_change_password: false });
+                    const updated = { ...current, must_change_password: false };
+                    this.profile$.next(updated);
+                    this.saveProfile(updated);
                 }
             }),
         );
@@ -441,6 +561,7 @@ export class AuthService {
     /** Google login landing: a brand-new session, so user-scoped client state is dropped before the token is stored. */
     async startSession(token: string): Promise<void> {
         this.resetUserState();
+        void this.offlineStore.clear();
         await this.saveToken(token);
     }
 
@@ -471,11 +592,22 @@ export class AuthService {
         this.profile$.next(null);
         this.sessionContext.clear();
         this.resetUserState();
+        void this.offlineStore.clear();
         try {
             await SecureStoragePlugin.remove({ key: this.tokenKey });
         } catch {
             // Already absent — nothing to clean up.
         }
+    }
+
+    /**
+     * The server rejected the session. Local state is cleared right away (the
+     * logout request is stamped with the token before that), so nothing that
+     * runs next still sees a signed-in user while the request is in flight.
+     */
+    endSession(): void {
+        this.http.post<void>(`${this.API_URL}/auth/logout`, {}).pipe(catchError(() => of(undefined))).subscribe();
+        void this.clearLocalAuth();
     }
 
     logout(): Observable<void> {

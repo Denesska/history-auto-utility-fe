@@ -26,6 +26,20 @@
     @if (hasMultiple) {
       <div class="plb-counter">{{ activeIndex() + 1 }} / {{ photos.length }}</div>
     }
+    @if (share) {
+      <button
+        class="plb-close plb-share"
+        type="button"
+        [disabled]="sharing()"
+        [attr.aria-label]="'shared.photoShare.share' | transloco"
+        (click)="shareCurrent()">
+        @if (sharing()) {
+          <ion-spinner name="crescent"></ion-spinner>
+        } @else {
+          <ion-icon name="share-social-outline"></ion-icon>
+        }
+      </button>
+    }
   </div>
 
   @if (captions[activeIndex()]) {

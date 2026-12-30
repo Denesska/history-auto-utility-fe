@@ -31,7 +31,7 @@
           </div>
           <div>
             <h1 class="doc-title">
-              {{ vm.typeLabel }}
+              {{ vm.name }}
               @if (vm.country) {
                 <app-country-tag [code]="vm.country" class="doc-title-country"></app-country-tag>
               }
@@ -76,7 +76,7 @@
             <div class="info-row">
               <div class="info-cell">
                 <dt class="info-label">{{ 'documents.columns.vehicle' | transloco }}</dt>
-                <dd class="info-value info-value--link" (click)="vm.car && navigateToEdit()">
+                <dd class="info-value" [class.info-value--link]="!!vm.car" (click)="vm.car && navigateToEdit()">
                   {{ vm.carLabel }}
                   @if (vm.car; as car) {
                     @if (car.license_plate) {
@@ -206,6 +206,15 @@
                     <dd class="info-value info-value--mono">{{ vm.doc.cnp_id }}</dd>
                   </div>
                 }
+              </div>
+            }
+
+            @if (vm.doc.notes) {
+              <div class="info-row">
+                <div class="info-cell">
+                  <dt class="info-label">{{ 'documents.form.fields.notes' | transloco }}</dt>
+                  <dd class="info-value info-value--notes">{{ vm.doc.notes }}</dd>
+                </div>
               </div>
             }
 
