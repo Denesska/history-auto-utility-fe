@@ -228,3 +228,50 @@ export function visibleReleases(index: ReleaseNotesIndex, client: ReleaseClient,
     }];
   });
 }
+/** Public delivery contains published or historical withdrawn records only, without private fields. */
+export function parsePublicReleaseNotes(value: unknown, now = Date.now()): ReleaseNotesIndex | null {
+  const keys = (raw: unknown, required: string[], optional: string[] = []): raw is Record<string, unknown> => {
+    const item = object(raw);
+    return !!item && required.every(key => Object.hasOwn(item, key))
+      && Object.keys(item).every(key => required.includes(key) || optional.includes(key));
+  };
+  if (!keys(value, ['schemaVersion', 'releases']) || !Array.isArray(value['releases'])) return null;
+  const parsed = parseReleaseNotes(value);
+  if (!parsed) return null;
+  for (const raw of value['releases']) {
+    if (!keys(raw, ['schemaVersion', 'version', 'revision', 'status', 'published', 'entries'])
+      || raw['status'] === 'candidate' || !keys(raw['published'], ['web', 'android', 'ios'])
+      || !Array.isArray(raw['entries'])) return null;
+    const publications = raw['published'];
+    for (const platform of platforms) {
+      const pub = publications[platform];
+      if (pub === null) continue;
+      if (!keys(pub, platform === 'web' ? ['at'] : ['at', 'build'], ['withdrawnAt'])
+        || !timestamp(pub['at']) || Date.parse(pub['at']) > now
+        || (pub['withdrawnAt'] !== undefined && (!timestamp(pub['withdrawnAt']) || Date.parse(pub['withdrawnAt']) > now))
+        || (platform === 'android' && Number(pub['build']) > 2100000000)) return null;
+    }
+    for (const rawEntry of raw['entries']) {
+      if (!keys(rawEntry, ['id', 'category', 'platforms', 'text'], ['minimumClientVersion'])
+        || typeof rawEntry['id'] !== 'string' || !/^[a-zA-Z0-9._-]{1,120}$/.test(rawEntry['id'])
+        || !keys(rawEntry['text'], ['en'], ['ro', 'ru'])) return null;
+      for (const text of Object.values(rawEntry['text'])) {
+        if (!keys(text, ['title', 'description']) || !boundedText(text['title'], 140)
+          || !boundedText(text['description'], 1000)) return null;
+      }
+    }
+  }
+  return parsed;
+}
+
+/** Never silently replace a previously verified archive by missing history or a stale revision. */
+export function isNonRegressingArchive(previous: ReleaseNotesIndex, incoming: ReleaseNotesIndex): boolean {
+  const byVersion = new Map(incoming.releases.map(release => [release.version, release]));
+  return previous.releases.every(old => {
+    const updated = byVersion.get(old.version);
+    return !!updated && (updated.revision > old.revision
+      || (updated.revision === old.revision && JSON.stringify(updated) === JSON.stringify(old)));
+  });
+}
+
+export const RELEASE_NOTES_PUBLIC_URL = 'https://app.denhau.ro/release-notes/index.json';

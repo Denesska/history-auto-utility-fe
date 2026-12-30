@@ -6,7 +6,7 @@
   "scripts": {
     "ng": "ng",
     "generate-firebase-sw": "node scripts/generate-firebase-sw.js",
-    "generate-build-info": "node scripts/generate-build-info.mjs",
+    "generate-build-info": "node scripts/generate-release-notes-delivery.mjs && node scripts/generate-build-info.mjs",
     "prestart": "npm run generate-firebase-sw && npm run generate-build-info",
     "start": "ng serve",
     "prestart:local": "npm run generate-firebase-sw && npm run generate-build-info",
@@ -21,7 +21,9 @@
     "build": "ng build",
     "prebuild:test": "npm run generate-firebase-sw && npm run generate-build-info",
     "build:test": "ng build --configuration test",
+    "prebuild:ios:appstore": "npm run generate-firebase-sw && npm run generate-build-info",
     "build:ios:appstore": "ng build --configuration production,ios-appstore",
+    "prebuild:private-relay": "npm run generate-firebase-sw && npm run generate-build-info",
     "build:private-relay": "ng build --configuration production,private-relay",
     "api-gen": "ng-openapi-gen --input api-backend.yaml --output src/auto-gen/api",
     "generate-api": "openapi-generator-cli generate -i ../history-auto-utility-be/prisma/swagger.yaml -g typescript-angular -o src/auto-gen --additional-properties=providedInRoot=true,ngVersion=21.0,useRxJS6=true",
