@@ -3,18 +3,8 @@ name: Android release
 on:
   pull_request:
     branches: [develop, main]
-    paths:
-      - 'package*.json'
-      - 'src/**'
-      - 'android/**'
-      - 'scripts/**'
-      - 'angular.json'
-      - 'karma.conf.js'
-      - '.github/workflows/android-release.yml'
   push:
     branches: [main]
-    paths:
-      - 'package.json'
   workflow_dispatch:
     inputs:
       upload_internal:
