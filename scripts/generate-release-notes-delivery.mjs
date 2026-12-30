@@ -9,6 +9,7 @@ import { parsePublicReleaseNotes, RELEASE_NOTES_PUBLIC_URL } from '../src/app/fe
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const maxBytes = 2_000_000;
 const maxProofAge = 24 * 60 * 60 * 1000;
+const canonicalEmptyArchive = Buffer.from(JSON.stringify({ schemaVersion: 1, releases: [] }, null, 2) + '\n', 'utf8');
 const hash = data => createHash('sha256').update(data).digest('hex');
 const digestPattern = /^[a-f0-9]{64}$/;
 const shaPattern = /^[a-f0-9]{40}$/;
@@ -32,7 +33,7 @@ export function verifyDelivery({ proofBytes, signature, archiveBytes, publicKeyB
   const text = bytes => new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   const proof = JSON.parse(text(proofBytes));
   requireThat(strictKeys(proof, ['schemaVersion', 'status', 'endpoint', 'archiveSha256', 'verifiedAt', 'sourceSha', 'packageVersion'])
-    && proof.schemaVersion === 1 && proof.status === 'verified-published-archive'
+    && proof.schemaVersion === 1 && ['verified-published-archive', 'verified-initial-empty-archive'].includes(proof.status)
     && proof.endpoint === RELEASE_NOTES_PUBLIC_URL && digestPattern.test(proof.archiveSha256)
     && shaPattern.test(sourceSha) && proof.sourceSha === sourceSha
     && typeof packageVersion === 'string' && /^(\d+)\.(\d+)\.(\d+)$/.test(packageVersion) && proof.packageVersion === packageVersion
@@ -41,9 +42,16 @@ export function verifyDelivery({ proofBytes, signature, archiveBytes, publicKeyB
   requireThat(hash(archiveBytes) === proof.archiveSha256, 'Archive digest mismatch');
   const rawArchive = JSON.parse(text(archiveBytes));
   const archive = parsePublicReleaseNotes(rawArchive, Date.parse(proof.verifiedAt));
-  requireThat(archive && archive.releases.some(release => release.status === 'published'
-    && Object.values(release.published).some(publication => publication && !publication.withdrawnAt)),
-  'Delivery archive has no verified live publication or is malformed');
+  if (proof.status === 'verified-initial-empty-archive') {
+    // Commissioning proves the fixed HTTPS endpoint serves the exact empty
+    // archive; it is not evidence that any platform has launched.
+    requireThat(archive && archive.releases.length === 0 && archiveBytes.equals(canonicalEmptyArchive),
+      'Initial delivery proof requires exact canonical empty archive bytes');
+  } else {
+    requireThat(archive && archive.releases.some(release => release.status === 'published'
+      && Object.values(release.published).some(publication => publication && !publication.withdrawnAt)),
+    'Delivery archive has no verified live publication or is malformed');
+  }
   // Return exact signed public rows, not a reconstruction; the normalized parser
   // was only validation. Do not copy the signature/key/private source into JS.
   return { config: { url: RELEASE_NOTES_PUBLIC_URL, archive: rawArchive },

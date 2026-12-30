@@ -18,8 +18,8 @@ const record = { schemaVersion: 1, version: '0.0.98', revision: 1, status: 'publ
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
 const publicKeyBytes = publicKey.export({ type: 'spki', format: 'pem' });
 const keyFingerprint = hash(publicKey.export({ type: 'spki', format: 'der' }));
-function fixture({ archive = { schemaVersion: 1, releases: [record] }, changes = {} } = {}) {
-  const archiveBytes = Buffer.from(JSON.stringify(archive));
+function fixture({ archive = { schemaVersion: 1, releases: [record] }, changes = {}, canonical = false } = {}) {
+  const archiveBytes = Buffer.from(canonical ? JSON.stringify(archive, null, 2) + '\n' : JSON.stringify(archive));
   const proofBytes = Buffer.from(JSON.stringify({
     schemaVersion: 1, status: 'verified-published-archive', endpoint: 'https://app.denhau.ro/release-notes/index.json',
     archiveSha256: hash(archiveBytes), verifiedAt: '2000-01-04T09:00:00Z', sourceSha, packageVersion, ...changes,
@@ -76,4 +76,19 @@ test('no proof emits disabled config and partial proof clears it rather than ret
     rmSync(module, { force: true }); rmSync(evidence, { force: true });
     rmdirSync(env); rmdirSync(src); rmdirSync(cwd);
   }
+});
+
+test('signed initial commissioning enables only exact canonical empty bytes, never publications', () => {
+  const archive = { schemaVersion: 1, releases: [] };
+  const changes = { status: 'verified-initial-empty-archive' };
+  const fx = fixture({ archive, changes, canonical: true });
+  const result = verifyDelivery(fx);
+  assert.equal(result.config.url, 'https://app.denhau.ro/release-notes/index.json');
+  assert.deepEqual(result.config.archive, archive);
+  assert.equal(result.evidence.status, changes.status);
+  assert.throws(() => verifyDelivery(fixture({ archive, changes })));
+  assert.throws(() => verifyDelivery(fixture({ changes, canonical: true })));
+  assert.throws(() => verifyDelivery(fixture({ archive, canonical: true })));
+  assert.throws(() => verifyDelivery(fixture({ archive, changes: { ...changes, sourceSha: 'b'.repeat(40) }, canonical: true })));
+  assert.throws(() => verifyDelivery({ ...fx, signature: Buffer.alloc(64) }));
 });
