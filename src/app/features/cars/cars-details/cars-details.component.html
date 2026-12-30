@@ -1,3 +1,22 @@
+<!-- Star / fuel / "…": in the name row, or in the shell header when the name is there too (isNameInBar). -->
+<ng-template #nameActionsTpl>
+  @if (currentCar$ | async; as car) {
+    @if (effectiveRole$ | async; as role) {
+      @if (sessionContext.isBusiness() || !getSortedPhotos(car).length) {
+        <app-favorite-star [car]="car" />
+      }
+      @if (role !== 'VIEWER' && fuelAction) {
+        <button type="button" [class]="isNameInBar(car) ? 'hau-header-icon-btn' : 'vd-icon-btn vd-icon-btn--fuel'" [attr.aria-label]="(car.fuel_type === 'ELECTRIC' ? 'cars.details.addChargeEntry' : 'cars.details.addFuelEntry') | transloco" (click)="runFuelAction(car)">
+          <ion-icon [name]="car.fuel_type === 'ELECTRIC' ? 'flash-outline' : 'fuel-pump'"></ion-icon>
+        </button>
+      }
+      <button type="button" [class]="isNameInBar(car) ? 'hau-header-icon-btn' : 'vd-icon-btn'" [attr.aria-label]="'common.actions' | transloco" (click)="openMoreMenu()">
+        <ion-icon name="ellipsis-horizontal"></ion-icon>
+      </button>
+    }
+  }
+</ng-template>
+
 <ion-content class="vd-page">
   @if (invitation; as invite) {
     <app-car-invitation
@@ -135,6 +154,8 @@
       }
 
       <!-- ── Name + subtitle + plate + partajare/menu ─────────────── -->
+      @let nameInBar = isNameInBar(car);
+      @if (!nameInBar || getCarSubtitle(car) || (sharedOwnerName$ | async)) {
       <div class="vd-name-row" [class.vd-name-row--biz]="sessionContext.isBusiness()">
         @if (sessionContext.isBusiness()) {
           @let thumb = getSortedPhotos(car)[0];
@@ -154,7 +175,9 @@
           </div>
         }
         <div class="vd-name-block">
-          <h1 class="vd-car-name">{{ car.nickname || (car.make + ' ' + car.model) }}</h1>
+          @if (!nameInBar) {
+            <h1 class="vd-car-name">{{ carDisplayName(car) }}</h1>
+          }
           <div class="vd-car-subline">
             <span>{{ getCarSubtitle(car) }}</span>
             @if (sessionContext.isBusiness() && car.year) { <span>· {{ car.year }}</span> }
@@ -167,22 +190,16 @@
           }
         </div>
 
-        @if (effectiveRole$ | async; as role) {
+        @if (!nameInBar) {
           <div class="vd-name-actions">
-            @if (sessionContext.isBusiness() || !getSortedPhotos(car).length) {
-              <app-favorite-star [car]="car" />
-            }
-            @if (role !== 'VIEWER' && fuelAction) {
-              <button type="button" class="vd-icon-btn vd-icon-btn--fuel" [attr.aria-label]="(car.fuel_type === 'ELECTRIC' ? 'cars.details.addChargeEntry' : 'cars.details.addFuelEntry') | transloco" (click)="runFuelAction(car)">
-                <ion-icon [name]="car.fuel_type === 'ELECTRIC' ? 'flash-outline' : 'fuel-pump'"></ion-icon>
-              </button>
-            }
-            <button type="button" class="vd-icon-btn" [attr.aria-label]="'common.actions' | transloco" (click)="openMoreMenu()">
-              <ion-icon name="ellipsis-horizontal"></ion-icon>
-            </button>
+            <ng-container [ngTemplateOutlet]="nameActionsTpl"></ng-container>
           </div>
+        }
+      </div>
+      }
 
-          <!-- "..." overflow menu -->
+        @if (effectiveRole$ | async; as role) {
+          <!-- "..." overflow menu (outside the name row, which may not be rendered) -->
           @if (moreMenuOpen) {
             <div class="vd-sheet-backdrop" (click)="moreMenuOpen = false"></div>
             <div class="vd-action-sheet" appOverlayBack (overlayBackClose)="moreMenuOpen = false">
@@ -323,7 +340,6 @@
             </div>
           }
         }
-      </div>
 
       <!-- ── Reminders muted status (this user, this car) ─────────── -->
       @if (muteSvc.isMuted(car.id)) {

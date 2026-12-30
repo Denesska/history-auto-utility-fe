@@ -1,6 +1,6 @@
 import { NavigationHistoryService } from '@hau/core/navigation/navigation-history.service';
 import { ImageSourcePickerComponent, ImageSourceSelection } from '@hau/shared/component/image-source-picker/image-source-picker.component';
-import { AsyncPipe, DecimalPipe } from '@angular/common';
+import { AsyncPipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
   CdkDrag,
   CdkDragDrop,
@@ -14,8 +14,12 @@ import {
   ElementRef,
   Injector,
   OnInit,
+  TemplateRef,
+  ViewChild,
   inject,
   afterNextRender,
+  effect,
+  untracked,
   viewChild,
   ChangeDetectionStrategy,
   DestroyRef,
@@ -182,6 +186,7 @@ const NICKNAME_NOTICE_DISMISSED_KEY =
     AsyncPipe,
     FavoriteStarComponent,
     DecimalPipe,
+    NgTemplateOutlet,
     IonContent,
     IonIcon,
     RemoveCarPanelComponent,
@@ -240,6 +245,9 @@ export class CarsDetailsComponent
   private readonly _singleCar = inject(SingleCarService);
   readonly singleCarId = computed(() => this._singleCar.singleCar()?.id ?? null);
   private readonly _fabAction = inject(FabActionService);
+
+  @ViewChild('nameActionsTpl', { static: true })
+  private readonly _nameActionsTpl!: TemplateRef<unknown>;
 
   /** Documents + maintenance in one list, already in the order the user sees them — see core/car-page/FEATURE.md's deadline sources. */
   deadlines: CarDeadlineItem[] = [];
@@ -427,6 +435,11 @@ export class CarsDetailsComponent
     private readonly _organizationApi: OrganizationApiService,
     private readonly _carApi: CarService,
   ) {
+    // The car count can arrive (or change) after the car itself, which moves the name in or out of the bar.
+    effect(() => {
+      this.singleCarId();
+      untracked(() => this._pushHeaderTitle(this._lastCar));
+    });
     addIcons({
       gitCompareOutline,
       waterOutline,
@@ -661,8 +674,7 @@ export class CarsDetailsComponent
   ionViewWillLeave(): void {
     this._viewActive = false;
     this._viewLeft = true;
-    // Defensive: this page projects no action buttons, but clearing both
-    // slots on leave keeps the invariant that no page ever inherits
+    // Clearing both slots on leave keeps the invariant that no page ever inherits
     // another's — a lingering *start* template would hide the back button.
     this._headerActions.clear();
     this._headerActions.clearTitle();
@@ -687,12 +699,35 @@ export class CarsDetailsComponent
     this.moreMenuOpen = true;
   }
 
+  /**
+   * The single car's page is a bottom-bar destination like the Garage, so without a hero photo
+   * its name and actions sit in the shell header, exactly like the Garage's title and buttons.
+   */
+  isNameInBar(car: CarDto): boolean {
+    return (
+      car.id === this.singleCarId() &&
+      car.status !== 'SOLD' &&
+      !this.sessionContext.isBusiness() &&
+      !this.getSortedPhotos(car).length
+    );
+  }
+
+  carDisplayName(car: CarDto): string {
+    return car.nickname || `${car.make} ${car.model}`;
+  }
+
   private _pushHeaderTitle(car: CarDto | null | undefined): void {
     this._lastCar = car ?? null;
     if (!this._viewActive) return;
+    const nameInBar = !!car && this.isNameInBar(car);
     this._headerActions.setTitle(
-      car && car.status === 'SOLD' ? `${car.make} ${car.model}` : null,
+      car && car.status === 'SOLD'
+        ? `${car.make} ${car.model}`
+        : nameInBar
+          ? this.carDisplayName(car)
+          : null,
     );
+    this._headerActions.set(nameInBar ? this._nameActionsTpl : null);
     // Overlay header only while a hero photo exists to bleed under it.
     // Business has no hero photo (compact header card instead), so never the overlay there.
     this._headerActions.setHeroOverlay(

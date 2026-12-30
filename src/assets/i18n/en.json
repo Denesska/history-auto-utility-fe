@@ -1114,7 +1114,9 @@
       "or": "or",
       "privacyLine": "Secure, private, and easy to use.",
       "privacyLineMuted": "We never access or share your Google data.",
-      "legalNotice": "By signing in you will be asked to accept the Terms and Conditions and the Privacy Policy."
+      "legalNotice": "By signing in you will be asked to accept the Terms and Conditions and the Privacy Policy.",
+      "subtitleWithApple": "Sign in securely with your Google or Apple account",
+      "privacyLineMutedWithApple": "We never access or share your Google or Apple data."
     },
     "features": {
       "privacy": {
@@ -3399,6 +3401,16 @@
       "wrongCurrentPassword": "Current password is incorrect.",
       "genericError": "Could not change the password. Please try again.",
       "success": "Password changed successfully."
+    },
+    "apple": {
+      "button": "Continue with Apple",
+      "errors": {
+        "failed": "Sign in with Apple did not work. Please try again.",
+        "emailRequired": "Apple did not share an email address. In your iPhone settings, under Apple Account › Sign in with Apple, stop using it for HAU, then try again.",
+        "emailUnverified": "The email address of your Apple Account is not verified.",
+        "accountConflict": "This email address belongs to an account that cannot be linked to this Apple ID. Sign in the way you did before.",
+        "accountDisabled": "This account is disabled."
+      }
     }
   },
   "legal": {

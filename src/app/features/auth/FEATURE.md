@@ -4,8 +4,8 @@
 
 **Business is temporarily hidden** in test and production while it is being reworked (it
 stays visible in development). There the login screen has no tabs, only the personal
-"Continue with Google" sign-in, so company accounts (username and password) cannot sign
-in; if one tries Google, a message says the account cannot be used right now. Everything
+"Continue with Google" (and "Continue with Apple") sign-in, so company accounts (username
+and password) cannot sign in; if one tries Google or Apple, a message says the account cannot be used right now. Everything
 about tabs, company accounts and companies below applies when business is shown.
 
 **Staying signed in.** You stay signed in as long as you use the app at least once
@@ -26,17 +26,18 @@ file takes you where that points.
 
 **Without a connection.** In a browser, if the server cannot be reached and the app has
 nothing to go on, the login screen says so and offers "Try again", which returns you to the
-page you wanted. Pressing "Continue with Google" while offline only shows a message; while a
-sign-in is opening, the button is blocked so it cannot be pressed twice.
+page you wanted. Pressing "Continue with Google" or "Continue with Apple" while offline only
+shows a message; while a sign-in page is opening, it cannot be started a second time.
 
 The login screen has two tabs, **Personal** and **Business**. The last tab used is
 remembered for next time.
 
-- **Personal tab** — only "Continue with Google". A company-created account cannot
+- **Personal tab** — "Continue with Google" and, when the server is set up for it,
+  "Continue with Apple". A company-created account cannot
   sign in here: if it tries, the user is sent back to the login screen on the Business
   tab with a message explaining that this is a business account.
 - **Business tab** — the company form (one short username such as `gandzde`, and the
-  password), plus "Continue with Google". A "Remember username" checkbox saves just the
+  password), plus "Continue with Google" (and "Continue with Apple"). A "Remember username" checkbox saves just the
   username and prefills it next time (the password is never saved; unchecking removes it).
 - **On phones** the login card sits right under a compact brand row so the whole form
   (tabs, fields, buttons) is visible without scrolling; the marketing text (trust
@@ -55,12 +56,23 @@ remembered for next time.
   Business pages can't be opened until a company is chosen, and if the user's
   membership is removed while signed in they are signed out to the Business tab.
 
-There are two ways to sign in to the app:
+There are three ways to sign in to the app:
 
 - **Sign in with Google** — the primary, default path for regular users. One tap on
   "Continue with Google" on the login screen starts the standard Google OAuth flow;
   on success the user lands in the app. This works in the web app and in the Android and
   iOS apps: after Google sign-in the in-app browser closes and the user returns into the app, signed in.
+- **Sign in with Apple** — an equal alternative next to Google (black button on the light
+  theme, white on the dark one). On iPhone and iPad it opens Apple's own sheet; on the web
+  and Android it opens Apple's sign-in page. Closing either without signing in shows no error.
+  - Signing in again always reaches the same HAU account, whatever email or name Apple shows later.
+  - The first time, if the person shares an email that already has a personal HAU account
+    (for example one made with Google), that account is used and both buttons then work.
+  - With **Hide My Email**, Apple gives a private relay address: it matches no existing
+    account, so a new, separate account is created.
+  - An account first made with Apple can also be opened with Google if the email is the same.
+  - Deleting the account also withdraws HAU's access in the person's Apple Account.
+  - Company accounts keep using their username and password.
 - **Company account (username + password)** — for employees/drivers who don't have
   their own Google account, a company can create a username+password login for them
   directly (a short, globally-unique username such as `gandzde` that is suggested from
@@ -106,6 +118,41 @@ not affected. Every gated place is marked `Business UI hidden: see environment.s
 - `select-organization/`: company name (create or business-access request) and note use `<app-form-field>` projection with manual state (`[required]`, `[error]` driven by `createAttempted`/`requestAttempted` signals); submit goes through `revealInvalidFields(new FormGroup({}), host, { extraInvalid })` to scroll/focus the first red field. Submit buttons are no longer disabled for empty input — pressing them reveals the errors. No local field CSS.
 
 **Public API: `index.ts`** exports `AuthService`, `AUTH_ROUTES`, `authGuard` and `organizationSelectedGuard` — what the shell/composition root and other features import from `auth/`.
+
+### Sign in with Apple
+
+Frontend: `apple-sign-in.plugin.ts` (the local iOS plugin, behind the `APPLE_SIGN_IN` token),
+`apple-auth.util.ts` (`?error=` codes -> text), `AuthService.appleSignInMode()` /
+`loginWithAppleNative()` / `loginWithAppleRedirect()`, the button in `login/`. iOS:
+`ios/App/App/AppleSignInPlugin.swift` (registered in `MainViewController`) and the
+`com.apple.developer.applesignin` entitlement. No npm package: the community plugin (7.1.0)
+pins `capacitor-swift-pm` 7.x and cannot resolve against Capacitor 8.
+
+Backend: `history-auto-utility-be/src/modules/auth/apple/` (+ `auth-session.service.ts`, shared
+with Google).
+
+| Endpoint | Used by |
+|---|---|
+| `GET /auth/apple/status` -> `{ native, web }` | decides whether the button shows |
+| `GET /auth/apple/challenge`, `POST /auth/apple/native` | iOS: server nonce, then identity token -> `{ accessToken, ctx }` in the body (no URL handover) |
+| `GET /auth/apple?context&origin`, `POST /auth/apple/callback` | web and Android: `form_post` redirect, ends like Google (`/main/cars` with the cookie, or `…/auth/token?token=`); errors come back as `?error=`, on mobile through `/auth/token` because Android only intercepts that path |
+
+- Identity token: RS256 signature against Apple's JWKS, issuer, audience (bundle id for
+  native, Services ID for web), expiry, single-use nonce. The redirect flow also checks
+  `state`; both are kept in a signed `SameSite=None` cookie (the callback is a cross-site POST).
+- Account: `User.apple_sub`. A new Apple-only account has `google_id = apple:<uuid>` (that
+  column is the session subject of every account). Linking by email only when Apple says the
+  email is verified, never to company-managed, disabled or already-linked accounts. In the
+  other direction `GoogleStrategy` takes over an `apple:` account with the same Google-verified
+  email (its `google_id` changes, so its older sessions end).
+- Revocation: the authorization code is exchanged at login and the refresh token stored in
+  `User.apple_tokens`, encrypted with `FieldEncryptionService` (`CONTRACT_ENCRYPTION_KEY`).
+  Account deletion revokes it; a failure is logged and never blocks the deletion.
+- Configuration: `APPLE_*` in the backend `.env.example`. Unset = button hidden, endpoints 404.
+  SQL: `prisma/sql/2026-12-29-apple-login.sql`.
+- Not done: Apple's server-to-server notifications (revoking access in iOS Settings does not end
+  a running HAU session), linking an Apple ID to an existing account from Settings (needed for
+  Hide My Email users), and the privacy policy still names only Google.
 
 ### Frontend
 - **`AuthService`** (`auth.service.ts`) — all auth state and calls:

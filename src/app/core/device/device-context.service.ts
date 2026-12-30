@@ -125,7 +125,9 @@ export class DeviceContextService {
     const p = this.profile();
     return {
       signedIn: !!p,
-      authMethod: p ? (p.google_id ? 'google' : 'password') as 'google' | 'password' : null,
+      authMethod: p
+        ? ((p.google_id?.startsWith('apple:') ? 'apple' : p.google_id ? 'google' : 'password') as 'apple' | 'google' | 'password')
+        : null,
       accountContext: this.session.context()?.type ?? null,
       orgId: this.session.activeOrgId(),
     };
