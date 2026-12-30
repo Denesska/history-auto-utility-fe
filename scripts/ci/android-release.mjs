@@ -67,12 +67,21 @@ export async function publishInternal(request, { version, code, bundle, rollout 
     // A draft retains the current internal release; a completed new internal release replaces it.
     const releases = rollout ? [release] : [...active, release];
     const updated = await request('PUT', base + '/tracks/internal', { track, releases });
-    requireThat(updated.track === track && updated.releases?.some(r =>
-      r.status === status && r.versionCodes?.includes(String(code))), 'Unexpected Play track response.');
+    const returnedReleases = updated.releases || [];
+    const candidateReleases = returnedReleases.filter(r => r.versionCodes?.includes(String(code)));
+    requireThat(updated.track === track && candidateReleases.length === 1 && candidateReleases[0].status === status,
+      'Unexpected Play track response.');
+    if (!rollout) {
+      requireThat(active.every(previous => (previous.versionCodes || []).every(previousCode =>
+        returnedReleases.some(r => r.status === previous.status && r.versionCodes?.includes(previousCode)))),
+      'Play track response does not preserve the current internal release.');
+    }
     await request('POST', base + ':validate');
     commitAttempted = true;
-    // Refuse to cancel an outstanding Google review. A commissioning draft stays unpublished.
-    await request('POST', base + ':commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW' + (rollout ? '' : '&changesNotSentForReview=true'));
+    // Standard edit commit persists a draft without serving it to users. Draft behavior
+    // comes from the release status, not changesNotSentForReview (a rejection-specific flag).
+    // Refuse to cancel an outstanding Google review.
+    await request('POST', base + ':commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW');
     committed = true;
     return { version, code, sha256, status, alreadyPresent: false };
   } finally {
@@ -85,20 +94,63 @@ export async function publishInternal(request, { version, code, bundle, rollout 
   }
 }
 
+// Never include API response text, edit IDs, arbitrary reasons or URLs in public CI logs.
+function playOperation(method, url) {
+  const { pathname, searchParams } = new URL(url);
+  if (method === 'POST' && pathname.endsWith('/edits')) return 'edits.insert';
+  if (method === 'POST' && pathname.endsWith(':validate')) return 'edits.validate';
+  if (method === 'POST' && pathname.endsWith(':commit')) return 'edits.commit';
+  if (method === 'DELETE') return 'edits.delete';
+  if (method === 'GET' && pathname.endsWith('/tracks')) return 'edits.tracks.list';
+  if (method === 'PUT' && pathname.endsWith('/tracks/internal')) return 'edits.tracks.update(internal)';
+  if (method === 'GET' && pathname.endsWith('/bundles')) return 'edits.bundles.list';
+  if (method === 'GET' && pathname.endsWith('/apks')) return 'edits.apks.list';
+  if (method === 'POST' && pathname.endsWith('/bundles') && searchParams.get('uploadType') === 'media') {
+    return 'edits.bundles.upload';
+  }
+  return 'unknown operation';
+}
+const playErrorStatuses = new Set([
+  'CANCELLED', 'UNKNOWN', 'INVALID_ARGUMENT', 'DEADLINE_EXCEEDED', 'NOT_FOUND',
+  'ALREADY_EXISTS', 'PERMISSION_DENIED', 'RESOURCE_EXHAUSTED', 'FAILED_PRECONDITION',
+  'ABORTED', 'OUT_OF_RANGE', 'UNIMPLEMENTED', 'INTERNAL', 'UNAVAILABLE', 'DATA_LOSS',
+  'UNAUTHENTICATED'
+]);
+export function formatPlayApiError(method, url, httpStatus, payload) {
+  const operation = playOperation(method, url);
+  const apiError = payload?.error;
+  const status = playErrorStatuses.has(apiError?.status) ? apiError.status : 'UNKNOWN_STATUS';
+  const details = Array.isArray(apiError?.details) ? apiError.details : [];
+  const message = typeof apiError?.message === 'string' ? apiError.message : '';
+  let classification = '';
+  if (operation === 'edits.commit') {
+    if (details.some(d => d?.reason === 'CHANGES_ALREADY_IN_REVIEW')) {
+      classification = 'CHANGES_ALREADY_IN_REVIEW';
+    } else if (message.includes('The query parameter changesNotSentForReview must not be set.')) {
+      classification = 'REVIEW_FLAG_NOT_ALLOWED';
+    } else if (message.includes('Changes cannot be sent for review automatically.')) {
+      classification = 'REVIEW_MANUAL_SUBMISSION_REQUIRED';
+    }
+  }
+  return ['Google Play API', operation, 'HTTP', httpStatus, status, classification].filter(Boolean).join(' ');
+}
 function createRequest(token) {
   requireThat(token, 'Missing short-lived Google Play access token.');
   return async (method, url, body, contentType = 'application/json') => {
     requireThat(url.startsWith(apiRoot + '/') || url.startsWith(uploadRoot + '/'), 'Unexpected Google API destination.');
-    const response = await fetch(url, {
-      method, redirect: 'error', signal: AbortSignal.timeout(180_000),
-      headers: { Authorization: 'Bearer ' + token, ...(body === undefined ? {} : { 'Content-Type': contentType }) },
-      ...(body === undefined ? {} : { body: contentType === 'application/json' ? JSON.stringify(body) : body })
-    });
+    let response;
+    try {
+      response = await fetch(url, {
+        method, redirect: 'error', signal: AbortSignal.timeout(180_000),
+        headers: { Authorization: 'Bearer ' + token, ...(body === undefined ? {} : { 'Content-Type': contentType }) },
+        ...(body === undefined ? {} : { body: contentType === 'application/json' ? JSON.stringify(body) : body })
+      });
+    } catch {
+      throw new Error('Google Play API ' + playOperation(method, url) + ': request failed or timed out.');
+    }
     if (!response.ok) {
       const error = await response.json().catch(() => null);
-      const status = error?.error?.status || '';
-      const reason = error?.error?.details?.find(d => typeof d.reason === 'string')?.reason || '';
-      throw new Error('Google Play API ' + method + ' HTTP ' + response.status + ' ' + status + ' ' + reason);
+      throw new Error(formatPlayApiError(method, url, response.status, error));
     }
     return response.status === 204 ? {} : await response.json().catch(() => ({}));
   };
