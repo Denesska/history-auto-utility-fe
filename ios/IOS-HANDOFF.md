@@ -237,7 +237,7 @@ Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed 
 ### Pending device check: sharing trip photos (new plugins)
 
 - `npx cap sync ios` is needed: `@capacitor/share` and `@capacitor/filesystem` 8.x (already listed in `CapApp-SPM/Package.swift`; Xcode resolves the packages).
-- `@capacitor/filesystem` uses the file timestamp API: an App Store upload may ask for `NSPrivacyAccessedAPICategoryFileTimestamp` (reason `C617.1`) in a `PrivacyInfo.xcprivacy`, which the app does not have yet.
+- `@capacitor/filesystem` uses file timestamp metadata while operating within the app cache for photo sharing. `App/PrivacyInfo.xcprivacy` is included in the App target Resources and declares the Apple-approved `NSPrivacyAccessedAPICategoryFileTimestamp` reason `C617.1`. Before submitting, archive in Xcode and confirm `App.app/PrivacyInfo.xcprivacy` is present and `plutil -lint` passes; review Xcode's aggregate privacy report and App Store Connect data disclosures separately for actual SDK/app practices. The required-reason declaration does not replace those disclosures.
 - *2026-12-30, iPhone XS:* sharing seems to work (Vlad, build b711619); the individual cases below were not reported separately.
 - To verify on device: in a trip with photos, "Share photos" -> WhatsApp (several images arrive as images, not links); share one photo from the full-screen viewer; cancel the share sheet (no error); airplane mode gives the offline message.
 
