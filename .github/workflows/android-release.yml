@@ -61,6 +61,13 @@ jobs:
       - run: npm test -- --configuration ci --watch=false --browsers=ChromeHeadlessCI
       - name: Verify web build for Android Play
         run: npm run build -- --configuration production,android-play,ci
+      - uses: actions/setup-java@0f481fcb613427c0f801b606911222b5b6f3083a # v5.5.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify native Android release unit tests without secrets
+        shell: pwsh
+        run: ./scripts/ci/test-android-native.ps1
 
   internal:
     name: Build signed AAB and upload only to Internal Testing
