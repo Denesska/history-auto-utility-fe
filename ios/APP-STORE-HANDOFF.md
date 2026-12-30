@@ -248,3 +248,63 @@ Repeat with clear filenames for each screen/device. If the PNG genuinely contain
 5. After actual authorized publication, independently verify public App Store listing and exact installed iOS version/build with a real device; only then notify release owner to mark iOS publication for the localized release history. Keep Native platform receipt separate from Web/Android; no fabricated dates.
 
 Stop and report blockers rather than bypassing signing, test, privacy, reviewer-access or approval gates. This file is deliberately documentation-only; legal text here is draft for owner review.
+
+## 9. First delivery follow-up — 0.6.7 build 1 and export compliance
+
+Status as reported by Denis on 2026-12-30: Apple accepted delivery of **HAU 0.6.7 (build 1)**. Apple also sent **ITMS-90683** for the missing `NSLocationAlwaysAndWhenInUseUsageDescription` purpose string. Delivery/processing is not review approval or distribution. Do not select or submit build 1 as the final release until these matters are resolved.
+
+### Location-purpose correction and next build
+
+[FE PR #77](https://github.com/Denesska/history-auto-utility-fe/pull/77) was **open with source CI in progress** when independently checked on 2026-12-30 (GitGuardian passed). It adds the missing key with the existing accurate foreground-only purpose statement, and a regression check that the two location strings agree and no background location capability has been enabled. Do not assume it has merged; verify hosted checks, merged source and owner-approved release commit first. A linked location SDK can trigger Apple's static check even without actual background access. Adding a plist explanation does not authorize or implement Always access. [Apple foreground purpose string](https://developer.apple.com/documentation/bundleresources/information-property-list/nslocationwheninuseusagedescription), [Always purpose string](https://developer.apple.com/documentation/bundleresources/information-property-list/nslocationalwaysandwheninuseusagedescription), [authorization choices](https://developer.apple.com/documentation/corelocation/requesting-authorization-to-use-location-services).
+
+After owner approves the corrected exact release source, build the same marketing version **0.6.7** with a **new unique build number greater than 1** (e.g. 2 if still unused in App Store Connect; check existing uploads first). Do not change marketing version or reuse 1. In the actual archive's `Info.plist`, ensure both purpose strings are present, match the real foreground behavior, and `UIBackgroundModes` has no `location` entry. Test a fresh permission prompt (allow/deny), no background location request, and the intended foreground-only trip/map/Live behavior on a device. Verify Xcode archive signing and privacy manifest/readiness checks again. Wait until Apple processes the corrected upload and verify the warning is not repeated; no automatic upload/review/public-release action without owner's instruction.
+
+### Export compliance questionnaire: verify the exact archive before answering
+
+The source audit suggests HAU uses ordinary operating-system cryptography (HTTPS/networking through Apple APIs/WKWebView, Apple Keychain-based storage, etc.) and does not implement a proprietary encryption algorithm. Server-side AES/encryption in the backend is not itself an algorithm bundled in the iOS app. Firebase Messaging 13.3.0 has native Core/Installations dependencies; the full Swift Package Manager resolution graph can include gRPC/BoringSSL-related packages without proving that their cryptographic code was actually linked into the final app. A package list, a TLS URL, or a search in TypeScript alone cannot settle export classification.
+
+- If the completed archive and linked third-party components confirm **encryption limited to Apple's provided OS cryptography**, Apple's questionnaire choice **None of the algorithms mentioned above** (the last checkbox in the screen with proprietary and independent standard algorithms) is the likely correct response. This does not mean HAU has no HTTPS or encryption.
+- If it actually includes an implementation of industry-standard encryption **outside Apple OS**, such as linked BoringSSL/OpenSSL, or a bundled independent standard-algorithm implementation in a native or JS runtime, select the standard-algorithm choice (option 2 in that screen), not the last checkbox, and follow Apple's applicable documentation steps. Verify intended distribution territories including France; Apple may require a French declaration. If proprietary/non-standard cryptography is found, or both types are present, stop for owner/export-compliance specialist review and use the exact corresponding questionnaire option(s). Do not force a classification to clear a warning.
+- The operating-system-only case normally needs no export documentation uploaded to Apple; that does not waive all legal export obligations. `ITSAppUsesNonExemptEncryption = NO` is only appropriate once the actual app and third-party libraries are confirmed exempt. Never set it simply to suppress questions. If documentation is required, use Apple's actual provided compliance code and applicable fields; do not invent one. Owner is responsible for final declaration.
+
+Official Apple references: [Export compliance overview](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/), [Documentation by encryption type](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/), [Determine and upload app encryption documentation](https://developer.apple.com/help/app-store-connect/manage-app-information/determine-and-upload-app-encryption-documentation/), [Complying with encryption export regulations](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations), [ITSAppUsesNonExemptEncryption](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption).
+
+### Mac archive evidence checklist (local/offline inspection, not a build or upload instruction)
+
+Use the exact new Release archive that would be selected for review (Organizer > right-click the archive > Show in Finder). Replace the placeholder archive path locally. Do not paste raw binary dumps, link maps, configuration or paths to the public repository; share only the classification/evidence summary privately with the owner. Example read-only inspection on the Mac:
+
+```bash
+ARCHIVE='/absolute/path/to/the-reviewed-release.xcarchive'
+APP="$ARCHIVE/Products/Applications/App.app" # confirm actual app bundle path in archive
+INFO="$APP/Info.plist"
+test -f "$INFO" || { echo 'Locate the actual app bundle first'; exit 1; }
+EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$INFO")
+BIN="$APP/$EXEC"
+plutil -lint "$INFO" "$APP/PrivacyInfo.xcprivacy"
+/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INFO"
+/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO"
+/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO"
+/usr/libexec/PlistBuddy -c 'Print :NSLocationWhenInUseUsageDescription' "$INFO"
+/usr/libexec/PlistBuddy -c 'Print :NSLocationAlwaysAndWhenInUseUsageDescription' "$INFO"
+/usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$INFO" # verify there is no location mode; missing is OK
+xcrun otool -L "$BIN" # actual dynamic dependencies
+xcrun nm -m "$BIN" | grep -Ei 'BoringSSL|OpenSSL|GRPC|SSL_CTX|EVP_|AES_(encrypt|decrypt)|ChaCha|sodium_|mbedtls|wolfSSL' || true
+find "$APP" -type d -name '*.framework' -print
+find "$APP" -type f \( -name '*.a' -o -name '*.dylib' -o -name '*.xcprivacy' -o -name '*.wasm' \) -print
+```
+
+The `nm` search is a **lead only** (false positives and stripped symbols are possible): undefined references to OS libraries are different from actual bundled algorithm definitions. In addition:
+
+1. Inspect all embedded frameworks/extensions and each Mach-O executable found using `file` / `otool -L` / `nm -m`, not just the main binary. Check the actual Xcode Release target's linked framework/package products (Build Phases), and all object/static libraries included in the linker output. Xcode Build Settings > **Write Link Map File** (`LD_GENERATE_MAP_FILE = YES`) gives the link map for the **same exact archive build**, if enabled before that archive is made. Read its object-file and symbol sections locally; search for BoringSSL/OpenSSL/libcrypto, gRPC crypto transport, other standard/proprietary crypto or WASM implementations, and trace each match to the actual compiled and linked object. If a link map was not produced and stripped/static linkage cannot be determined, generate evidence on a separately owner-approved matching build, then reverify the final archive; do not infer absence from an empty `nm` result.
+2. Compare package lock/resolution graph with the actual linked products (e.g. FirebaseMessaging/Core/Installations), archived payload and Xcode aggregate privacy report. A dependency resolved but not linked is not evidence that the final app exports that library. Conversely, statically linked code may not appear in `Frameworks` or `otool -L`; inspect link map and actual symbol/object origin.
+3. Inspect the bundled Capacitor web runtime (`App.app/public` or actual generated web payload directory): production JavaScript chunks, WASM and included dependencies, not development tooling or the full Node package tree. Search filenames only first, then inspect matching code locally, distinguishing WebCrypto/browser OS APIs (`crypto.subtle`, `getRandomValues`) from an independent JS/WASM algorithm implementation. For example:
+
+```bash
+# Run only if the actual archived web directory exists.
+WEB="$APP/public"
+grep -RilE 'crypto-js|tweetnacl|libsodium|boringssl|openssl|aes.encrypt|aes.decrypt|chacha20|crypto\.subtle|WebAssembly' "$WEB" || true
+```
+
+No single grep is definitive; minified code can hide names, and hashing/identifiers alone are not necessarily encryption. Cross-check final emitted chunks, real production imports/dependency provenance, any WebAssembly and third-party docs, then record exactly what implements cryptography and whether it is provided by Apple OS. Confirm no excluded private relay or independently bundled crypto in the final build.
+
+4. Record version/build, exact reviewed source commit/tree, archive inspection date, linked crypto library findings (including whether any independent standard algorithms are truly compiled in), and the reason for the proposed questionnaire choice. If uncertain, do not mark the last checkbox; ask the owner for a verified export classification. Keep this evidence private. No actual App Store form submission, plist export-compliance change, release or source merge is authorized by this document.
