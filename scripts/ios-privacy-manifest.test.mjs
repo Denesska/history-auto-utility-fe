@@ -51,3 +51,13 @@ test('iOS location purpose strings agree and no background location capability i
   const modes = plist.match(/<key>UIBackgroundModes<\/key>\s*<array>([\s\S]*?)<\/array>/)?.[1] ?? '';
   assert.doesNotMatch(modes, /<string>location<\/string>/);
 });
+
+// Structural check only. This is not a classification of encryption or
+// evidence of exemption: the owner must review the actual iOS archive and
+// linked libraries against Apple's export compliance rules before merging.
+test('conditional iOS export compliance declaration uses an explicit Boolean false', () => {
+  const plist = read('../ios/App/App/Info.plist');
+  assert.equal((plist.match(/<key>ITSAppUsesNonExemptEncryption<\/key>/g) ?? []).length, 1);
+  assert.match(plist, /<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\s*\/>/);
+  assert.doesNotMatch(plist, /<key>ITSEncryptionExportComplianceCode<\/key>/);
+});
