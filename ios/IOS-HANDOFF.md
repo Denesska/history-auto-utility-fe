@@ -41,6 +41,8 @@ npx cap sync ios
 
 Then open **`ios/App/App.xcodeproj`** (not the old `.xcworkspace`), select the device and Run.
 
+**Release version:** package.json is the source of truth. Run npm run sync:ios:version after a release version bump and commit the resulting project.pbxproj alongside package.json. npm run build:ios:appstore also checks/synchronizes both App marketing versions automatically. Before submitting manually, confirm the archive marketing version equals the intended release version (do not publish the old hardcoded 1.0). CURRENT_PROJECT_VERSION remains independent: choose a unique App Store Connect build number above the last upload; never reset it or derive it from marketing version. Future CI may pass MARKETING_VERSION and CURRENT_PROJECT_VERSION explicitly to xcodebuild.
+
 Notes:
 - `ios/App/App/GoogleService-Info.plist` (Firebase iOS config, project `denhau-16612`) is gitignored, like Android's `google-services.json`. Get it from the Firebase console (iOS app `ro.denhau.hau`) or from Vlad. Without it the app builds and runs (a build step prints a warning) but push is off.
 - `src/environments/firebase.json` and `relay.json` are gitignored. Copy them from the `*.example.json` files or get them from Denis. With empty placeholders the app runs, but push notifications and the navigation relay won't work.
