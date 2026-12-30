@@ -33,6 +33,10 @@ because there is no signal (see `core/offline/FEATURE.md`).
 
 ## Implementation
 
+- **Empty header** (`.hau-header--empty`: no back button, title or actions; in practice the car hub in
+  single-car mode): the toolbar is hidden but the header keeps the status bar inset as its height, so
+  `--hau-shell-header-h` still pushes the page below the phone's clock. Only the hero-photo overlay
+  hides it completely.
 - **Saved data banner**: `<app-offline-banner>` sits inside `ion-header` under the toolbar; the
   header stops counting as empty while it shows. The shell also force-refreshes the bootstrap on
   `OfflineStore.reload$`. See `core/offline/FEATURE.md`.

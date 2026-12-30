@@ -719,8 +719,9 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
   // HeaderActionsService). The header sits in normal document flow (see
   // .hau-header--minimal) and always reserves real space when rendered, so a
   // route with none of the three would otherwise still show an empty bar —
-  // collapse it to zero height instead. In practice every route now sets a
-  // title except the car hub root, so this rarely collapses anymore.
+  // collapse it to the status bar inset instead (0 on web, see
+  // .hau-header--empty). In practice every route now sets a title except the
+  // car hub root, which has no back button in single-car mode.
   get hasHeaderContent(): boolean {
     return (
       this.showBackButton ||
