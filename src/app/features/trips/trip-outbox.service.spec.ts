@@ -5,6 +5,8 @@ import { TranslocoService } from '@jsverse/transloco';
 import { EMPTY, Observable, of, Subject, throwError } from 'rxjs';
 import { AUTH_TOKEN_PROVIDER } from '@hau/core/auth-token-provider';
 import { OFFLINE_CACHE_ENABLED } from '@hau/core/offline/offline-cache.enabled';
+import { OFFLINE_DATABASE_NAME } from '@hau/core/offline/offline-db';
+import { deleteOfflineTestDb, newOfflineTestDb } from '@hau/core/offline/offline-db.testing';
 import { OfflineStore } from '@hau/core/offline/offline-store.service';
 import { OutboxItem, OutboxStore } from '@hau/core/offline/outbox.store';
 import { SessionContextService } from '@hau/core/session/session-context.service';
@@ -20,6 +22,7 @@ const reply = (body: object) => of(body) as Observable<never>;
 describe('TripOutboxService', () => {
   let user: number;
   let orgId: number | null;
+  let dbName: string;
   let service: TripOutboxService;
   let store: OutboxStore;
   let trips: jasmine.SpyObj<TripsService>;
@@ -37,6 +40,7 @@ describe('TripOutboxService', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: OFFLINE_CACHE_ENABLED, useValue: enabled },
+        { provide: OFFLINE_DATABASE_NAME, useValue: dbName },
         { provide: AUTH_TOKEN_PROVIDER, useValue: { getToken: () => `x.${btoa(JSON.stringify({ sub: user }))}.y` } },
         {
           provide: SessionContextService,
@@ -60,9 +64,15 @@ describe('TripOutboxService', () => {
   }
 
   beforeEach(async () => {
+    dbName = newOfflineTestDb();
     user = 1;
     orgId = null;
     await setup();
+  });
+
+  afterEach(async () => {
+    TestBed.resetTestingModule();
+    await deleteOfflineTestDb(dbName);
   });
 
   const add = (clientId: string, changes: Partial<OutboxItem> = {}) =>

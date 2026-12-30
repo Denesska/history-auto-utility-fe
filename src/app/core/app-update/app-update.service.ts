@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, InjectionToken } from '@angular/core';
+import { DestroyRef, inject, Injectable, InjectionToken } from '@angular/core';
 import { AlertController } from '@ionic/angular';
 import { AppUpdate, AppUpdateAvailability } from '@capawesome/capacitor-app-update';
 import { TranslocoService } from '@jsverse/transloco';
@@ -23,6 +23,12 @@ const RESUME_INTERVAL_MS = 15 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 8000;
 /** Above Ionic's overlays (100): Android Back must not get past a required update. */
 const BLOCK_BACK_PRIORITY = 101;
+
+/** The installed client version (native or web), replaceable in unit tests. */
+export const APP_UPDATE_CLIENT_INFO = new InjectionToken<() => Promise<ClientInfo>>('APP_UPDATE_CLIENT_INFO', {
+  providedIn: 'root',
+  factory: () => loadClientInfo,
+});
 
 /** The native store plugin, behind a token so tests can replace it. */
 export const APP_UPDATE_PLUGIN = new InjectionToken<Pick<typeof AppUpdate, 'getAppUpdateInfo' | 'openAppStore'>>(
@@ -63,6 +69,7 @@ export class AppUpdateService {
   private readonly transloco = inject(TranslocoService);
   private readonly http = inject(HttpClient);
   private readonly store = inject(APP_UPDATE_PLUGIN);
+  private readonly clientInfo = inject(APP_UPDATE_CLIENT_INFO);
 
   private lastAnswerAt = 0;
   private running: Promise<void> | null = null;
@@ -70,13 +77,15 @@ export class AppUpdateService {
   private alert: { element: HTMLIonAlertElement; required: boolean } | null = null;
 
   constructor() {
-    document.addEventListener('ionBackButton', (event: Event) => {
+    const onBack = (event: Event) => {
       if (!this.alert?.required) return;
       (event as CustomEvent<{ register: (priority: number, handler: () => void) => void }>).detail.register(
         BLOCK_BACK_PRIORITY,
         () => undefined,
       );
-    });
+    };
+    document.addEventListener('ionBackButton', onBack);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('ionBackButton', onBack));
   }
 
   /** Cold start. */
@@ -114,7 +123,7 @@ export class AppUpdateService {
   }
 
   private async evaluate(ignoreSnooze: boolean): Promise<void> {
-    const app = await loadClientInfo();
+    const app = await this.clientInfo();
     const store = await this.askStore();
     const server = await this.askServer(app, store);
     if (server) this.lastAnswerAt = Date.now();

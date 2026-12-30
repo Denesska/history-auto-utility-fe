@@ -6,6 +6,8 @@ import { AUTH_TOKEN_PROVIDER } from '../auth-token-provider';
 import { SessionContext, SessionContextService } from '../session/session-context.service';
 import { offlineCacheInterceptor, SLOW_ANSWER_MS } from './offline-cache.interceptor';
 import { OFFLINE_CACHE_ENABLED } from './offline-cache.enabled';
+import { OFFLINE_DATABASE_NAME } from './offline-db';
+import { deleteOfflineTestDb, newOfflineTestDb } from './offline-db.testing';
 import {
   LATE_FRESH_MS,
   LATE_RELOAD_DEBOUNCE_MS,
@@ -22,6 +24,7 @@ describe('offlineCacheInterceptor', () => {
   let client: HttpClient;
   let http: HttpTestingController;
   let store: OfflineStore;
+  let dbName: string;
 
   function setup(enabled = true): void {
     TestBed.configureTestingModule({
@@ -29,6 +32,7 @@ describe('offlineCacheInterceptor', () => {
         provideHttpClient(withInterceptors([offlineCacheInterceptor])),
         provideHttpClientTesting(),
         { provide: OFFLINE_CACHE_ENABLED, useValue: enabled },
+        { provide: OFFLINE_DATABASE_NAME, useValue: dbName },
         { provide: AUTH_TOKEN_PROVIDER, useValue: { getToken: () => (user ? token(user) : null) } },
         { provide: SessionContextService, useValue: { context: () => context } },
       ],
@@ -39,10 +43,16 @@ describe('offlineCacheInterceptor', () => {
   }
 
   beforeEach(async () => {
+    dbName = newOfflineTestDb();
     user = 1;
     context = { type: 'personal' } as SessionContext;
     setup();
     await store.clear();
+  });
+
+  afterEach(async () => {
+    TestBed.resetTestingModule();
+    await deleteOfflineTestDb(dbName);
   });
 
   /** Lets the queued IndexedDB operations finish. */
