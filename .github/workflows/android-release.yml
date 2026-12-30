@@ -41,6 +41,8 @@ jobs:
         run: node scripts/ci/android-release.mjs candidate
       - name: Test release helper without secrets
         run: node --test scripts/ci/android-release.test.mjs
+      - name: Test iOS marketing version without credentials
+        run: node --test scripts/sync-ios-marketing-version.test.mjs
       - name: Test release evidence helper
         run: node --test scripts/ci/release-evidence.test.mjs
       - name: Test signed release notes delivery without credentials
