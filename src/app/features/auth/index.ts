@@ -7,3 +7,7 @@ export { AuthService } from './auth.service';
 export type { UserProfile, LegalStatus } from './auth.service';
 export { AUTH_ROUTES } from './auth.routes.const';
 export { authGuard, organizationSelectedGuard } from './auth.guard';
+export { authErrorInterceptor } from './authErrorInterceptor';
+export { authTokenInterceptor } from './auth-token.interceptor';
+export { errorInterceptor } from './errorHandler.interceptor';
+export { withCredentialsInterceptor } from './with-credentials.interceptor';
