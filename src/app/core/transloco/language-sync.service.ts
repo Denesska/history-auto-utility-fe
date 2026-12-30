@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { catchError, distinctUntilChanged, EMPTY, filter, switchMap } from 'rxjs';
-import { AuthService } from '@hau/features/auth/auth.service';
-import { SettingsService } from '@hau/features/settings/settings.service';
+import { AUTH_SESSION_PROVIDER } from '@hau/core/session/auth-session-provider';
+import { USER_PREFERENCES_PROVIDER } from '@hau/core/user-preferences-provider';
 import { hasExplicitLang } from './transloco-http-loader.service';
 
 /**
@@ -13,8 +13,8 @@ import { hasExplicitLang } from './transloco-http-loader.service';
  */
 @Injectable({ providedIn: 'root' })
 export class LanguageSyncService {
-  private readonly auth = inject(AuthService);
-  private readonly settings = inject(SettingsService);
+  private readonly auth = inject(AUTH_SESSION_PROVIDER);
+  private readonly settings = inject(USER_PREFERENCES_PROVIDER);
   private readonly transloco = inject(TranslocoService);
 
   start(): void {

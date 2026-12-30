@@ -28,23 +28,18 @@ export abstract class AbstractInputControlDirective<T extends FormControl | Abst
   control!: T;
   controlInstanceChanged$ = new Subject<T>();
 
-  // eslint-disable-next-line accessor-pairs
   @Input()
   set formControl(formControl: T) {
     this.control = formControl;
   }
 
   // These are just to make Angular happy. Not needed since the control is passed to the child input
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
   writeValue(obj: unknown): void { }
 
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
   registerOnChange(fn: (_: unknown) => void): void { }
 
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
   registerOnTouched(fn: unknown): void { }
 
-  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
   ngOnInit() {
     if (this.ngControl instanceof FormControlName) {
       const formGroupDirective = this.ngControl.formDirective as FormGroupDirective;
@@ -74,35 +69,30 @@ export abstract class AbstractInputControlDirective<T extends FormControl | Abst
       this.changeDetectorRef.markForCheck();
     });
 
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     const originalMarkAsTouched = control.markAsTouched;
     control.markAsTouched = (...args) => {
       originalMarkAsTouched.call(control, ...args);
       this.changeDetectorRef.markForCheck();
     };
 
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     const originalMarkAsDirty = control.markAsDirty;
     control.markAsDirty = (...args) => {
       originalMarkAsDirty.call(control, ...args);
       this.changeDetectorRef.markForCheck();
     };
 
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     const originalMarkAsUntouched = control.markAsUntouched;
     control.markAsUntouched = (...args) => {
       originalMarkAsUntouched.call(control, ...args);
       this.changeDetectorRef.markForCheck();
     };
 
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     const originalMarkAsPending = control.markAsPending;
     control.markAsPending = (...args) => {
       originalMarkAsPending.call(control, ...args);
       this.changeDetectorRef.markForCheck();
     };
 
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     const originalMarkAsPristine = control.markAsPristine;
     control.markAsPristine = (...args) => {
       originalMarkAsPristine.call(control, ...args);
