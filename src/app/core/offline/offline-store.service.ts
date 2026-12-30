@@ -1,4 +1,4 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { OFFLINE_CACHE_ENABLED } from './offline-cache.enabled';
 import { OfflineDb, RESPONSES_STORE as STORE } from './offline-db';
@@ -73,6 +73,12 @@ export class OfflineStore {
     };
     window.addEventListener('online', reload);
     document.addEventListener('visibilitychange', reload);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('online', reload);
+      document.removeEventListener('visibilitychange', reload);
+      clearTimeout(this._lateTimer);
+      this._reload$.complete();
+    });
   }
 
   servedSaved(savedAt: number): void {

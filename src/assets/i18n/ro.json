@@ -2478,6 +2478,28 @@
       }
     }
   },
+  "releaseNotes": {
+    "title": "Ce e nou",
+    "intro": "Descoperă îmbunătățirile și remedierile lansate pentru platforma ta.",
+    "currentVersion": "Versiunea ta: {{ version }}",
+    "currentUnknown": "Versiunea instalată nu a putut fi identificată.",
+    "loading": "Se încarcă istoricul versiunilor…",
+    "empty": "Notele de lansare nu sunt încă disponibile.",
+    "noDetails": "Nu au fost publicate detalii pentru această platformă.",
+    "relation": {
+      "installed": "Versiunea ta",
+      "newer": "Versiune mai nouă",
+      "earlier": "Versiune anterioară",
+      "different-build": "Compilare diferită"
+    },
+    "category": {
+      "feature": "Noutate",
+      "improvement": "Îmbunătățire",
+      "fix": "Remediere",
+      "security": "Securitate"
+    },
+    "requiresVersion": "Necesită versiunea {{ version }} sau una mai nouă"
+  },
   "buildInfo": {
     "title": "Despre aplicație",
     "env": {

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { catchError, distinctUntilChanged, EMPTY, switchMap } from 'rxjs';
-import { AuthService } from '@hau/features/auth/auth.service';
-import { SettingsService } from '@hau/features/settings/settings.service';
+import { AUTH_SESSION_PROVIDER } from '@hau/core/session/auth-session-provider';
+import { USER_PREFERENCES_PROVIDER } from '@hau/core/user-preferences-provider';
 import { DEFAULT_CURRENCY } from '@hau/shared/config/currency.config';
 
 /** IANA time zone -> ISO country. Not exhaustive; unmapped zones fall through to the language region. */
@@ -70,8 +70,8 @@ const COUNTRY_CURRENCY: Record<string, string> = {
  */
 @Injectable({ providedIn: 'root' })
 export class DefaultCurrencyService {
-  private readonly auth = inject(AuthService);
-  private readonly settings = inject(SettingsService);
+  private readonly auth = inject(AUTH_SESSION_PROVIDER);
+  private readonly settings = inject(USER_PREFERENCES_PROVIDER);
 
   private _country: string | null | undefined;
   private _detected: string | undefined;

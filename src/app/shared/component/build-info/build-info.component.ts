@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LocalDatePipe } from '@hau/shared/pipes/local-date.pipe';
@@ -12,7 +13,7 @@ import { VersionService } from '@hau/core/version.service';
  */
 @Component({
   selector: 'app-build-info',
-  imports: [IonIcon, TranslocoPipe, LocalDatePipe],
+  imports: [RouterLink, IonIcon, TranslocoPipe, LocalDatePipe],
   templateUrl: './build-info.component.html',
   styleUrl: './build-info.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -20,6 +21,8 @@ import { VersionService } from '@hau/core/version.service';
 export class BuildInfoComponent {
   /** `sidebar`: compact left-aligned footer line; `block`: centered muted block at the end of a page. */
   @Input() variant: 'sidebar' | 'block' = 'block';
+
+  @Input() releaseNotesLink: string | null = null;
 
   readonly versionService = inject(VersionService);
   readonly checkIcon = 'assets/icons/hau-check-circle.svg';

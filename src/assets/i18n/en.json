@@ -2478,6 +2478,28 @@
       "cancelInvite": "Cancel"
     }
   },
+  "releaseNotes": {
+    "title": "What's new",
+    "intro": "Explore improvements and fixes released for your platform.",
+    "currentVersion": "Your version: {{ version }}",
+    "currentUnknown": "Your installed version could not be determined.",
+    "loading": "Loading release history…",
+    "empty": "Release notes are not available yet.",
+    "noDetails": "No details have been published for this platform.",
+    "relation": {
+      "installed": "Your version",
+      "newer": "Newer version",
+      "earlier": "Earlier version",
+      "different-build": "Different build"
+    },
+    "category": {
+      "feature": "New",
+      "improvement": "Improvement",
+      "fix": "Fix",
+      "security": "Security"
+    },
+    "requiresVersion": "Requires version {{ version }} or later"
+  },
   "buildInfo": {
     "title": "About the app",
     "env": {

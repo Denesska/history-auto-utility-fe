@@ -114,7 +114,7 @@ public class SharedFilePlugin extends Plugin {
     }
 
     /** Name ends with .xlsx/.xls, or the first bytes are a ZIP (xlsx) / OLE (xls) signature. */
-    private static boolean looksLikeSpreadsheet(String name, File file) {
+    static boolean looksLikeSpreadsheet(String name, File file) {
         String lower = name.toLowerCase(java.util.Locale.ROOT);
         if (lower.endsWith(".xlsx") || lower.endsWith(".xls")) {
             return true;
