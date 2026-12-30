@@ -652,6 +652,11 @@
         </div>
       </div>
 
+      <!-- Single-car mode never shows the garage, so its "trips shared with me" block lives here. -->
+      @if (sessionContext.isPersonal() && singleCarId() === car.id) {
+        <app-shared-trips-section />
+      }
+
     </div>
 
     @if (photoViewerOpen) {

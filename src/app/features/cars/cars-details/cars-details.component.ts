@@ -19,7 +19,8 @@ import {
   viewChild,
   ChangeDetectionStrategy,
   DestroyRef,
-} from '@angular/core';
+  computed,
+ } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionContextService } from '@hau/core/session/session-context.service';
 import { FeatureService } from '@hau/core/features/feature.service';
@@ -27,6 +28,7 @@ import { ActivatedRoute } from '@angular/router';
 import { CarDto, CarPhotoDto } from '@hau/autogenapi/models';
 import { CarAccessRole } from '@hau/autogenapi/models/car-access-dto';
 import { CarService } from '@hau/autogenapi/services';
+import { SharedTripsSectionComponent } from '@hau/features/trips';
 import { CARS_ROUTES } from '@hau/features/cars/cars.routes.const';
 import { getCarSubtitle, ownerDisplayName } from '@hau/features/cars/cars.utils';
 import { daysAgo } from '@hau/shared/utils/date-math.util';
@@ -167,6 +169,7 @@ const NICKNAME_NOTICE_DISMISSED_KEY =
   styleUrls: ['./cars-details.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    SharedTripsSectionComponent,
     ImageFallbackDirective,
     AsyncPipe,
     FavoriteStarComponent,
@@ -226,6 +229,7 @@ export class CarsDetailsComponent
   private readonly _injector = inject(Injector);
   readonly navPrefs = inject(NavigationPreferencesService);
   private readonly _singleCar = inject(SingleCarService);
+  readonly singleCarId = computed(() => this._singleCar.singleCar()?.id ?? null);
   private readonly _fabAction = inject(FabActionService);
 
   /** Documents + maintenance in one list, already in the order the user sees them — see core/car-page/FEATURE.md's deadline sources. */

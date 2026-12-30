@@ -45,6 +45,7 @@ export type SwipeAction = 'view' | 'edit' | 'renew' | 'download' | 'delete';
   @if (mode.swipe()) {
   <ion-item-sliding
     #sliding
+    [disabled]="!hasActions"
     (pointerdown)="stopOnboardingHint()"
     (ionDrag)="onDrag($event)"
     (keydown.arrowleft)="open($event)"
@@ -61,13 +62,15 @@ export type SwipeAction = 'view' | 'edit' | 'renew' | 'download' | 'delete';
           <ion-icon name="eye-outline"></ion-icon>
         </ion-item-option>
       }
-      <ion-item-option
-        class="edit-opt"
-        (click)="act('edit', $event)"
-        [attr.aria-label]="'common.edit' | transloco"
-      >
-        <ion-icon name="create-outline"></ion-icon>
-      </ion-item-option>
+      @if (showEdit) {
+        <ion-item-option
+          class="edit-opt"
+          (click)="act('edit', $event)"
+          [attr.aria-label]="'common.edit' | transloco"
+        >
+          <ion-icon name="create-outline"></ion-icon>
+        </ion-item-option>
+      }
       @if (showRenew) {
         <ion-item-option
           class="renew-opt"
@@ -107,9 +110,11 @@ export type SwipeAction = 'view' | 'edit' | 'renew' | 'download' | 'delete';
           <ion-icon name="eye-outline" aria-hidden="true"></ion-icon>
         </button>
       }
-      <button type="button" (click)="act('edit', $event)" [attr.aria-label]="'common.edit' | transloco" [attr.title]="'common.edit' | transloco">
-        <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
-      </button>
+      @if (showEdit) {
+        <button type="button" (click)="act('edit', $event)" [attr.aria-label]="'common.edit' | transloco" [attr.title]="'common.edit' | transloco">
+          <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+        </button>
+      }
       @if (showRenew) {
         <button type="button" class="renew" (click)="act('renew', $event)" [attr.aria-label]="renewLabel" [attr.title]="renewLabel">
           <ion-icon [name]="renewIcon" aria-hidden="true"></ion-icon>
@@ -195,6 +200,7 @@ export class SwipeActionsComponent implements AfterViewInit, OnDestroy {
   @Input() showView = true;
   /** Show visible buttons on wide/mouse screens. Turn off when the row has its own buttons. */
   @Input() inlineActions = true;
+  @Input() showEdit = true;
   @Input() showDelete = false;
   @Input() showRenew = false;
   @Input() renewLabel = '';
@@ -209,6 +215,10 @@ export class SwipeActionsComponent implements AfterViewInit, OnDestroy {
   private hintAnimation?: Animation;
   private hintFrame?: number;
   private hintSecondFrame?: number;
+  /** A row with every action turned off (e.g. someone else's entry) does not slide at all. */
+  get hasActions(): boolean {
+    return this.showView || this.showEdit || this.showRenew || this.showDownload || this.showDelete;
+  }
   close(): void {
     this.stopOnboardingHint();
     this.opened.set(false);
@@ -262,7 +272,7 @@ export class SwipeActionsComponent implements AfterViewInit, OnDestroy {
   }
 
   private startOnboardingHint(): void {
-    if (!this.mode.swipe()) return;
+    if (!this.mode.swipe() || !this.hasActions) return;
     const host = this.slidingElement?.nativeElement;
     const card = host?.querySelector<HTMLElement>(':scope > ion-item');
     if (

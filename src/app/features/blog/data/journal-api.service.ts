@@ -1,3 +1,4 @@
+import { BlogEntryDto } from '@hau/autogenapi/models';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -26,5 +27,23 @@ export class JournalApiService {
   /** Returns a proposal; nothing is saved. */
   assist(request: JournalAssistRequest): Observable<JournalAssistResult> {
     return this._http.post<JournalAssistResult>(`${this._base}/ai/assist`, request);
+  }
+
+  getEntry(id: number) {
+    return this._http.get<BlogEntryDto>(`${this._base}/${id}`);
+  }
+
+  /** Removes someone else's shared story from the caller's Journal only. */
+  hideEntry(id: number) {
+    return this._http.post(`${this._base}/${id}/hide`, {});
+  }
+
+  unhideEntry(id: number) {
+    return this._http.delete(`${this._base}/${id}/hide`);
+  }
+
+  /** The caller's own draft copy of a shared story. */
+  copyEntry(id: number) {
+    return this._http.post<BlogEntryDto>(`${this._base}/${id}/copy`, {});
   }
 }

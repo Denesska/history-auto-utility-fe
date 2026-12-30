@@ -136,6 +136,10 @@ returns you to that car's page, unchanged. Bulk-importing many cars at once
 
 ### A car's hub screen
 
+With only one car (personal account) the garage is never shown, so the "Trips
+shared with me" block appears at the bottom of that car's screen, only when
+there is something in it.
+
 The car's own landing screen leads with a full-bleed **photo carousel** (tap to
 open full screen, where you can pinch or double-tap/double-click to zoom in),
 then the car's name, plate, and its sections. In a
@@ -1156,6 +1160,10 @@ details are in `history-auto-utility-be/src/modules/ai-usage/FEATURE.md`.
   pattern as the photo lightbox), so a card's overflow/transform can't clip the fixed overlay and
   clicks inside it never bubble to the card. The badge click also stops propagation/default.
   `ReminderMuteService` reloads mutes via an effect on `SessionContextService.context`.
+
+### Shared trips on the single-car hub (2026-12-30)
+
+`cars-details` renders `<app-shared-trips-section>` (trips barrel) when the context is personal and `SingleCarService.singleCar()` is the hub's car. The empty host is hidden in the scss so it takes no flex gap. With zero cars the garage is not redirected and `cars-list` shows the section as usual.
 
 ### Share search and owner info (2026-10-23)
 

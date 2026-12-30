@@ -38,6 +38,9 @@ export interface BlogSeriesPartDto {
 export interface BlogEntryDto {
   id: number;
   user_id: number;
+  /** Hand-added: false for a trip story written by someone else (read-only). */
+  is_author: boolean;
+  author_name: string;
   category: BlogCategoryApi;
   title: string;
   slug: string | null;
@@ -64,6 +67,11 @@ export interface BlogEntryDto {
   images: BlogImageDto[];
   created_at: string;
   updated_at: string;
+
+  /**
+   * Someone else's shared story the caller removed from their Journal.
+   */
+  is_hidden?: boolean;
 }
 
 export interface VehicleCategoryDto {

@@ -11,3 +11,5 @@ export { BlogFacade } from './state/blog.facade';
 export { BlogState } from './state/blog.state';
 export { provideBlogCarPage } from './blog.car-page';
 export { provideBlogNav } from './blog.nav';
+export { BlogEntryItemComponent } from './blog-entry-item/blog-entry-item.component';
+export { JournalApiService } from './data/journal-api.service';

@@ -454,7 +454,10 @@
         "doneTitle": "Povestea ta e în Jurnal",
         "doneSubtitle": "Deschide-o ca s-o citești, s-o îmbunătățești sau s-o publici.",
         "open": "Deschide",
-        "newVersion": "Creează o versiune nouă"
+        "newVersion": "Creează o versiune nouă",
+        "sharedTitle": "Povestea călătoriei",
+        "sharedSubtitle": "Deschide-o ca să citești cum a fost călătoria.",
+        "unpublished": "Povestea nu este publicată încă."
       },
       "tone": {
         "title": "Cum să sune?",
@@ -507,7 +510,8 @@
         "invalidPhoto": "Una dintre pozele selectate nu aparține acestei călătorii. Redeschide povestea și alege din nou.",
         "photoUnavailable": "O poză nu a putut fi citită acum. Încearcă din nou într-un moment.",
         "busy": "Scriitorul de povești e ocupat acum. Încearcă din nou în câteva minute.",
-        "notFinished": "Povestea poate fi scrisă doar după ce călătoria s-a încheiat."
+        "notFinished": "Povestea poate fi scrisă doar după ce călătoria s-a încheiat.",
+        "alreadyWritten": "Altcineva a scris deja povestea acestei călătorii."
       },
       "step": "Pasul {{current}} din {{total}}",
       "next": "Înainte",
@@ -723,7 +727,16 @@
       "tripsUnavailable": "Nu există călătorii salvate pe telefon. Conectează-te o dată ca să le încarci."
     },
     "allCars": "Toate mașinile",
-    "carFilter": "Filtrează după mașină"
+    "carFilter": "Filtrează după mașină",
+    "remove": {
+      "action": "Șterge călătoria doar pentru mine",
+      "header": "Scoți călătoria pentru tine?",
+      "message": "„{{name}}” va fi scoasă din listele și din Jurnalul tău. Rămâne pentru cel care a creat-o și pentru ceilalți. Dacă ți-a fost partajată, vei pierde accesul la ea.",
+      "confirm": "Scoate",
+      "done": "Călătoria a fost scoasă pentru tine",
+      "undo": "Anulează",
+      "failed": "Călătoria nu a putut fi scoasă. Încearcă din nou."
+    }
   },
   "navHistory": {
     "title": "Destinații trimise",
@@ -878,6 +891,7 @@
     "customDaysOverdue": "întârziat cu {{ days }} zile"
   },
   "blog": {
+    "writtenBy": "Scris de {{name}}",
     "title": "Jurnal",
     "subtitle": "Poveștile, experiențele și jurnalul mașinii tale",
     "newEntry": "Intrare nouă",
@@ -1068,6 +1082,17 @@
         "changes": "Corecturi: {{count}}",
         "noChanges": "Nu am găsit greșeli de corectat."
       }
+    },
+    "reader": {
+      "badge": "Partajat",
+      "remove": "Scoate din Jurnalul meu",
+      "addBack": "Adaugă înapoi în Jurnalul meu",
+      "editCopy": "Editează o copie",
+      "removeHeader": "Scoți din Jurnalul tău?",
+      "removeMessage": "Dispare doar din Jurnalul tău. Autorul și ceilalți îl păstrează, iar tu îl poți deschide în continuare din călătorie.",
+      "removed": "Scos din Jurnalul tău",
+      "restored": "Adăugat înapoi în Jurnalul tău",
+      "failed": "Ceva nu a mers. Încearcă din nou."
     }
   },
   "documents": {

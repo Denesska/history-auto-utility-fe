@@ -529,6 +529,12 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
     return /^\/main\/blog\/[^/]+\/edit$/.test(path);
   }
 
+  // A single article (/main/blog/:id) is a detail page with its own back button, so no tab bar/FAB.
+  get isBlogViewRoute(): boolean {
+    const path = this.currentPath.split('?')[0];
+    return path !== BLOG_ROUTES.new.fullPath && /^\/main\/blog\/[^/]+$/.test(path);
+  }
+
   // Reached via a car's own "Jurnal" tile (/main/blog?carId=X) — the path is
   // still the top-level blog route, but the list is locked to that one car
   // (see BlogListComponent isScoped), so it's a car-scoped screen just like
@@ -652,6 +658,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
       (this.isScopedCarRoute && !this.isScopedCarBottomBarRoute) ||
       this.isCarFormRoute ||
       this.isBlogWriteRoute ||
+      this.isBlogViewRoute ||
       (this.isScopedBlogRoute && !this.isScopedBlogBottomBarRoute) ||
       this.isScopedDocumentsRoute ||
       this.isAdminRoute ||

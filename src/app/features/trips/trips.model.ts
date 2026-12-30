@@ -75,6 +75,8 @@ export interface TripExpense {
   vignette?: TripExpenseVignette | null;
   /** Set when a create was merged into an existing entry (possible-duplicate flow). */
   merged_with?: MergedWith;
+  /** False when only the author or the trip manager may delete it and the caller is neither. */
+  can_delete?: boolean;
 }
 
 /** Vignette linked to a TOLLS expense (response shape). */
@@ -106,6 +108,10 @@ export interface Trip {
   updated_at: string;
   /** Id of the Jurnal entry created from this trip's story, if any. */
   journal_entry_id?: number | null;
+  /** Only on `GET trip/:id`: `'unpublished'` = the story is another person's draft, not readable. */
+  journal_entry_state?: 'open' | 'unpublished' | null;
+  /** Only on `GET trip/:id`: false when someone else wrote the linked story. */
+  journal_entry_is_author?: boolean;
   summary?: TripSummary;
   expenses?: TripExpense[];
   /** Newest first. Only on `GET trip/:id`. */
@@ -116,6 +122,8 @@ export interface Trip {
   can_share?: boolean;
   /** Only on `GET trip/:id`: false = a shared-only user who cannot open the car (no Istoric, no vignette documents). */
   car_access?: boolean;
+  /** Only then "delete" is offered; everyone else gets "remove for me". */
+  can_delete?: boolean;
 }
 
 /** A person on a trip's share list (creator, accepted or invited). */
@@ -145,6 +153,8 @@ export interface UserTripDto extends Trip {
   car_label: string;
   /** False = shared with the user, who cannot open the car (no delete). */
   car_access: boolean;
+  /** Only then "delete" is offered; everyone else gets "remove for me". */
+  can_delete?: boolean;
 }
 
 /** `GET trip/shared`: a trip someone else shared with the user (list-item fields + invite state). */
@@ -184,6 +194,10 @@ export interface TripMoment {
   speed_kmh: number | null;
   created_at: string;
   updated_at: string;
+  /** Only the author edits a memory. */
+  can_edit?: boolean;
+  /** The author or the trip manager. */
+  can_delete?: boolean;
 }
 
 export interface TripMomentPayload {

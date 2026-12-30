@@ -446,6 +446,7 @@ export class TripStoryPanelComponent implements OnInit, OnDestroy {
       TRIP_STORY_NOT_ENOUGH_CONTENT: 'trips.story.errors.notEnough',
       TRIP_STORY_INVALID_PHOTO: 'trips.story.errors.invalidPhoto',
       TRIP_STORY_PHOTO_UNAVAILABLE: 'trips.story.errors.photoUnavailable',
+      TRIP_STORY_ALREADY_WRITTEN: 'trips.story.errors.alreadyWritten',
       JOURNAL_GENERATION_LIMIT: `blog.ai.limit.${body?.reason === 'weekly' ? 'weekly' : 'daily'}`,
       JOURNAL_GENERATION_RUNNING: 'blog.ai.errors.running',
       AI_DISABLED: 'trips.story.errors.busy',
