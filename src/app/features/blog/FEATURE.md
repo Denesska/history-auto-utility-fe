@@ -8,7 +8,12 @@ Jurnal is a private journal laid out like a blog. It has two kinds of entries:
 - **Car journal** — tied to one car, with optional category, mileage, cost and
   **series**.
 
-Only the person who wrote an entry can see it.
+Only the person who wrote an entry can see it, with one exception: a **trip
+story**. Once its author publishes it, everyone who can open that trip (including
+people the trip was shared with) sees it in their own Jurnal and can read it,
+with the author's name shown. They cannot edit, delete or pin it. Drafts stay
+visible to the author only, and someone who loses access to the trip loses the
+story too. It appears in the personal account only.
 
 ### Getting to Jurnal
 
@@ -30,6 +35,8 @@ Only the person who wrote an entry can see it.
   Deleting asks for confirmation.
 
 ### Reading an entry
+
+An article is a full detail page: on phones the bottom bar and its "+" are hidden, and the back button returns to where you came from.
 
 Large cover, title, date, car, mileage, cost and reading time, then the story with
 its photos (full width, or two side by side, with optional captions), any photos
@@ -86,6 +93,8 @@ text back.
   numbers. Corrections and photo layout don't use this allowance; they fall under
   the app-wide AI usage budget.
 
+**Someone else's shared story** carries a "Shared" badge next to the author's name. From the list card or the article you can "Remove from my Journal" (only your list changes; the story can still be opened from the trip and added back there) or "Edit a copy", which creates your own draft with its text and photos and opens it in the editor. The original is never changed.
+
 ## Implementation
 
 **Public API: `index.ts`** exports `BLOG_ROUTES`, `BlogFacade`, `BlogState`, `provideBlogCarPage`, `provideBlogNav`.
@@ -112,7 +121,7 @@ text back.
 
 **Autosave.** Key `hau.journal.draft.v1.<userId>.<new-CATEGORY-carId | entry-id>`. Debounced, flushed on leave / `pagehide` / `visibilitychange`; cleared on save or discard. A stored draft newer than the entry and different from it is restored without asking; otherwise it is deleted. Autosave never pauses. The notice closes itself on the next edit. States are compared through `canonicalDoc`, so server and editor spellings of the same story are equal.
 
-**Routing** — `/main/blog`, `/main/blog?carId=X` (locked; `scopedCarId` re-read on every `ionViewWillEnter`), `/main/blog/new?category=&carId=&seriesId=`, `/main/blog/:id`, `/main/blog/:id/edit`. Header `+` at ≥1024px, FAB below (shell FAB unscoped, `.blog-fab` scoped). Bottom nav is hidden on write routes (`MainComponent.isBlogWriteRoute`) and on the scoped list.
+**Routing** — `/main/blog`, `/main/blog?carId=X` (locked; `scopedCarId` re-read on every `ionViewWillEnter`), `/main/blog/new?category=&carId=&seriesId=`, `/main/blog/:id`, `/main/blog/:id/edit`. Header `+` at ≥1024px, FAB below (shell FAB unscoped, `.blog-fab` scoped). Bottom nav is hidden on write routes (`MainComponent.isBlogWriteRoute`), on the reader (`isBlogViewRoute`) and on the scoped list.
 
 The store holds one "current entry" shared by cached pages, so the reader and composer filter by their own id; the reader reloads on every enter.
 
@@ -121,6 +130,8 @@ The store holds one "current entry" shared by cached pages, so the reader and co
 - `blog.controller.ts` — entries CRUD, `POST /blog/images`, `GET/POST/PUT/DELETE /blog/series[/:id]`, `GET /blog/ai/quota`, `POST /blog/ai/assist`. Series/AI routes must stay above `:id`.
 - `blog.service.ts` — `content` (plain text) and `excerpt` are derived on the server from `content_json` on every save (older rows are derived on read). On update `undefined` keeps a field, `null` clears it; a PERSONAL entry drops all car fields and the series; a series never follows an entry to another car. A single entry carries `series_parts`.
 - `blog-series.service.ts`, `blog-access.service.ts` (car and series ownership).
+- **Reader actions** (2026-12-30): `data/journal-reader.service.ts` + `JournalApiService`; `POST|DELETE blog/:id/hide` (table `BlogEntryHidden`, DTO `is_hidden`; lists skip hidden entries, by-id still reads them) and `POST blog/:id/copy` (personal scope; photo files are physically copied and URLs rewritten, cleaned up on failure; without car access the copy is PERSONAL with no car or km).
+- **Shared trip stories** (2026-12-30): `getEntries`/`getEntry` also return PUBLISHED entries linked by `Trip.journal_entry_id` to a trip the viewer can open (`_sharedWhere`, built on `TripAccessService.accessibleTripWhere`; nothing in business context). Access is computed at read time. Responses carry `is_author` and `author_name`; for a non-author `is_pinned` is false, the series fields are null and `car_id` is null without car access (`car_name` stays). Every write (update, delete, pin, uploads, series) stays owner only. FE hides edit/delete/pin/next part when `is_author` is false; a non-author opening the edit route is redirected to the reader. Spec: `blog-shared-story.spec.ts`.
 - `journal-document.util.ts` — pure document logic and the safety guarantees:
   - corrections are applied segment by segment (formatting survives) and a block is **rejected unless it is a minor edit** (`isMinorEdit`: edit distance ≤ 20% ignoring diacritics, case, punctuation). This is what keeps "fix mistakes" from writing content into personal entries.
   - layout and generation can never drop a photo; forgotten ones are appended.
@@ -136,6 +147,8 @@ The store holds one "current entry" shared by cached pages, so the reader and co
 
 ### Known gaps
 
+- In a shared trip story, links in the text to the author's other entries do not open for other readers.
+- App builds released before shared trip stories still show edit/delete to readers; the server rejects them.
 - Photos uploaded for an entry that is then discarded stay on disk (no orphan cleanup).
 - The autosaved draft is per device; it does not sync.
 - No screen to rename or delete a series (the API supports both).

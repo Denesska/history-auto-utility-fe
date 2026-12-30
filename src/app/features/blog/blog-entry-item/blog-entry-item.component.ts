@@ -25,7 +25,7 @@ import {
   trashOutline,
   bookmark,
   bookmarkOutline,
-  carOutline,
+  carOutline, copyOutline, eyeOffOutline,
 } from 'ionicons/icons';
 
 @Component({
@@ -50,7 +50,11 @@ export class BlogEntryItemComponent {
   @Input() featured = false;
   /** Position in its series, when it belongs to one. */
   @Input() partNumber: number | null = null;
-  @Output() action = new EventEmitter<'view' | 'edit' | 'delete' | 'pin'>();
+  /** Read-only card (shown outside the Journal list): no buttons, no swipe. */
+  @Input() preview = false;
+  /** A copy is being made: its button is off. */
+  @Input() copying = false;
+  @Output() action = new EventEmitter<'view' | 'edit' | 'delete' | 'pin' | 'copy' | 'hide'>();
   readonly categoryLabels = VEHICLE_ENTRY_CATEGORY_LABELS;
   get thumb(): string | null {
     return this.entry.cover_image_url ?? this.entry.images[0]?.url ?? null;
@@ -67,6 +71,6 @@ export class BlogEntryItemComponent {
     if (action !== 'renew' && action !== 'download') this.action.emit(action);
   }
   constructor() {
-    addIcons({ bookOutline, carOutline, createOutline, trashOutline, bookmark, bookmarkOutline });
+    addIcons({ copyOutline, eyeOffOutline, bookOutline, carOutline, createOutline, trashOutline, bookmark, bookmarkOutline });
   }
 }

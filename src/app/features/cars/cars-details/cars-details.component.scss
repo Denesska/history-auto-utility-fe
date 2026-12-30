@@ -36,6 +36,10 @@
 // ─────────────────────────────────────────────────────────────────
 // Hero photo
 // ─────────────────────────────────────────────────────────────────
+// Single-car mode only. Empty (nothing shared) it must not take a flex gap; the hub's own gap spaces it.
+app-shared-trips-section:empty { display: none; }
+app-shared-trips-section ::ng-deep .sts-section { margin-top: 0; }
+
 .vd-hero-card {
   border-radius: 0;
   overflow: hidden;

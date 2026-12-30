@@ -9,14 +9,16 @@
     (click)="closed.emit()">
     <ion-icon name="close-outline"></ion-icon>
   </button>
-  <button
-    fspEnd
-    type="button"
-    class="hau-header-icon-btn"
-    [attr.aria-label]="'common.edit' | transloco"
-    (click)="edit.emit()">
-    <ion-icon name="create-outline"></ion-icon>
-  </button>
+  @if (moment.can_edit !== false) {
+    <button
+      fspEnd
+      type="button"
+      class="hau-header-icon-btn"
+      [attr.aria-label]="'common.edit' | transloco"
+      (click)="edit.emit()">
+      <ion-icon name="create-outline"></ion-icon>
+    </button>
+  }
 
   <div class="tvp">
     @if (viewPhotos().length) {
