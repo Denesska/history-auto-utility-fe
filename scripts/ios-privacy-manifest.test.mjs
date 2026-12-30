@@ -34,3 +34,20 @@ test('App target Resources copies the manifest once and resolves its App file re
   const resources = section('PBXResourcesBuildPhase').match(new RegExp(`${resourcePhase} /\\* Resources \\*/ = \\{[\\s\\S]*?\\n\\s*\\};`))?.[0] ?? '';
   assert.equal(resources.split(`${builds[0][1]} /* PrivacyInfo.xcprivacy in Resources */,`).length, 2);
 });
+
+// Capacitor Geolocation links ion-ios-geolocation: App Store's static scan
+// requires both strings, even though HAU only uses foreground location.
+test('iOS location purpose strings agree and no background location capability is enabled', () => {
+  const plist = read('../ios/App/App/Info.plist');
+  const get = name => {
+    const matches = [...plist.matchAll(new RegExp(`<key>${name}</key>\\s*<string>([^<]+)</string>`, 'g'))];
+    assert.equal(matches.length, 1, name);
+    return matches[0][1];
+  };
+  const foreground = get('NSLocationWhenInUseUsageDescription');
+  assert.equal(get('NSLocationAlwaysAndWhenInUseUsageDescription'), foreground);
+  assert.match(foreground, /only when you ask for it/);
+  assert.match(foreground, /never used in the background/);
+  const modes = plist.match(/<key>UIBackgroundModes<\/key>\s*<array>([\s\S]*?)<\/array>/)?.[1] ?? '';
+  assert.doesNotMatch(modes, /<string>location<\/string>/);
+});
