@@ -10,6 +10,7 @@ import { Browser } from '@capacitor/browser';
 import { SecureStoragePlugin } from 'capacitor-secure-storage-plugin';
 import { HAU_ROUTES } from '@hau/app.routes.const';
 import { SessionContext, SessionContextService } from '@hau/core/session/session-context.service';
+import type { AuthSessionProvider } from '@hau/core/session/auth-session-provider';
 import { Store } from '@ngxs/store';
 import { BootstrapActions } from '@hau/shared/state/bootstrap/bootstrap.actions';
 import { SessionReset } from '@hau/core/session/session.actions';
@@ -57,7 +58,7 @@ export interface UserProfile {
 @Injectable({
     providedIn: 'root'
 })
-export class AuthService {
+export class AuthService implements AuthSessionProvider {
     private API_URL = environment.apiUrl;
     private tokenKey = 'jwt';
     // Secure storage (Keychain/Keystore) is async; this cache backs the

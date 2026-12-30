@@ -32,11 +32,16 @@ import { AppState } from '@hau/shared/state/app/app.state';
 import { BootstrapState } from '@hau/shared/state/bootstrap/bootstrap.state';
 import { NotificationsState } from '@hau/shared/state/notifications/notifications.state';
 import { NgxsLoggerPluginModule } from '@ngxs/logger-plugin';
-import { authErrorInterceptor } from '@hau/features/auth/authErrorInterceptor';
-import { authTokenInterceptor } from '@hau/features/auth/auth-token.interceptor';
-import { errorInterceptor } from '@hau/features/auth/errorHandler.interceptor';
-import { withCredentialsInterceptor } from '@hau/features/auth/with-credentials.interceptor';
-import { AuthService } from '@hau/features/auth/auth.service';
+import {
+  authErrorInterceptor,
+  authTokenInterceptor,
+  errorInterceptor,
+  withCredentialsInterceptor,
+  AuthService,
+} from '@hau/features/auth';
+import { SettingsService } from '@hau/features/settings';
+import { AUTH_SESSION_PROVIDER } from '@hau/core/session/auth-session-provider';
+import { USER_PREFERENCES_PROVIDER } from '@hau/core/user-preferences-provider';
 import { AUTH_TOKEN_PROVIDER } from '@hau/core/auth-token-provider';
 import { setActiveLang } from '@hau/shared/utils/locale.util';
 import { provideApiConfiguration } from './auto-gen/api/api-configuration';
@@ -93,6 +98,8 @@ void bootstrapApplication(AppComponent, {
       deps: [AuthService],
     },
     { provide: AUTH_TOKEN_PROVIDER, useExisting: AuthService },
+    { provide: AUTH_SESSION_PROVIDER, useExisting: AuthService },
+    { provide: USER_PREFERENCES_PROVIDER, useExisting: SettingsService },
     provideTransloco({
       config: {
         availableLangs: ['en', 'ro', 'ru'],
