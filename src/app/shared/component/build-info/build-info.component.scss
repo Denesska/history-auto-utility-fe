@@ -132,3 +132,20 @@
     gap: 6px;
   }
 }
+
+.bi__notes-link {
+  align-self: flex-start;
+  display: inline-block;
+  color: var(--bi-accent);
+  font-weight: 600;
+  padding: 6px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bic .bi__notes-link {
+  display: block;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--hau-border);
+  margin-top: 4px;
+}

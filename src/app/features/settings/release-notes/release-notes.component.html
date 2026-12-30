@@ -1,0 +1,63 @@
+<ion-content class="release-content">
+  <main class="release-page">
+    <h1>{{ 'releaseNotes.title' | transloco }}</h1>
+    <p class="release-intro">{{ 'releaseNotes.intro' | transloco }}</p>
+    @if (client(); as current) {
+      @if (current.version) {
+        <p class="release-client">
+          {{ 'releaseNotes.currentVersion' | transloco: { version: current.version } }}
+        </p>
+      } @else {
+        <p class="release-client">{{ 'releaseNotes.currentUnknown' | transloco }}</p>
+      }
+    }
+
+    @if (loading()) {
+      <div class="release-empty" role="status">
+        <ion-spinner aria-hidden="true"></ion-spinner>
+        <span>{{ 'releaseNotes.loading' | transloco }}</span>
+      </div>
+    } @else if (releases().length === 0) {
+      <div class="release-empty" role="status">
+        <p>{{ 'releaseNotes.empty' | transloco }}</p>
+      </div>
+    } @else {
+      <div class="release-list">
+        @for (item of releases(); track item.release.version) {
+          <article class="release-card">
+            <header class="release-card__header">
+              <div>
+                <h2>v{{ item.release.version }}</h2>
+                <p>{{ item.publication.at | localDate: 'd MMM y' }}</p>
+              </div>
+              @if (item.relation !== 'unknown') {
+                <span class="release-status" [class.release-status--current]="item.relation === 'installed'">
+                  {{ 'releaseNotes.relation.' + item.relation | transloco }}
+                </span>
+              }
+            </header>
+            @if (item.entries.length === 0) {
+              <p class="release-no-details">{{ 'releaseNotes.noDetails' | transloco }}</p>
+            } @else {
+              <ul class="release-entries">
+                @for (entry of item.entries; track entry.id) {
+                  @let note = translated(entry, language());
+                  <li>
+                    <span class="release-category">{{ 'releaseNotes.category.' + entry.category | transloco }}</span>
+                    <h3>{{ note.title }}</h3>
+                    <p>{{ note.description }}</p>
+                    @if (entry.minimumClientVersion) {
+                      <p class="release-min-version">
+                        {{ 'releaseNotes.requiresVersion' | transloco: { version: entry.minimumClientVersion } }}
+                      </p>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </article>
+        }
+      </div>
+    }
+  </main>
+</ion-content>
