@@ -1,0 +1,129 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--hau-hero-card-bg);
+}
+
+.ci-backdrop,
+.ci-overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.ci-backdrop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  color: var(--hau-on-dark-muted);
+}
+
+.ci-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ci-silhouette {
+  display: block;
+  width: min(80%, 480px);
+  margin-top: 48px;
+}
+
+/* Sheet-like on a phone (car visible above the card), centred on larger screens. */
+.ci-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  padding: 16px 16px calc(16px + var(--hau-page-safe-bottom, 0px));
+  background: rgba(15, 12, 9, 0.55);
+}
+
+.ci-card {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  margin-top: auto;
+  padding: 20px;
+  text-align: center;
+  color: var(--hau-text);
+  background: var(--hau-surface);
+  border-radius: var(--hau-radius-xl);
+}
+
+@media (min-width: 768px) {
+  .ci-card {
+    margin-bottom: auto;
+  }
+}
+
+.ci-from,
+.ci-meta,
+.ci-role-text {
+  margin: 0;
+  color: var(--hau-text-muted);
+  font-size: 0.9rem;
+}
+
+.ci-title {
+  margin: 0;
+  font-family: var(--hau-font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.ci-role {
+  margin: 8px 0;
+  padding: 12px;
+  background: var(--hau-surface-soft);
+  border-radius: var(--hau-radius-md);
+}
+
+.ci-role-name {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+
+.ci-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  border-radius: var(--hau-radius-pill);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  ion-spinner {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.ci-btn--accept {
+  color: #fff;
+  background: var(--hau-primary);
+  border: none;
+
+  &:hover:not(:disabled) {
+    background: var(--hau-primary-strong);
+  }
+}
+
+.ci-btn--refuse {
+  color: var(--hau-text);
+  background: none;
+  border: 1px solid var(--hau-border);
+}
