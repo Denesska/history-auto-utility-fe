@@ -25,7 +25,7 @@ describe('Release notes screen', () => {
         text: { en: { title: '<b>test</b>', description: 'English fixture' }, ro: { title: 'Romanian fixture', description: 'RO' } },
       }],
     };
-    const archive = parseReleaseNotes({ schemaVersion: 1, releases: [record, { ...record, version: '0.6.8', status: 'candidate' }] })!;
+    const archive = parseReleaseNotes({ schemaVersion: 1, releases: [record, { ...record, version: '0.6.8', status: 'candidate', published: { web: null, android: null, ios: null } }] })!;
     TestBed.configureTestingModule({
       imports: [ReleaseNotesComponent, TranslocoTestingModule.forRoot({
         langs: { en, ro, ru }, translocoConfig: { availableLangs: ['en', 'ro', 'ru'], defaultLang: 'en', reRenderOnLangChange: true },

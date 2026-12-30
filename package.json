@@ -27,6 +27,7 @@
     "generate-api": "openapi-generator-cli generate -i ../history-auto-utility-be/prisma/swagger.yaml -g typescript-angular -o src/auto-gen --additional-properties=providedInRoot=true,ngVersion=21.0,useRxJS6=true",
     "prewatch": "npm run generate-build-info",
     "watch": "ng build --watch --configuration development",
+    "pretest": "npm run generate-build-info",
     "test": "ng test",
     "lint": "ng lint",
     "assets:prepare": "node -e \"require('fs').copyFileSync('src/assets/icon/favicon.svg','assets/icon.svg')\"",

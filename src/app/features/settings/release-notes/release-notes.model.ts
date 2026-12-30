@@ -19,6 +19,7 @@ export interface ReleaseEntry {
 export interface ReleasePublication {
   at: string;
   build?: number | string;
+  withdrawnAt?: string;
 }
 
 export interface ReleaseRecord {
@@ -130,15 +131,18 @@ function parsePublication(value: unknown, platform: ReleasePlatform): ReleasePub
   const item = object(value);
   if (!item || !timestamp(item['at'])) return undefined;
   const build = item['build'];
+  const withdrawnAt = item['withdrawnAt'];
+  if (withdrawnAt !== undefined && (!timestamp(withdrawnAt) || Date.parse(withdrawnAt) < Date.parse(item['at']))) return undefined;
+  const withdrawal = withdrawnAt === undefined ? {} : { withdrawnAt };
   if (platform === 'android') {
     if (typeof build !== 'number' || !Number.isSafeInteger(build) || build <= 0) return undefined;
-    return { at: item['at'], build };
+    return { at: item['at'], build, ...withdrawal };
   }
   if (platform === 'ios') {
     if (typeof build !== 'string' || !/^\d{1,12}(?:\.\d{1,12}){0,2}$/.test(build)) return undefined;
-    return { at: item['at'], build };
+    return { at: item['at'], build, ...withdrawal };
   }
-  return { at: item['at'] };
+  return { at: item['at'], ...withdrawal };
 }
 
 function parseRecord(value: unknown): ReleaseRecord | null {
@@ -154,6 +158,7 @@ function parseRecord(value: unknown): ReleaseRecord | null {
   const android = parsePublication(pub['android'], 'android');
   const ios = parsePublication(pub['ios'], 'ios');
   if (web === undefined || android === undefined || ios === undefined) return null;
+  if (item['status'] === 'candidate' && (web || android || ios)) return null;
   if (item['status'] === 'published' && !web && !android && !ios) return null;
   const entries = item['entries'].map(parseEntry);
   if (entries.some(entry => entry === null)) return null;
@@ -216,7 +221,7 @@ export function visibleReleases(index: ReleaseNotesIndex, client: ReleaseClient,
   if (!platform) return [];
   return index.releases.flatMap(release => {
     const publication = release.published[platform];
-    if (release.status !== 'published' || !publication || Date.parse(publication.at) > now) return [];
+    if (release.status !== 'published' || !publication || publication.withdrawnAt || Date.parse(publication.at) > now) return [];
     return [{
       release, publication, relation: installedRelation(release, publication, client),
       entries: release.entries.filter(entry => entry.platforms.includes(platform)),

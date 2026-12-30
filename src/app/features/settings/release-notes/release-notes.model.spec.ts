@@ -25,13 +25,21 @@ describe('release notes archive', () => {
 
   it('does not show a candidate, withdrawn entry or future publication', () => {
     const parsed = parseReleaseNotes(index(
-      record('0.6.7'), record('0.6.8', 'candidate'), record('0.6.5', 'withdrawn'),
+      record('0.6.7'), record('0.6.8', 'candidate', { web: null, android: null, ios: null } as unknown as typeof publication), record('0.6.5', 'withdrawn'),
       record('0.6.9', 'published', { ...publication, web: { at: '2099-01-01T10:00:00Z' } }),
     ))!;
     const web = visibleReleases(parsed, { platform: 'web', version: '0.6.6', build: null });
     expect(web.map(item => item.release.version)).toEqual(['0.6.7']);
     expect(web[0].relation).toBe('newer');
     expect(visibleReleases(parsed, { platform: 'ios', version: '0.6.7', build: '7' })).toEqual([]);
+  });
+
+  it('hides a withdrawn platform without hiding other published platforms', () => {
+    const parsed = parseReleaseNotes(index({ ...record(), published: { ...publication, web: { at, withdrawnAt: '2026-01-03T10:00:00Z' } } }))!;
+    expect(visibleReleases(parsed, { platform: 'web', version: '0.6.7', build: null })).toEqual([]);
+    expect(visibleReleases(parsed, { platform: 'android', version: '0.6.7', build: '6007' }).length).toBe(1);
+    expect(parseReleaseNotes(index(record('0.6.7', 'candidate')))).toBeNull();
+    expect(parseReleaseNotes(index({ ...record(), published: { ...publication, web: { at, withdrawnAt: '2025-01-01T10:00:00Z' } } }))).toBeNull();
   });
 
   it('uses the installed native build and does not present unrelated platform notes', () => {
