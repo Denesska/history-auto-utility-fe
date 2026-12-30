@@ -41,7 +41,9 @@ export class TokenComponent implements OnInit {
           return;
         }
 
-        await this.router.navigateByUrl(AUTH_ROUTES.login.fullPath, {
+        // A failed sign-in comes back with `?error=`; a cancelled one with nothing.
+        await this.router.navigate([AUTH_ROUTES.login.fullPath], {
+          queryParams: params['error'] ? { error: params['error'] } : {},
           replaceUrl: true,
         });
       });

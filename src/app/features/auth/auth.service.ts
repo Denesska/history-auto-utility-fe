@@ -1,6 +1,6 @@
 import { NavigationHistoryService } from '@hau/core/navigation/navigation-history.service';
 import {inject, Injectable} from '@angular/core';
-import {BehaviorSubject, catchError, defer, filter, from, Observable, of, switchMap, take, tap, throwError, timeout} from 'rxjs';
+import {BehaviorSubject, catchError, defer, filter, firstValueFrom, from, Observable, of, switchMap, take, tap, throwError, timeout} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {map} from 'rxjs/operators';
 import { HttpClient } from '@angular/common/http';
@@ -14,6 +14,7 @@ import type { AuthSessionProvider } from '@hau/core/session/auth-session-provide
 import { Store } from '@ngxs/store';
 import { BootstrapActions } from '@hau/shared/state/bootstrap/bootstrap.actions';
 import { SessionReset } from '@hau/core/session/session.actions';
+import { APPLE_SIGN_IN, AppleAuthorization } from './apple-sign-in.plugin';
 import { LastRouteService } from '@hau/core/navigation/last-route.service';
 import { OfflineStore } from '@hau/core/offline/offline-store.service';
 
@@ -27,6 +28,8 @@ export const SESSION_CHECK_TIMEOUT_MS = 8000;
 export const REFRESH_TIMEOUT_MS = 15000;
 const REVALIDATE_EVERY_MS = 60_000;
 const PROFILE_KEY = 'hau.profile';
+/** How this device signs in with Apple: the iOS system sheet, or the browser redirect (web, Android). */
+export type AppleSignInMode = 'native' | 'web';
 
 /**
  * GDPR consent status, returned as `legal` on `UserProfile` (`GET /auth/me`) and
@@ -84,9 +87,12 @@ export class AuthService implements AuthSessionProvider {
     private readonly sessionContext = inject(SessionContextService);
     private readonly store = inject(Store);
     private readonly navHistory = inject(NavigationHistoryService);
+    private readonly appleSignIn = inject(APPLE_SIGN_IN);
     private readonly lastRoute = inject(LastRouteService);
     private readonly offlineStore = inject(OfflineStore);
     private readonly loginTabKey = 'hau_login_tab';
+    // Apple sends the name once; kept until the server has created the account.
+    private readonly appleNameKey = 'hau_apple_name';
     private lastSessionCheckAt = 0;
 
     constructor(private http: HttpClient) {
@@ -372,6 +378,96 @@ export class AuthService implements AuthSessionProvider {
         }
 
         window.location.href = loginUrl;
+    }
+
+    /**
+     * Null hides the button: the server is not set up for this platform, is unreachable or too old,
+     * or this iOS build has no native plugin. iOS never falls back to the browser flow.
+     */
+    appleSignInMode(): Observable<AppleSignInMode | null> {
+        const ios = Capacitor.getPlatform() === 'ios';
+        if (ios && !Capacitor.isPluginAvailable('AppleSignIn')) {
+            return of(null);
+        }
+        return this.http.get<{ native: boolean; web: boolean }>(`${this.API_URL}/auth/apple/status`).pipe(
+            map((status): AppleSignInMode | null => {
+                if (ios) {
+                    return status?.native ? 'native' : null;
+                }
+                return status?.web ? 'web' : null;
+            }),
+            catchError(() => of(null)),
+        );
+    }
+
+    /** Browser redirect flow; comes back exactly like the Google one. */
+    loginWithAppleRedirect(context: LoginContext = 'personal'): void {
+        const origin = encodeURIComponent(window.location.origin);
+        const loginUrl = `${this.API_URL}/auth/apple?context=${context}&origin=${origin}`;
+
+        if (Capacitor.isNativePlatform()) {
+            void Browser.open({ url: loginUrl });
+            return;
+        }
+
+        window.location.href = loginUrl;
+    }
+
+    /**
+     * iOS: server nonce -> system sheet -> server verifies the identity token. The session token comes
+     * back in the response body, never through a URL. Resolves 'cancelled' when the sheet is dismissed.
+     */
+    async loginWithAppleNative(context: LoginContext = 'personal'): Promise<'signed-in' | 'cancelled'> {
+        const { nonce, challenge } = await firstValueFrom(
+            this.http.get<{ nonce: string; challenge: string }>(`${this.API_URL}/auth/apple/challenge`));
+
+        let credential: AppleAuthorization;
+        try {
+            credential = await this.appleSignIn.authorize({ nonce });
+        } catch (error) {
+            if ((error as { code?: string })?.code === 'CANCELED') {
+                return 'cancelled';
+            }
+            throw error;
+        }
+
+        const name = this.rememberAppleName(credential);
+        const response = await firstValueFrom(
+            this.http.post<{ accessToken: string; ctx?: SessionContext }>(`${this.API_URL}/auth/apple/native`, {
+                identityToken: credential.identityToken,
+                authorizationCode: credential.authorizationCode,
+                challenge,
+                context,
+                ...name,
+            }));
+        this.forgetAppleName();
+
+        // Same order as the local login: context before the token flips isLoggedIn$.
+        this.resetUserState();
+        void this.offlineStore.clear();
+        this.sessionContext.set(response.ctx);
+        await this.saveToken(response.accessToken);
+        return 'signed-in';
+    }
+
+    private rememberAppleName({ givenName, familyName }: AppleAuthorization): { givenName?: string; familyName?: string } {
+        try {
+            if (givenName || familyName) {
+                window.localStorage.setItem(this.appleNameKey, JSON.stringify({ givenName, familyName }));
+                return { givenName, familyName };
+            }
+            return JSON.parse(window.localStorage.getItem(this.appleNameKey) ?? '{}');
+        } catch {
+            return { givenName, familyName };
+        }
+    }
+
+    private forgetAppleName(): void {
+        try {
+            window.localStorage.removeItem(this.appleNameKey);
+        } catch {
+            // Best-effort cleanup only.
+        }
     }
 
     /**
