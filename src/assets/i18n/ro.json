@@ -130,7 +130,13 @@
         "days": "{{doc}} pentru {{car}} expiră în {{days}}",
         "tomorrow": "{{doc}} pentru {{car}} expiră mâine",
         "today": "{{doc}} pentru {{car}} expiră astăzi",
-        "expired": "{{doc}} pentru {{car}} a expirat ieri"
+        "expired": "{{doc}} pentru {{car}} a expirat ieri",
+        "noCar": {
+          "days": "{{doc}} expiră în {{days}}",
+          "tomorrow": "{{doc}} expiră mâine",
+          "today": "{{doc}} expiră astăzi",
+          "expired": "{{doc}} a expirat ieri"
+        }
       },
       "docTypes": {
         "RCA": "RCA",
@@ -1137,7 +1143,8 @@
       "REGISTRATION": "Certificat de înmatriculare",
       "ROAD_TAX": "Impozit auto",
       "ROV_PICKER": "Viniete",
-      "ROV_FOREIGN": "Vinietă"
+      "ROV_FOREIGN": "Vinietă",
+      "OTHER": "Alt document"
     },
     "typeAbbr": {
       "RCA": "RCA",
@@ -1178,7 +1185,9 @@
         "policyholder": "Asigurat",
         "cnpId": "CNP / Serie CI",
         "supplier": "Furnizor (din director)",
-        "noSupplier": "— niciunul —"
+        "noSupplier": "— niciunul —",
+        "title": "Denumire",
+        "notes": "Notițe"
       },
       "placeholders": {
         "provider": "ex. Allianz-Țiriac",
@@ -1189,7 +1198,9 @@
         "totalAmount": "ex. 1036.14",
         "bonusMalus": "ex. B8",
         "policyholder": "ex. Ion Popescu",
-        "cnpId": "ex. 1900101012345"
+        "cnpId": "ex. 1900101012345",
+        "title": "Amendă parcare, Autorizație, Calcule",
+        "notes": "Detalii pe care vrei să le ții minte"
       },
       "selectType": "Selectează tipul",
       "selectVehicle": "Selectează vehiculul",
@@ -1197,7 +1208,8 @@
         "documentTypeRequired": "Tipul documentului este obligatoriu.",
         "vehicleRequired": "Vehiculul este obligatoriu.",
         "validFromRequired": "Data de început a valabilității este obligatorie.",
-        "validUntilRequired": "Data de sfârșit a valabilității este obligatorie."
+        "validUntilRequired": "Data de sfârșit a valabilității este obligatorie.",
+        "titleRequired": "Denumirea este obligatorie."
       },
       "statusOptions": {
         "active": "Activ",
@@ -1239,7 +1251,13 @@
       },
       "viewCurrentFile": "Vezi fișierul",
       "uploadFailed": "Documentul a fost salvat, dar fișierul nu a putut fi încărcat. Deschide documentul și atașează-l din nou.",
-      "bnrConversionHint": "Suma va fi convertită automat în RON la cursul BNR din data „Valabil de la” (ziua plății)."
+      "bnrConversionHint": "Suma va fi convertită automat în RON la cursul BNR din data „Valabil de la” (ziua plății).",
+      "file": {
+        "required": "Atașează un fișier.",
+        "tooLarge": "Fișierul depășește limita de 5 MB.",
+        "unsupported": "Acest format de fișier nu este acceptat pentru tipul ales."
+      },
+      "uploadHintOther": "PDF, imagini, Word, Excel, PowerPoint, OpenDocument, RTF, TXT sau CSV, maximum 5 MB"
     },
     "detail": {
       "documentInfo": "Informații document",
@@ -1271,7 +1289,9 @@
       "createSuccess": "Documentul a fost salvat cu succes.",
       "createError": "Eroare la salvarea documentului. Încearcă din nou.",
       "updateSuccess": "Documentul a fost actualizat cu succes.",
-      "updateError": "Eroare la actualizarea documentului. Încearcă din nou."
+      "updateError": "Eroare la actualizarea documentului. Încearcă din nou.",
+      "otherLimit": "Ai atins limita de 20 de documente de tip „Alt document” aici. Șterge unul ca să adaugi altul.",
+      "carlessOwnerOnly": "Doar proprietarul mașinii poate scoate documentul de pe ea."
     },
     "list": {
       "hasFile": "Are fișier atașat",
@@ -1303,7 +1323,8 @@
         "ended": "Încheiată pe {{date}}",
         "upcoming": "Devine valabilă pe {{date}}"
       }
-    }
+    },
+    "noCar": "Fără mașină"
   },
   "cars": {
     "favorite": {

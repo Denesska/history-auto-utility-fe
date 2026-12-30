@@ -357,7 +357,7 @@
           @for (chip of chips; track chip.key) {
             <button type="button" class="vd-expiry-chip" [class.vd-expiry-chip--overdue]="chip.state === 'overdue'"
                     [attr.aria-label]="'cars.details.hub.expiryStrip.chipLabel' | transloco:{
-                      name: (chip.labelKey | transloco) + (chip.flagCode ? ' ' + chip.flagCode : ''),
+                      name: (chip.label || (chip.labelKey | transloco)) + (chip.flagCode ? ' ' + chip.flagCode : ''),
                       remaining: (chip.full.key | transloco: chip.full.params)
                     }"
                     (click)="focusDeadline(chip.key)">
@@ -465,7 +465,7 @@
                         [class.vd-deadline-dot--warning]="item.state === 'warning'"
                         [class.vd-deadline-dot--overdue]="item.state === 'overdue'"></span>
                   <span class="vd-deadline-label">
-                    {{ item.labelKey | transloco }}
+                    {{ item.label || (item.labelKey | transloco) }}
                     @if (item.countryCode) {
                       <app-country-tag [code]="item.countryCode" class="vd-deadline-country"></app-country-tag>
                     }
@@ -505,7 +505,7 @@
                 <div class="vd-deadline-meta">
                   <span class="vd-deadline-detail">{{ detail.key | transloco: detail.params }}</span>
 
-                  @if (item.state !== 'ok') {
+                  @if (item.state !== 'ok' && !item.noRenew) {
                     <button type="button" class="vd-deadline-action"
                             [class.vd-deadline-action--solid]="item.state === 'overdue'"
                             (click)="$event.stopPropagation(); onDeadlineAction(item, car)">

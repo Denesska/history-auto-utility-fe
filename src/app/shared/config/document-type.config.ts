@@ -8,6 +8,8 @@ export const DOC_TYPE_CONFIG: Record<string, { label: string; icon: string; colo
     ROV:          { label: 'documents.types.ROV',          icon: 'trail-sign-outline',         color: 'rov', pickerLabel: 'documents.types.ROV_PICKER' },
     REGISTRATION: { label: 'documents.types.REGISTRATION', icon: 'car-outline',                color: 'registration' },
     ROAD_TAX:     { label: 'documents.types.ROAD_TAX',     icon: 'cash-outline',               color: 'roadtax' },
+    // Named by the user (`title`, see customDocTitle); this label is only the type's name.
+    OTHER:        { label: 'documents.types.OTHER',        icon: 'document-outline',           color: 'slate' },
 };
 
 /** Optional form fields shown per document type (dates, vehicle and file are always shown). */
@@ -18,6 +20,7 @@ export const DOC_TYPE_FORM_FIELDS: Record<string, readonly string[]> = {
     ROV:          ['premium', 'currency'],
     REGISTRATION: ['premium', 'currency'],
     ROAD_TAX:     ['premium', 'currency'],
+    OTHER:        [],
 };
 
 const ALL_OPTIONAL_DOC_FIELDS = [

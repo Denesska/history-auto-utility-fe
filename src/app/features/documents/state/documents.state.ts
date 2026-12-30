@@ -43,6 +43,13 @@ function sharedEntriesToCars(sharedCars: BootstrapSharedCarEntry[]): CarDto[] {
   return sharedCars.map(e => e.car);
 }
 
+/** Backend error codes that have their own message; anything else is the generic one. */
+function saveErrorKey(code: string | undefined, fallback: string): string {
+  if (code === 'OTHER_DOCUMENT_LIMIT') return 'documents.toast.otherLimit';
+  if (code === 'DOCUMENT_CARLESS_OWNER_ONLY') return 'documents.toast.carlessOwnerOnly';
+  return fallback;
+}
+
 @State<DocumentsStateModel>({ name: 'documents', defaults })
 @Injectable()
 export class DocumentsState {
@@ -170,7 +177,8 @@ export class DocumentsState {
         tap({
           next: doc =>
             dispatch(new DocumentsActions.CreateDocumentSuccess(doc)),
-          error: () => dispatch(new DocumentsActions.CreateDocumentError()),
+          error: err =>
+            dispatch(new DocumentsActions.CreateDocumentError(err?.error?.code)),
         }),
       );
   }
@@ -199,9 +207,14 @@ export class DocumentsState {
   }
 
   @Action(DocumentsActions.CreateDocumentError)
-  async createError({ patchState }: StateContext<DocumentsStateModel>) {
+  async createError(
+    { patchState }: StateContext<DocumentsStateModel>,
+    { code }: DocumentsActions.CreateDocumentError,
+  ) {
     const toast = await this._toastCtrl.create({
-      message: this._transloco.translate('documents.toast.createError'),
+      message: this._transloco.translate(
+        saveErrorKey(code, 'documents.toast.createError'),
+      ),
       duration: 3000,
       color: 'danger',
       position: 'top',
@@ -223,7 +236,8 @@ export class DocumentsState {
         tap({
           next: doc =>
             dispatch(new DocumentsActions.UpdateDocumentSuccess(doc)),
-          error: () => dispatch(new DocumentsActions.UpdateDocumentError()),
+          error: err =>
+            dispatch(new DocumentsActions.UpdateDocumentError(err?.error?.code)),
         }),
       );
   }
@@ -250,9 +264,14 @@ export class DocumentsState {
   }
 
   @Action(DocumentsActions.UpdateDocumentError)
-  async updateError({ patchState }: StateContext<DocumentsStateModel>) {
+  async updateError(
+    { patchState }: StateContext<DocumentsStateModel>,
+    { code }: DocumentsActions.UpdateDocumentError,
+  ) {
     const toast = await this._toastCtrl.create({
-      message: this._transloco.translate('documents.toast.updateError'),
+      message: this._transloco.translate(
+        saveErrorKey(code, 'documents.toast.updateError'),
+      ),
       duration: 3000,
       color: 'danger',
       position: 'top',

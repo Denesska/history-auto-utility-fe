@@ -362,3 +362,9 @@
   &--upcoming { color: var(--hau-primary); }
   &--ended    { color: var(--hau-text-muted); }
 }
+
+.file-error {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: var(--hau-danger-fg);
+}
