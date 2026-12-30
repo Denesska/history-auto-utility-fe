@@ -41,6 +41,8 @@ jobs:
         run: node scripts/ci/android-release.mjs candidate
       - name: Test release helper without secrets
         run: node --test scripts/ci/android-release.test.mjs
+      - name: Test release evidence helper
+        run: node --test scripts/ci/release-evidence.test.mjs
       - name: Install locked dependencies
         run: npm ci
       - name: Prepare example web configurations for CI
@@ -58,6 +60,18 @@ jobs:
       - name: Verify native Android release unit tests without secrets
         shell: pwsh
         run: ./scripts/ci/test-android-native.ps1
+
+      - name: Record verified checkout evidence
+        if: ${{ success() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
+        run: node scripts/ci/release-evidence.mjs .github/workflows/android-release.yml "${RUNNER_TEMP}/ci-evidence.json"
+      - name: Upload source validation evidence
+        if: ${{ success() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hau-ci-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-evidence.json
+          if-no-files-found: error
+          retention-days: 7
 
   internal:
     name: Build signed AAB and upload only to Internal Testing
