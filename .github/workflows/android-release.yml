@@ -1,0 +1,147 @@
+name: Android release
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'package*.json'
+      - 'src/**'
+      - 'android/**'
+      - 'scripts/**'
+      - 'angular.json'
+      - 'karma.conf.js'
+      - '.github/workflows/android-release.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+  workflow_dispatch:
+    inputs:
+      upload_internal:
+        description: 'Commission the current main version in Internal Testing (requires explicit opt-in)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Verify source and release helper
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.candidate.outputs.changed }}
+      version: ${{ steps.candidate.outputs.version }}
+      code: ${{ steps.candidate.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Determine release candidate
+        id: candidate
+        if: github.event_name != 'pull_request'
+        env:
+          HAU_VERSION_CODE_OFFSET: ${{ vars.HAU_VERSION_CODE_OFFSET }}
+        run: node scripts/ci/android-release.mjs candidate
+      - name: Test release helper without secrets
+        run: node --test scripts/ci/android-release.test.mjs
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Prepare example web configurations for CI
+        run: |
+          cp src/environments/firebase.example.json src/environments/firebase.json
+          cp src/environments/relay.example.json src/environments/relay.json
+      - run: npm run lint
+      - run: npm test -- --configuration ci --watch=false --browsers=ChromeHeadlessCI
+      - name: Verify web build for Android Play
+        run: npm run build -- --configuration production,android-play,ci
+
+  internal:
+    name: Build signed AAB and upload only to Internal Testing
+    needs: checks
+    if: github.ref == 'refs/heads/main' && vars.HAU_PLAY_UPLOAD_ENABLED == 'true' && needs.checks.outputs.changed == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.upload_internal))
+    runs-on: windows-2025
+    timeout-minutes: 50
+    environment: play-internal
+    concurrency:
+      group: hau-play-internal
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@0f481fcb613427c0f801b606911222b5b6f3083a # v5.5.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build signed AAB using existing release script
+        shell: pwsh
+        env:
+          HAU_FIREBASE_WEB_JSON: ${{ secrets.HAU_FIREBASE_WEB_JSON }}
+          HAU_GOOGLE_SERVICES_JSON: ${{ secrets.HAU_GOOGLE_SERVICES_JSON }}
+          HAU_UPLOAD_KEYSTORE_B64: ${{ secrets.HAU_UPLOAD_KEYSTORE_B64 }}
+          HAU_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.HAU_ANDROID_KEYSTORE_PASSWORD }}
+          HAU_ANDROID_KEY_ALIAS: ${{ secrets.HAU_ANDROID_KEY_ALIAS }}
+          HAU_ANDROID_KEY_PASSWORD: ${{ secrets.HAU_ANDROID_KEY_PASSWORD }}
+          RELEASE_VERSION: ${{ needs.checks.outputs.version }}
+          RELEASE_CODE: ${{ needs.checks.outputs.code }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($n in @('HAU_FIREBASE_WEB_JSON','HAU_GOOGLE_SERVICES_JSON','HAU_UPLOAD_KEYSTORE_B64','HAU_ANDROID_KEYSTORE_PASSWORD','HAU_ANDROID_KEY_ALIAS','HAU_ANDROID_KEY_PASSWORD')) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($n))) { throw "Required CI secret is missing: $n" }
+          }
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          $keystore = Join-Path $env:RUNNER_TEMP 'hau-upload-key.p12'
+          $env:HAU_ANDROID_KEYSTORE = $keystore
+          try {
+            [IO.File]::WriteAllBytes($keystore, [Convert]::FromBase64String($env:HAU_UPLOAD_KEYSTORE_B64))
+            [IO.File]::WriteAllText((Join-Path $PWD 'src/environments/firebase.json'), $env:HAU_FIREBASE_WEB_JSON, $utf8)
+            $services = Join-Path $PWD 'android/app/src/prod/google-services.json'
+            New-Item -ItemType Directory -Force (Split-Path -Parent $services) | Out-Null
+            [IO.File]::WriteAllText($services, $env:HAU_GOOGLE_SERVICES_JSON, $utf8)
+            Copy-Item src/environments/relay.example.json src/environments/relay.json
+            # Do not keep the base64 copy available to build subprocesses.
+            Remove-Item Env:HAU_UPLOAD_KEYSTORE_B64
+            & powershell.exe -NoProfile -File scripts/build-android-play.ps1 -VersionCode ([int]$env:RELEASE_CODE) -VersionName $env:RELEASE_VERSION
+            if ($LASTEXITCODE -ne 0) { throw 'Android release build failed.' }
+            & android/gradlew.bat -p android :app:testProdReleaseUnitTest
+            if ($LASTEXITCODE -ne 0) { throw 'Android native unit tests failed.' }
+            $aab = 'android/app/build/outputs/bundle/prodRelease/app-prod-release.aab'
+            if (!(Test-Path -LiteralPath $aab -PathType Leaf)) { throw 'Missing release AAB.' }
+            Get-FileHash -LiteralPath $aab -Algorithm SHA256 | Select-Object -ExpandProperty Hash
+          } finally {
+            if (Test-Path -LiteralPath $keystore) { Remove-Item -LiteralPath $keystore -Force }
+          }
+      - name: Authenticate to Google with short-lived OIDC credentials
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.HAU_WIF_PROVIDER }}
+          service_account: ${{ vars.HAU_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+          export_environment_variables: false
+          access_token_lifetime: 900s
+      - name: Upload signed AAB to internal track
+        env:
+          HAU_PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          HAU_PLAY_UPLOAD_ENABLED: ${{ vars.HAU_PLAY_UPLOAD_ENABLED }}
+          HAU_INTERNAL_ROLLOUT: ${{ vars.HAU_INTERNAL_ROLLOUT }}
+          HAU_VERSION_CODE_OFFSET: ${{ vars.HAU_VERSION_CODE_OFFSET }}
+        run: node scripts/ci/android-release.mjs publish
