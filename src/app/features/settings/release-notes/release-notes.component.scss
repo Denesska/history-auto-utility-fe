@@ -1,0 +1,132 @@
+.release-content {
+  --background: var(--hau-bg, var(--ion-background-color));
+}
+
+.release-page {
+  width: min(100%, 900px);
+  margin: 0 auto;
+  padding: 22px 18px calc(28px + var(--hau-page-safe-bottom, 0px));
+  color: var(--hau-text);
+}
+
+.release-page h1 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.release-intro,
+.release-client {
+  margin: 0 0 16px;
+  color: var(--hau-text-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.release-client {
+  font-weight: 600;
+}
+
+.release-list {
+  display: grid;
+  gap: 14px;
+}
+
+.release-card,
+.release-empty {
+  padding: 16px;
+  background: var(--hau-surface);
+  border: 1px solid var(--hau-border);
+  border-radius: var(--hau-radius-lg);
+}
+
+.release-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.release-card__header h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.release-card__header p,
+.release-no-details {
+  margin: 0;
+  color: var(--hau-text-muted);
+  font-size: 0.83rem;
+}
+
+.release-no-details {
+  margin-top: 12px;
+}
+
+.release-status,
+.release-category {
+  display: inline-block;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: var(--hau-radius-pill, 999px);
+  background: color-mix(in srgb, var(--hau-primary) 12%, transparent);
+  color: var(--hau-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.release-status--current {
+  color: var(--hau-success-fg);
+  background: color-mix(in srgb, var(--hau-success-fg) 12%, transparent);
+}
+
+.release-entries {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.release-entries li {
+  border-top: 1px solid var(--hau-border);
+  padding: 12px 0;
+}
+
+.release-entries li:last-child {
+  padding-bottom: 0;
+}
+
+.release-entries h3 {
+  margin: 7px 0 4px;
+  font-size: 0.96rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.release-entries p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.release-entries .release-min-version {
+  margin-top: 6px;
+  color: var(--hau-text-muted);
+  font-size: 0.8rem;
+}
+
+.release-empty {
+  color: var(--hau-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.5;
+}
+
+.release-empty p {
+  margin: 0;
+}
