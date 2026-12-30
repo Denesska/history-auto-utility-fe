@@ -3,14 +3,16 @@ import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { currentClientInfo } from '@hau/core/app-update/client-info';
 import bundledArchive from '../../../../assets/release-notes/index.json';
-import { parseReleaseNotes, ReleaseClient, ReleaseNotesIndex } from './release-notes.model';
+import { environment } from '../../../../environments/environment';
+import { RELEASE_NOTES_DELIVERY_CONFIG } from '../../../../environments/release-notes-delivery.generated';
+import { isNonRegressingArchive, parsePublicReleaseNotes, ReleaseClient, ReleaseNotesIndex, RELEASE_NOTES_PUBLIC_URL } from './release-notes.model';
 
-const MAX_ARCHIVE_LENGTH = 2_000_000;
+const MAX_ARCHIVE_BYTES = 2_000_000;
 const REQUEST_TIMEOUT_MS = 5000;
 
-/** Set at the composition root only after the actual static HTTPS endpoint is verified. */
+/** Production only, generated at build time from independently signed delivery evidence. */
 export const RELEASE_NOTES_ARCHIVE_URL = new InjectionToken<string | null>('RELEASE_NOTES_ARCHIVE_URL', {
-  providedIn: 'root', factory: () => null,
+  providedIn: 'root', factory: () => environment.production ? RELEASE_NOTES_DELIVERY_CONFIG.url : null,
 });
 
 type ArchiveFetch = (url: string, init: RequestInit) => Promise<Response>;
@@ -30,20 +32,44 @@ export const RELEASE_NOTES_CLIENT = new InjectionToken<() => Promise<ReleaseClie
       const installed = await App.getInfo();
       return { platform, version: installed.version || null, build: installed.build || null };
     } catch {
-      // Do not label the bundled web version as installed when native information is unavailable.
       return { platform, version: null, build: null };
     }
   },
 });
 
-function httpsArchiveUrl(value: string | null): string | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash
-      ? url.href : null;
-  } catch {
+/** Stream and bound bytes; Content-Length is optional and cannot be trusted alone. */
+async function readArchive(response: Response, controller: AbortController): Promise<ReleaseNotesIndex | null> {
+  if (controller.signal.aborted) return null;
+  const length = response.headers.get('Content-Length');
+  if (!response.ok || response.redirected || (response.url && response.url !== RELEASE_NOTES_PUBLIC_URL)
+    || response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json'
+    || (length !== null && (!/^\d+$/.test(length) || Number(length) > MAX_ARCHIVE_BYTES))
+    || !response.body) {
+    controller.abort();
     return null;
+  }
+  const reader = response.body.getReader();
+  const cancel = () => { void reader.cancel().catch(() => undefined); };
+  controller.signal.addEventListener('abort', cancel, { once: true });
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let bytes = 0, body = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (controller.signal.aborted) return null;
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_ARCHIVE_BYTES) {
+        controller.abort();
+        return null;
+      }
+      body += decoder.decode(value, { stream: true });
+    }
+    body += decoder.decode();
+    return parsePublicReleaseNotes(JSON.parse(body) as unknown);
+  } finally {
+    controller.signal.removeEventListener('abort', cancel);
+    reader.releaseLock();
   }
 }
 
@@ -52,27 +78,31 @@ export class ReleaseNotesService {
   private readonly configuredUrl = inject(RELEASE_NOTES_ARCHIVE_URL);
   private readonly request = inject(RELEASE_NOTES_FETCH);
   readonly identifyClient = inject(RELEASE_NOTES_CLIENT);
-  private lastGood: ReleaseNotesIndex = parseReleaseNotes(bundledArchive) ?? { schemaVersion: 1, releases: [] };
+  private lastGood: ReleaseNotesIndex = (environment.production
+    ? parsePublicReleaseNotes(RELEASE_NOTES_DELIVERY_CONFIG.archive) : null)
+    ?? parsePublicReleaseNotes(bundledArchive) ?? { schemaVersion: 1, releases: [] };
 
   async load(): Promise<ReleaseNotesIndex> {
-    const url = httpsArchiveUrl(this.configuredUrl);
-    if (!url) return this.lastGood;
+    // Exact literal comparison disallows alternate origins, ports, credentials,
+    // paths, search/hash, encoded aliases and insecure protocol.
+    if (this.configuredUrl !== RELEASE_NOTES_PUBLIC_URL) return this.lastGood;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<null>(resolve => {
+      timeout = setTimeout(() => { resolve(null); controller.abort(); }, REQUEST_TIMEOUT_MS);
+    });
     try {
-      // A public, static archive has no account context. Do not send API interceptors,
-      // cookies, identifiers or auth headers; do not follow a redirect to another origin.
-      const response = await this.request(url, {
+      // Static archive requests have no account context: never go through the
+      // authenticated API interceptors, cookies or redirected requests.
+      const request = this.request(RELEASE_NOTES_PUBLIC_URL, {
         method: 'GET', credentials: 'omit', redirect: 'error', cache: 'no-cache',
         headers: { Accept: 'application/json' }, signal: controller.signal,
-      });
-      if (!response.ok || Number(response.headers.get('Content-Length') ?? '0') > MAX_ARCHIVE_LENGTH) return this.lastGood;
-      const body = await response.text();
-      if (body.length > MAX_ARCHIVE_LENGTH) return this.lastGood;
-      const archive = parseReleaseNotes(JSON.parse(body) as unknown);
-      if (archive) this.lastGood = archive;
+      }).then(response => readArchive(response, controller)).catch(() => null);
+      const archive = await Promise.race([request, deadline]);
+      // Late/parallel stale responses cannot replace a newer validated revision.
+      if (archive && isNonRegressingArchive(this.lastGood, archive)) this.lastGood = archive;
     } catch {
-      // Offline, invalid JSON or a failed fetch: fall back to the last validated archive.
+      // Offline/unsupported/invalid response: retain the last verified fallback.
     } finally {
       clearTimeout(timeout);
     }
