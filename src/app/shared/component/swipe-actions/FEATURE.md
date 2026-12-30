@@ -56,9 +56,8 @@ icon-only rule above.
   `ion-item-sliding`.
 - **Inputs**: `showView`, `showDelete`, `showRenew` (+ `renewLabel`, optional `renewIcon`, default
   `refresh-outline`; the consumer registers any other icon via `addIcons`),
-  `showDownload` (+ `downloadLabel`). The "edit" option has no toggle and
-  always renders (known gap — a consumer that doesn't want it can't hide
-  it today). **Output**: `action` (`SwipeAction` =
+  `showDownload` (+ `downloadLabel`), `showEdit` (on by default). With every
+  action off the row does not slide and gives no onboarding hint. **Output**: `action` (`SwipeAction` =
   `'view' | 'edit' | 'renew' | 'download' | 'delete'`).
 - **Icon-only markup**: every `ion-item-option` contains only an
   `<ion-icon>`, no text node. The accessible name comes from

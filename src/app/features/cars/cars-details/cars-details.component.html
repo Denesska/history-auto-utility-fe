@@ -1,5 +1,31 @@
-<ion-content class="vd-page">
+<!-- Star / fuel / "…": in the name row, or in the shell header when the name is there too (isNameInBar). -->
+<ng-template #nameActionsTpl>
   @if (currentCar$ | async; as car) {
+    @if (effectiveRole$ | async; as role) {
+      @if (sessionContext.isBusiness() || !getSortedPhotos(car).length) {
+        <app-favorite-star [car]="car" />
+      }
+      @if (role !== 'VIEWER' && fuelAction) {
+        <button type="button" [class]="isNameInBar(car) ? 'hau-header-icon-btn' : 'vd-icon-btn vd-icon-btn--fuel'" [attr.aria-label]="(car.fuel_type === 'ELECTRIC' ? 'cars.details.addChargeEntry' : 'cars.details.addFuelEntry') | transloco" (click)="runFuelAction(car)">
+          <ion-icon [name]="car.fuel_type === 'ELECTRIC' ? 'flash-outline' : 'fuel-pump'"></ion-icon>
+        </button>
+      }
+      <button type="button" [class]="isNameInBar(car) ? 'hau-header-icon-btn' : 'vd-icon-btn'" [attr.aria-label]="'common.actions' | transloco" (click)="openMoreMenu()">
+        <ion-icon name="ellipsis-horizontal"></ion-icon>
+      </button>
+    }
+  }
+</ng-template>
+
+<ion-content class="vd-page">
+  @if (invitation; as invite) {
+    <app-car-invitation
+      slot="fixed"
+      [invitation]="invite"
+      (accepted)="onInvitationAccepted()"
+      (refused)="onInvitationRefused()"
+    />
+  } @else if (currentCar$ | async; as car) {
 
     <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- SOLD / ARCHIVED VIEW                                          -->
@@ -128,6 +154,8 @@
       }
 
       <!-- ── Name + subtitle + plate + partajare/menu ─────────────── -->
+      @let nameInBar = isNameInBar(car);
+      @if (!nameInBar || getCarSubtitle(car) || (sharedOwnerName$ | async)) {
       <div class="vd-name-row" [class.vd-name-row--biz]="sessionContext.isBusiness()">
         @if (sessionContext.isBusiness()) {
           @let thumb = getSortedPhotos(car)[0];
@@ -147,7 +175,9 @@
           </div>
         }
         <div class="vd-name-block">
-          <h1 class="vd-car-name">{{ car.nickname || (car.make + ' ' + car.model) }}</h1>
+          @if (!nameInBar) {
+            <h1 class="vd-car-name">{{ carDisplayName(car) }}</h1>
+          }
           <div class="vd-car-subline">
             <span>{{ getCarSubtitle(car) }}</span>
             @if (sessionContext.isBusiness() && car.year) { <span>· {{ car.year }}</span> }
@@ -160,22 +190,16 @@
           }
         </div>
 
-        @if (effectiveRole$ | async; as role) {
+        @if (!nameInBar) {
           <div class="vd-name-actions">
-            @if (sessionContext.isBusiness() || !getSortedPhotos(car).length) {
-              <app-favorite-star [car]="car" />
-            }
-            @if (role !== 'VIEWER' && fuelAction) {
-              <button type="button" class="vd-icon-btn vd-icon-btn--fuel" [attr.aria-label]="(car.fuel_type === 'ELECTRIC' ? 'cars.details.addChargeEntry' : 'cars.details.addFuelEntry') | transloco" (click)="runFuelAction(car)">
-                <ion-icon [name]="car.fuel_type === 'ELECTRIC' ? 'flash-outline' : 'fuel-pump'"></ion-icon>
-              </button>
-            }
-            <button type="button" class="vd-icon-btn" [attr.aria-label]="'common.actions' | transloco" (click)="openMoreMenu()">
-              <ion-icon name="ellipsis-horizontal"></ion-icon>
-            </button>
+            <ng-container [ngTemplateOutlet]="nameActionsTpl"></ng-container>
           </div>
+        }
+      </div>
+      }
 
-          <!-- "..." overflow menu -->
+        @if (effectiveRole$ | async; as role) {
+          <!-- "..." overflow menu (outside the name row, which may not be rendered) -->
           @if (moreMenuOpen) {
             <div class="vd-sheet-backdrop" (click)="moreMenuOpen = false"></div>
             <div class="vd-action-sheet" appOverlayBack (overlayBackClose)="moreMenuOpen = false">
@@ -316,7 +340,6 @@
             </div>
           }
         }
-      </div>
 
       <!-- ── Reminders muted status (this user, this car) ─────────── -->
       @if (muteSvc.isMuted(car.id)) {
@@ -357,7 +380,7 @@
           @for (chip of chips; track chip.key) {
             <button type="button" class="vd-expiry-chip" [class.vd-expiry-chip--overdue]="chip.state === 'overdue'"
                     [attr.aria-label]="'cars.details.hub.expiryStrip.chipLabel' | transloco:{
-                      name: (chip.labelKey | transloco) + (chip.flagCode ? ' ' + chip.flagCode : ''),
+                      name: (chip.label || (chip.labelKey | transloco)) + (chip.flagCode ? ' ' + chip.flagCode : ''),
                       remaining: (chip.full.key | transloco: chip.full.params)
                     }"
                     (click)="focusDeadline(chip.key)">
@@ -465,7 +488,7 @@
                         [class.vd-deadline-dot--warning]="item.state === 'warning'"
                         [class.vd-deadline-dot--overdue]="item.state === 'overdue'"></span>
                   <span class="vd-deadline-label">
-                    {{ item.labelKey | transloco }}
+                    {{ item.label || (item.labelKey | transloco) }}
                     @if (item.countryCode) {
                       <app-country-tag [code]="item.countryCode" class="vd-deadline-country"></app-country-tag>
                     }
@@ -505,7 +528,7 @@
                 <div class="vd-deadline-meta">
                   <span class="vd-deadline-detail">{{ detail.key | transloco: detail.params }}</span>
 
-                  @if (item.state !== 'ok') {
+                  @if (item.state !== 'ok' && !item.noRenew) {
                     <button type="button" class="vd-deadline-action"
                             [class.vd-deadline-action--solid]="item.state === 'overdue'"
                             (click)="$event.stopPropagation(); onDeadlineAction(item, car)">
@@ -651,6 +674,11 @@
           </div>
         </div>
       </div>
+
+      <!-- Single-car mode never shows the garage, so its "trips shared with me" block lives here. -->
+      @if (sessionContext.isPersonal() && singleCarId() === car.id) {
+        <app-shared-trips-section />
+      }
 
     </div>
 

@@ -52,6 +52,9 @@
         @default {}
       }
     </dl>
+    @if (releaseNotesLink) {
+      <a class="bi__notes-link" [routerLink]="releaseNotesLink">{{ 'releaseNotes.title' | transloco }}</a>
+    }
   </section>
 } @else {
   <div class="bi bi--sidebar">
@@ -102,6 +105,9 @@
         </div>
       }
       @default {}
+    }
+    @if (releaseNotesLink) {
+      <a class="bi__notes-link" [routerLink]="releaseNotesLink">{{ 'releaseNotes.title' | transloco }}</a>
     }
   </div>
 }

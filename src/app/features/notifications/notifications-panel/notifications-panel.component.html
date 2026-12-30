@@ -21,7 +21,10 @@
   <div class="np-list">
     @for (notif of notifications; track notif.id) {
       @if (notif.type === 'CAR_SHARED' && !isCarShareAccepted(notif.data['carId'])) {
-        <div class="np-row">
+        <div
+          class="np-row np-row--clickable"
+          [class.np-row--unread]="!notif.read_at"
+          (click)="onNotificationClick(notif)">
           <div class="np-car-info">
             <ion-icon name="car-outline" class="np-car-icon"></ion-icon>
             <span class="np-car-name">{{ notif.data['carLabel'] }}</span>
@@ -30,7 +33,7 @@
           <button
             class="np-accept-btn"
             [disabled]="acceptingNotifId === notif.id"
-            (click)="acceptCarShareNotification(notif)">
+            (click)="$event.stopPropagation(); acceptCarShareNotification(notif)">
             {{ acceptingNotifId === notif.id ? '...' : ('sidebar.invites.accept' | transloco) }}
           </button>
         </div>
@@ -92,7 +95,7 @@
             } @else if (notif.type === 'TRIP_SHARE_REMOVED') {
               <span>{{ 'sidebar.notifications.tripShareRemoved' | transloco:{ name: notif.data['removedByName'], trip: notif.data['tripTitle'] } }}</span>
             } @else if (notif.type === 'DOCUMENT_EXPIRING') {
-              <span>{{ ('sidebar.notifications.documentExpiring.' + (notif.data['daysLeft'] < 0 ? 'expired' : notif.data['daysLeft'] === 0 ? 'today' : notif.data['daysLeft'] === 1 ? 'tomorrow' : 'days')) | transloco:{ doc: ('sidebar.notifications.docTypes.' + (notif.data['docType'] || 'OTHER') | transloco), car: notif.data['carLabel'], days: daysText(notif.data['daysLeft']) } }}</span>
+              <span>{{ documentExpiringKey(notif) | transloco:{ doc: documentExpiringSubject(notif), car: notif.data['carLabel'], days: daysText(notif.data['daysLeft']) } }}</span>
             } @else if (notif.type === 'MAINTENANCE_DUE') {
               <span>{{ maintenanceDueKey(notif) | transloco:{ item: maintenanceDueSubject(notif), car: notif.data['carLabel'], days: daysText(notif.data['daysLeft']), km: maintenanceDueKm(notif), overdueDays: daysText(notif.data['overdueDays']) } }}</span>
             } @else if (notif.type === 'VIN_CONFLICT') {
@@ -133,7 +136,7 @@
         @if (isSnoozable(notif)) {
           <div class="np-snooze">
             <app-dropdown
-              [options]="snoozeOptions"
+              [options]="snoozeOptions(notif)"
               [value]="null"
               [placeholder]="'sidebar.notifications.snooze.label' | transloco"
               [ariaLabel]="'sidebar.notifications.snooze.label' | transloco"

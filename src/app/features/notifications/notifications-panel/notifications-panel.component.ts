@@ -29,6 +29,7 @@ import { CARS_ROUTES, CarAccessFacade } from '@hau/features/cars';
 import { SessionContextService } from '@hau/core/session/session-context.service';
 import { OrganizationApiService } from '@hau/features/organization';
 import { AUTH_ROUTES } from '@hau/features/auth';
+import { DOCUMENTS_ROUTES } from '@hau/features/documents';
 import { TripsService, tripRootPath } from '@hau/features/trips';
 import { BootstrapFacade } from '@hau/shared/state/bootstrap/bootstrap.facade';
 import { NotificationsFacade } from '@hau/shared/state/notifications/notifications.facade';
@@ -218,13 +219,17 @@ export class NotificationsPanelComponent implements OnInit {
     );
   }
 
-  get snoozeOptions(): DropdownOption[] {
-    return [
+  snoozeOptions(notif: NotificationDto): DropdownOption[] {
+    const options: DropdownOption[] = [
       { value: 7, label: this.transloco.translate('sidebar.notifications.snooze.days7') },
       { value: 30, label: this.transloco.translate('sidebar.notifications.snooze.days30') },
       { value: 'never', label: this.transloco.translate('sidebar.notifications.snooze.never') },
-      { value: 'mute', label: this.transloco.translate('sidebar.notifications.snooze.muteCar') },
     ];
+    // A document without a car has no car to mute.
+    if (notif.data['carId'] != null) {
+      options.push({ value: 'mute', label: this.transloco.translate('sidebar.notifications.snooze.muteCar') });
+    }
+    return options;
   }
 
   get muteOptions(): DropdownOption[] {
@@ -287,6 +292,22 @@ export class NotificationsPanelComponent implements OnInit {
       form = n === 1 ? 'one' : r >= 1 && r <= 19 ? 'few' : 'many';
     }
     return this.transloco.translate(`sidebar.notifications.daysUnit.${form}`, { n });
+  }
+
+  /** Transloco key for a DOCUMENT_EXPIRING notification; documents without a car have their own wording. */
+  documentExpiringKey(notif: NotificationDto): string {
+    const days = notif.data['daysLeft'];
+    const stage = days < 0 ? 'expired' : days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'days';
+    const group = notif.data['carId'] == null ? 'noCar.' : '';
+    return `sidebar.notifications.documentExpiring.${group}${stage}`;
+  }
+
+  /** The user's title for an "other" document, else the type name. */
+  documentExpiringSubject(notif: NotificationDto): string {
+    return (
+      notif.data['title'] ||
+      this.transloco.translate(`sidebar.notifications.docTypes.${notif.data['docType'] || 'OTHER'}`)
+    );
   }
 
   /** Transloco key for a MAINTENANCE_DUE notification, picked from its stage (and, for SOON, which threshold fired). */
@@ -365,6 +386,14 @@ export class NotificationsPanelComponent implements OnInit {
     if (notif.type === 'MAINTENANCE_DUE' && notif.data['carId'] != null) {
       // Straight to that car's Plan tab, where the progress bars live.
       void this.router.navigate([`${CARS_ROUTES.details.fullPath}/${notif.data['carId']}/${CARS_ROUTES.plan.path}`]);
+      return;
+    }
+
+    if (notif.type === 'DOCUMENT_EXPIRING' && notif.data['carId'] == null && notif.data['docId'] != null) {
+      // No car page to go to: open the document itself (personal context only, ACCOUNT-CONTEXT.md).
+      if (this.sessionContext.isPersonal()) {
+        void this.router.navigate([`${DOCUMENTS_ROUTES.view.fullPath}/${notif.data['docId']}`]);
+      }
       return;
     }
 

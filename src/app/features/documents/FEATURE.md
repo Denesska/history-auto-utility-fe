@@ -4,11 +4,12 @@
 
 Documents is where every legal/administrative document for a car lives —
 insurance, technical inspection, road tax, registration — so you can see at a
-glance what's valid, what's about to expire, and what has already lapsed.
+glance what's valid, what's about to expire, and what has already lapsed. It
+also keeps any other file you want to hold on to, with or without a car.
 
 ### Document types
 
-Six types are recognised, each with its own icon and color:
+Seven types are recognised, each with its own icon and color:
 
 - **RCA** — mandatory car insurance
 - **CASCO** — optional comprehensive (own-damage) insurance: theft, collision,
@@ -18,6 +19,8 @@ Six types are recognised, each with its own icon and color:
   country (see below)
 - **Talon / Registration** — the vehicle registration certificate
 - **Road tax**
+- **Other document** — anything else you want to keep: an authorisation, a
+  fine, your own calculations (see below)
 
 Each type shows only the extra fields that make sense for it. RCA has the most
 (insurer, policy series, policy number, bonus-malus class, premium + currency,
@@ -92,6 +95,30 @@ suppliers, so they never see the dropdown or a supplier name on the detail page.
   Back, or leaving the page) after entering or changing anything, or after
   choosing a file, asks "Discard changes?" with Stay / Discard. If nothing was
   changed the form closes immediately. After a successful save there is no prompt.
+
+### Other documents
+
+- You give it a **title** (required, up to 100 characters) and, if you like,
+  **notes**. The title is its name everywhere: lists, detail page, car pages,
+  deadlines and reminders. The detail page also shows the notes.
+- A **file is required**, at most **5 MB**: PDF, photo (JPG, PNG, WebP), Word,
+  Excel, PowerPoint, OpenDocument text or spreadsheet, RTF, TXT or CSV. Archives,
+  web pages, programs and files with macros are refused. Photos that are too big
+  are shrunk first. Choosing an Office or text file switches the type to "Other"
+  by itself. Office and text files are only downloaded, never previewed.
+- Dates are optional and **"no expiry" is on** from the start. Files are not
+  read automatically.
+- Each one with an expiry date has its own deadline and its own reminders; one
+  never hides or replaces another, and there is no "Renew" button.
+- **The car is optional.** "No car" is a choice in the vehicle field. Adding from
+  the Documents page starts on "No car" (or on the car the list is filtered to);
+  adding from a car keeps that car. A user with no cars can add such documents.
+  They are private: only you see them, not the people you share cars with, and
+  they stay when a car is deleted. Deleting your account removes them.
+- Only the car's owner can take a document off a car. Business accounts have no
+  documents without a car.
+- You can keep at most **20 other documents per car**, and **20 without a car**.
+  The other types have no limit.
 
 ### Vignettes for other countries
 
@@ -170,6 +197,8 @@ Bulgarian vignette too, and those shouldn't be mistaken for the Romanian one.
 - A document with an attached file shows a **paperclip with the file's name**,
   and a **download** button on the row, so the scan can be saved without opening
   the document first.
+- Documents without a car show "No car" instead of the vehicle, and the vehicle
+  filter has a "No car" choice for them.
 - Filter by vehicle, type and status, and search freely. The search also
   matches the attached file's name and a vignette's country (code or name).
   Once any foreign vignette exists, the type filter lists vignettes per country
@@ -238,7 +267,7 @@ gentle heads-up.
   journal entry only from a user who can access it (checked when the upload is requested and when it is
   confirmed).
 
-- File picking in the form: the upload control is the shared `<app-image-source-picker variant="split" [fullWidth]="true">` (`galleryAccept` pdf/jpg/png/webp; a `<p class="upload-zone-existing">` with `documents.form.uploadHint` sits under it; `documents.form.dropTitle` is now unused). It owns the camera/gallery buttons and desktop fallback, no drag & drop; the page only handles `(filesSelected)` -> `onFilesSelected` -> `setFile` (no own zone, buttons or drag handlers). The "current file / view" note for an existing document sits under the picker.
+- File picking in the form: the upload control is the shared `<app-image-source-picker variant="split" [fullWidth]="true">` (`galleryAccept` pdf/jpg/png/webp, plus the Office/text extensions while the type is OTHER or not chosen; a `<p class="upload-zone-existing">` with `documents.form.uploadHint` or `uploadHintOther` sits under it; `documents.form.dropTitle` is now unused). It owns the camera/gallery buttons and desktop fallback, no drag & drop; the page only handles `(filesSelected)` -> `onFilesSelected` -> `setFile` (no own zone, buttons or drag handlers). The "current file / view" note for an existing document sits under the picker.
 - Add/edit form (`documents-form/`): every input uses the shared `<app-form-field>`
   (dropdowns projected, amount + currency as one field with the currency dropdown in
   the `fieldSuffix` slot, dates built-in). No local field CSS; `save()` calls
@@ -247,6 +276,13 @@ gentle heads-up.
   custom. Spacing between fields is a flex/grid `gap` in the component SCSS.
 
 **Vehicle picker default (documents-form).** The form already had a required `<app-dropdown>` on `car_id` (hidden when opened with `?carId=`). Add mode preselects the first selectable of `?preferCarId=` (the list's car filter, sent by `documents-list`; unlike `?carId=` it doesn't lock the picker), `NavigationPreferencesService.defaultAddCarId()` (ongoing trip's car) and `favoriteCarId()`, else the first selectable car (`_applyDefaultCar`), and `selectableCars` excludes SOLD and VIEWER-role shared cars (`BootstrapFacade.sharedCars$`). Extraction may still override the car while the control is not `dirty`.
+
+**OTHER documents and documents without a car.**
+- `Document.title` / `notes` are used by OTHER only. `car_id` is nullable; `user_id` (FK User, cascade) is set only when `car_id` is null, and a DB CHECK requires one of the two. The CHECK, the columns and a partial unique index on `DocumentReminderSent` are in `prisma/sql/2026-12-30-document-other-title-notes.sql` (additive, idempotent); it must be applied on test/prod before the backend that needs it, and the backend goes out before the frontend.
+- File rules: backend `upload/document-upload.rules.ts` (enforced at upload request, at confirm with the real R2 size, and on the legacy multer route; extension must match MIME), mirrored by `shared/utils/other-document.util.ts`, which also derives the MIME type from the extension because browsers report it unreliably. Office/text links are always signed as attachment.
+- Limit: `document/other-document-limit.ts`, counted inside the writing transaction under a `pg_advisory_xact_lock` per car or per user; 400 with `code: OTHER_DOCUMENT_LIMIT`.
+- Access: `document/document-access.ts` (`canAccessCarlessDocument`: the `user_id` only, never in a business session), used by the document, upload and snooze services. Removing a document from a car needs car ownership (403 `DOCUMENT_CARLESS_OWNER_ONLY`); putting it on a car needs access to that car.
+- Frontend: the form's "no car" value is `NO_CAR`, sent as `car_id: null`; the list's car filter value is `'none'`. `customDocTitle()` supplies the name; it is shown through a plain label field, never passed to Transloco as a key. Status utilities never group OTHER, and each has its own deadline key `doc:OTHER:<id>`.
 
 **Public API: `index.ts`** exports `DOCUMENTS_ROUTES`, `DocumentsFacade`, `DocumentsState` and `provideDocumentsCarPage` — used by `cars/` (for route paths) and by the shell to provide the NGXS feature and the car-page contribution. The route array and lazy-loaded pages are not exported.
 
@@ -377,7 +413,7 @@ gentle heads-up.
   CASCO policy too — otherwise a text-based CASCO PDF would've been
   misclassified as RCA before ever reaching the AI path, which does know the
   difference.
-- Prisma model `Document`: `car_id`, `document_type`, `issue_date`,
+- Prisma model `Document`: `car_id` (nullable), `user_id`, `title`, `notes`, `document_type`, `issue_date`,
   `expiry_date` (both nullable — a null `expiry_date` is what "no expiry"
   means), `provider`, `policy_series`, `policy_number`, `premium`, `currency`,
   `bonus_malus_class`, `status` (defaults `"Active"`), `policyholder`,
@@ -385,7 +421,7 @@ gentle heads-up.
   `true`), `supplier_id` (nullable FK into the supplier directory, see
   `features/supplier/FEATURE.md`; `onDelete: SetNull`), and the `car`
   relation (`onDelete: Cascade` — deleting a car takes its documents with
-  it). There is **no `no_expiry` and no `itp_two_years` column**; both are
+  it; documents without a car are not affected). There is **no `no_expiry` and no `itp_two_years` column**; both are
   form-only controls.
 
 ### How the attached file is stored and read back (2026-09-09)
@@ -405,7 +441,8 @@ gentle heads-up.
   fetches `GET /document/:id/file` for a fresh one. **Don't put `doc.file_url`
   into an `href`/`src` again.**
 - **`GET /document/:id/file` also carries the access check** the rest of the
-  document endpoints still lack (owner or accepted share, matched on the car),
+  document endpoints still lack (owner or accepted share, matched on the car;
+  the owner alone for a document without a car),
   and resolves the three shapes `file_url` can have: an R2 key (signed), a
   legacy `/uploads/...` disk path (prefixed with `API_BASE_URL`, since a
   relative path resolves against the app host — and against nothing at all in

@@ -44,6 +44,7 @@ export namespace DocumentsActions {
 
     export class CreateDocumentError {
         static readonly type = '[Documents] Create Error';
+        constructor(public readonly code?: string) {}
     }
 
     export class UpdateDocument {
@@ -58,6 +59,7 @@ export namespace DocumentsActions {
 
     export class UpdateDocumentError {
         static readonly type = '[Documents] Update Error';
+        constructor(public readonly code?: string) {}
     }
 
     export class UpdateDocumentFileSuccess {

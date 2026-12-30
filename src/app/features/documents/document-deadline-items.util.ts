@@ -4,6 +4,7 @@ import { CoverageChain, expiringWindowDays, getCoverageChain } from '@hau/shared
 import { docTypeConfig } from '@hau/shared/config/document-type.config';
 import { HOME_VIGNETTE_COUNTRY, isForeignVignette, vignetteCountryOf } from '@hau/shared/config/vignette-country.config';
 import { CarDeadlineItem } from '@hau/shared/utils/deadline-items.util';
+import { customDocTitle, OTHER_DOCUMENT_TYPE } from '@hau/shared/utils/other-document.util';
 
 /**
  * Documents' half of the car hub's "Stare & scadențe" card — the counterpart to
@@ -70,6 +71,8 @@ function collectDocSources(car: CarDto, docs: DocumentDto[] | null | undefined):
     (docs ?? [])
       // Every vignette (home or foreign) is handled separately — see vignetteDeadlines().
       .filter(d => d.expiry_date && d.is_active !== false && d.document_type !== 'ROV')
+      // OTHER documents don't renew one another — see otherDeadlines().
+      .filter(d => d.document_type !== OTHER_DOCUMENT_TYPE)
       .map(d => d.document_type),
   );
   for (const type of types) {
@@ -190,10 +193,27 @@ function vignetteDeadlines(car: CarDto, docs: DocumentDto[] | null | undefined, 
   return items;
 }
 
-/** Every document-backed deadline on one car — RCA/ITP (uploaded or car-row fallback) plus every vignette (home and foreign). */
+/** One deadline per OTHER document with an expiry date, under the name the user gave it. */
+function otherDeadlines(docs: DocumentDto[] | null | undefined, carId: number): CarDeadlineItem[] {
+  const items: CarDeadlineItem[] = [];
+  for (const doc of docs ?? []) {
+    if (doc.document_type !== OTHER_DOCUMENT_TYPE || !doc.expiry_date || doc.is_active === false) continue;
+    const base = documentToDeadline({ type: doc.document_type, expiry: doc.expiry_date, issued: doc.issue_date ?? null, documentId: doc.id }, carId);
+    if (!base) continue;
+    items.push({
+      ...base,
+      key: `doc:${OTHER_DOCUMENT_TYPE}:${doc.id}`,
+      label: customDocTitle(doc) ?? undefined,
+      noRenew: true,
+    });
+  }
+  return items;
+}
+
+/** Every document-backed deadline on one car — RCA/ITP (uploaded or car-row fallback), every vignette (home and foreign) and every OTHER document with an expiry date. */
 export function buildDocumentDeadlineItems(car: CarDto, docs: DocumentDto[] | null | undefined, carId: number): CarDeadlineItem[] {
   return collectDocSources(car, docs)
     .map(source => documentToDeadline(source, carId))
     .filter((item): item is CarDeadlineItem => item != null)
-    .concat(vignetteDeadlines(car, docs, carId));
+    .concat(vignetteDeadlines(car, docs, carId), otherDeadlines(docs, carId));
 }

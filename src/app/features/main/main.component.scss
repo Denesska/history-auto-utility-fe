@@ -915,9 +915,21 @@
 // No back button and no page-supplied end actions (top-level routes reached
 // straight from the sidebar/bottom tabs, e.g. the Garage list root): the
 // header would otherwise still take up its min-height as an empty bar. Collapse
-// it instead, so those pages stay exactly as header-less as before.
+// it to just the status bar inset (0 on web): the pages clear the header by its
+// measured height, so hiding it completely put them under the phone's clock
+// (car hub without a photo in single-car mode, 2026-12-30). A block, not
+// padding: the ResizeObserver in MainComponent measures the content box.
 .hau-header--empty {
-  display: none;
+  ion-toolbar { display: none; }
+
+  &::after {
+    content: '';
+    display: block;
+    height: var(--ion-safe-area-top, 0px);
+  }
+
+  // The hero photo bleeds to the top edge, nothing to clear.
+  &.hau-header--overlay { display: none; }
 }
 
 // Hub only: the hero photo behind the header can be any color, so the

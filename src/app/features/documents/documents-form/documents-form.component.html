@@ -16,7 +16,7 @@
   <button
     type="button"
     class="hau-header-icon-btn hau-header-icon-btn--primary"
-    [disabled]="submitting || uploading"
+    [disabled]="submitting || uploading || preparingFile"
     [attr.aria-label]="(isEditMode ? 'documents.form.saveChanges' : 'documents.addDocument') | transloco"
     (click)="save()">
     @if (submitting || uploading) {
@@ -87,6 +87,25 @@
               </app-form-field>
             }
           </div>
+
+          @if (isOtherType) {
+            <app-form-field
+              [label]="'documents.form.fields.title' | transloco"
+              [control]="form.controls['title']"
+              inputId="doc-title"
+              [errorMessages]="{ required: 'documents.form.errors.titleRequired', pattern: 'documents.form.errors.titleRequired' }">
+              <input id="doc-title" type="text" maxlength="100" formControlName="title"
+                     [placeholder]="'documents.form.placeholders.title' | transloco" />
+            </app-form-field>
+
+            <app-form-field
+              [label]="'documents.form.fields.notes' | transloco"
+              [control]="form.controls['notes']"
+              inputId="doc-notes">
+              <textarea id="doc-notes" rows="3" maxlength="1000" formControlName="notes"
+                        [placeholder]="'documents.form.placeholders.notes' | transloco"></textarea>
+            </app-form-field>
+          }
 
           @if (isRovType) {
             <div class="half-row">
@@ -251,9 +270,9 @@
             <app-image-source-picker
               variant="split"
               [fullWidth]="true"
-              galleryAccept=".pdf,.jpg,.jpeg,.png,.webp"
+              [galleryAccept]="fileAccept"
               (filesSelected)="onFilesSelected($event.files)" />
-            <p class="upload-zone-existing">{{ 'documents.form.uploadHint' | transloco }}</p>
+            <p class="upload-zone-existing">{{ (isOtherType ? 'documents.form.uploadHintOther' : 'documents.form.uploadHint') | transloco }}</p>
             @if (existingFileName) {
               <p class="upload-zone-existing">
                 <ion-icon name="attach-outline"></ion-icon>
@@ -275,6 +294,10 @@
                 <ion-icon name="trash-outline"></ion-icon>
               </button>
             </div>
+          }
+
+          @if (fileError) {
+            <p class="file-error" role="alert">{{ fileError | transloco }}</p>
           }
 
           <!-- Extraction state -->

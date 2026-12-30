@@ -130,7 +130,13 @@
         "days": "{{doc}} for {{car}} expires in {{days}}",
         "tomorrow": "{{doc}} for {{car}} expires tomorrow",
         "today": "{{doc}} for {{car}} expires today",
-        "expired": "{{doc}} for {{car}} expired yesterday"
+        "expired": "{{doc}} for {{car}} expired yesterday",
+        "noCar": {
+          "days": "{{doc}} expires in {{days}}",
+          "tomorrow": "{{doc}} expires tomorrow",
+          "today": "{{doc}} expires today",
+          "expired": "{{doc}} expired yesterday"
+        }
       },
       "docTypes": {
         "RCA": "RCA insurance",
@@ -454,7 +460,10 @@
         "doneTitle": "Your story is in the Jurnal",
         "doneSubtitle": "Open it to read, polish or publish it.",
         "open": "Open",
-        "newVersion": "Create a new version"
+        "newVersion": "Create a new version",
+        "sharedTitle": "Trip story",
+        "sharedSubtitle": "Open it to read how the trip went.",
+        "unpublished": "The story is not published yet."
       },
       "tone": {
         "title": "How should it sound?",
@@ -507,7 +516,8 @@
         "invalidPhoto": "One of the selected photos does not belong to this trip. Reopen the story and choose again.",
         "photoUnavailable": "A photo could not be read right now. Try again in a moment.",
         "busy": "The story writer is busy right now. Try again in a few minutes.",
-        "notFinished": "The story can be written only after the trip is finished."
+        "notFinished": "The story can be written only after the trip is finished.",
+        "alreadyWritten": "Someone else has already written the story of this trip."
       },
       "step": "Step {{current}} of {{total}}",
       "next": "Next",
@@ -723,7 +733,16 @@
       "tripsUnavailable": "No saved trips on this phone. Connect once to load them."
     },
     "allCars": "All cars",
-    "carFilter": "Filter by car"
+    "carFilter": "Filter by car",
+    "remove": {
+      "action": "Remove trip for me",
+      "header": "Remove this trip for you?",
+      "message": "\"{{name}}\" will be removed from your lists and Journal. It stays for its creator and the others. If it was shared with you, you will lose access to it.",
+      "confirm": "Remove",
+      "done": "Trip removed for you",
+      "undo": "Undo",
+      "failed": "The trip could not be removed. Please try again."
+    }
   },
   "navHistory": {
     "title": "Sent destinations",
@@ -878,6 +897,7 @@
     "customDaysOverdue": "{{ days }} days overdue"
   },
   "blog": {
+    "writtenBy": "Written by {{name}}",
     "title": "Journal",
     "subtitle": "Your stories, experiences and car journal",
     "newEntry": "New entry",
@@ -1068,6 +1088,17 @@
         "changes": "Corrections: {{count}}",
         "noChanges": "No mistakes found."
       }
+    },
+    "reader": {
+      "badge": "Shared",
+      "remove": "Remove from my Journal",
+      "addBack": "Add back to my Journal",
+      "editCopy": "Edit a copy",
+      "removeHeader": "Remove from your Journal?",
+      "removeMessage": "It disappears only from your Journal. The author and the others keep it, and you can still open it from the trip.",
+      "removed": "Removed from your Journal",
+      "restored": "Added back to your Journal",
+      "failed": "Something went wrong. Please try again."
     }
   },
   "login": {
@@ -1083,7 +1114,9 @@
       "or": "or",
       "privacyLine": "Secure, private, and easy to use.",
       "privacyLineMuted": "We never access or share your Google data.",
-      "legalNotice": "By signing in you will be asked to accept the Terms and Conditions and the Privacy Policy."
+      "legalNotice": "By signing in you will be asked to accept the Terms and Conditions and the Privacy Policy.",
+      "subtitleWithApple": "Sign in securely with your Google or Apple account",
+      "privacyLineMutedWithApple": "We never access or share your Google or Apple data."
     },
     "features": {
       "privacy": {
@@ -1158,7 +1191,8 @@
       "REGISTRATION": "Registration Certificate",
       "ROAD_TAX": "Road Tax",
       "ROV_PICKER": "Vignettes",
-      "ROV_FOREIGN": "Vignette"
+      "ROV_FOREIGN": "Vignette",
+      "OTHER": "Other document"
     },
     "typeAbbr": {
       "RCA": "INS",
@@ -1199,7 +1233,9 @@
         "policyholder": "Policyholder",
         "cnpId": "CNP / ID",
         "supplier": "Supplier (from directory)",
-        "noSupplier": "— none —"
+        "noSupplier": "— none —",
+        "title": "Title",
+        "notes": "Notes"
       },
       "placeholders": {
         "provider": "e.g. Allianz-Tiriac",
@@ -1210,7 +1246,9 @@
         "totalAmount": "e.g. 1036.14",
         "bonusMalus": "e.g. B8",
         "policyholder": "e.g. John Doe",
-        "cnpId": "e.g. 1900101012345"
+        "cnpId": "e.g. 1900101012345",
+        "title": "Parking fine, Permit, Calculations",
+        "notes": "Details you want to remember"
       },
       "selectType": "Select type",
       "selectVehicle": "Select vehicle",
@@ -1218,7 +1256,8 @@
         "documentTypeRequired": "Document type is required.",
         "vehicleRequired": "Vehicle is required.",
         "validFromRequired": "Valid from date is required.",
-        "validUntilRequired": "Valid until date is required."
+        "validUntilRequired": "Valid until date is required.",
+        "titleRequired": "A title is required."
       },
       "statusOptions": {
         "active": "Active",
@@ -1260,7 +1299,13 @@
       },
       "viewCurrentFile": "View file",
       "uploadFailed": "The document was saved, but its file could not be uploaded. Open the document and attach it again.",
-      "bnrConversionHint": "The amount will be converted to RON automatically at the BNR rate on the \"Valid from\" date (the day it was paid)."
+      "bnrConversionHint": "The amount will be converted to RON automatically at the BNR rate on the \"Valid from\" date (the day it was paid).",
+      "file": {
+        "required": "Attach a file.",
+        "tooLarge": "The file is larger than the 5 MB limit.",
+        "unsupported": "This file format is not supported for the selected type."
+      },
+      "uploadHintOther": "PDF, images, Word, Excel, PowerPoint, OpenDocument, RTF, TXT or CSV, up to 5 MB"
     },
     "detail": {
       "documentInfo": "Document information",
@@ -1292,7 +1337,9 @@
       "createSuccess": "Document saved successfully.",
       "createError": "Error saving the document. Please try again.",
       "updateSuccess": "Document updated successfully.",
-      "updateError": "Error updating the document. Please try again."
+      "updateError": "Error updating the document. Please try again.",
+      "otherLimit": "You have reached the limit of 20 \"Other document\" entries here. Delete one to add another.",
+      "carlessOwnerOnly": "Only the car owner can remove the document from the car."
     },
     "list": {
       "hasFile": "Has an attached file",
@@ -1324,7 +1371,8 @@
         "ended": "Ended on {{date}}",
         "upcoming": "Valid from {{date}}"
       }
-    }
+    },
+    "noCar": "No car"
   },
   "maintenance": {
     "allCars": "All cars",
@@ -1750,6 +1798,14 @@
     }
   },
   "cars": {
+    "invitation": {
+      "from": "{{name}} invited you to this car",
+      "refused": "Invitation declined.",
+      "noAccess": "You no longer have access to this car.",
+      "loadError": "Could not load the invitation. Please try again.",
+      "acceptError": "Could not accept the invitation. Please try again.",
+      "refuseError": "Could not decline the invitation. Please try again."
+    },
     "favorite": {
       "add": "Mark as favourite",
       "remove": "Remove from favourites"
@@ -2452,6 +2508,28 @@
       "pending": "Pending",
       "cancelInvite": "Cancel"
     }
+  },
+  "releaseNotes": {
+    "title": "What's new",
+    "intro": "Explore improvements and fixes released for your platform.",
+    "currentVersion": "Your version: {{ version }}",
+    "currentUnknown": "Your installed version could not be determined.",
+    "loading": "Loading release history…",
+    "empty": "Release notes are not available yet.",
+    "noDetails": "No details have been published for this platform.",
+    "relation": {
+      "installed": "Your version",
+      "newer": "Newer version",
+      "earlier": "Earlier version",
+      "different-build": "Different build"
+    },
+    "category": {
+      "feature": "New",
+      "improvement": "Improvement",
+      "fix": "Fix",
+      "security": "Security"
+    },
+    "requiresVersion": "Requires version {{ version }} or later"
   },
   "buildInfo": {
     "title": "About the app",
@@ -3323,6 +3401,16 @@
       "wrongCurrentPassword": "Current password is incorrect.",
       "genericError": "Could not change the password. Please try again.",
       "success": "Password changed successfully."
+    },
+    "apple": {
+      "button": "Continue with Apple",
+      "errors": {
+        "failed": "Sign in with Apple did not work. Please try again.",
+        "emailRequired": "Apple did not share an email address. In your iPhone settings, under Apple Account › Sign in with Apple, stop using it for HAU, then try again.",
+        "emailUnverified": "The email address of your Apple Account is not verified.",
+        "accountConflict": "This email address belongs to an account that cannot be linked to this Apple ID. Sign in the way you did before.",
+        "accountDisabled": "This account is disabled."
+      }
     }
   },
   "legal": {

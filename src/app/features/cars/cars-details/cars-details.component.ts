@@ -1,6 +1,6 @@
 import { NavigationHistoryService } from '@hau/core/navigation/navigation-history.service';
 import { ImageSourcePickerComponent, ImageSourceSelection } from '@hau/shared/component/image-source-picker/image-source-picker.component';
-import { AsyncPipe, DecimalPipe } from '@angular/common';
+import { AsyncPipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
   CdkDrag,
   CdkDragDrop,
@@ -14,12 +14,17 @@ import {
   ElementRef,
   Injector,
   OnInit,
+  TemplateRef,
+  ViewChild,
   inject,
   afterNextRender,
+  effect,
+  untracked,
   viewChild,
   ChangeDetectionStrategy,
   DestroyRef,
-} from '@angular/core';
+  computed,
+ } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionContextService } from '@hau/core/session/session-context.service';
 import { FeatureService } from '@hau/core/features/feature.service';
@@ -27,11 +32,18 @@ import { ActivatedRoute } from '@angular/router';
 import { CarDto, CarPhotoDto } from '@hau/autogenapi/models';
 import { CarAccessRole } from '@hau/autogenapi/models/car-access-dto';
 import { CarService } from '@hau/autogenapi/services';
+import { SharedTripsSectionComponent } from '@hau/features/trips';
 import { CARS_ROUTES } from '@hau/features/cars/cars.routes.const';
 import { getCarSubtitle, ownerDisplayName } from '@hau/features/cars/cars.utils';
 import { daysAgo } from '@hau/shared/utils/date-math.util';
 import { formatDate, formatMileage, formatMileageDriven } from '@hau/shared/utils/formatting.util';
 import { CarDetailsFacade } from '@hau/features/cars/state/car-details/car-details.facade';
+import { CarInvitationComponent } from '@hau/features/cars/component/car-invitation/car-invitation.component';
+import {
+  CarInvitation,
+  CarInvitationApiService,
+} from '@hau/features/cars/service/car-invitation-api.service';
+import { HttpErrorResponse } from '@angular/common/http';
 import { RemoveCarPanelComponent } from '@hau/features/cars/remove-car-panel/remove-car-panel.component';
 import { CarListState } from '@hau/features/cars/state/car-list/car-list.state';
 import { CarAccessFacade } from '@hau/features/cars/state/car-access/car-access.facade';
@@ -60,6 +72,7 @@ import {
   applyManualOrder,
   CarDeadlineItem,
 } from '@hau/shared/utils/deadline-items.util';
+import { escapeHtml } from '@hau/shared/utils/escape-html.util';
 import { DeadlineOrderService } from '@hau/core/deadline-order.service';
 import {
   CarActionContribution,
@@ -82,13 +95,14 @@ import {
   IonSpinner,
   ModalController,
   NavController,
+  ToastController,
   ViewWillEnter,
   ViewWillLeave,
 } from '@ionic/angular';
 import { ReminderMuteService } from '@hau/core/reminder-mute.service';
 import { ReminderMuteActionsService } from '@hau/core/reminder-mute-actions.service';
 import { Store } from '@ngxs/store';
-import { combineLatest, map, take } from 'rxjs';
+import { combineLatest, map, Subscription, take } from 'rxjs';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { addIcons } from 'ionicons';
 import {
@@ -167,10 +181,12 @@ const NICKNAME_NOTICE_DISMISSED_KEY =
   styleUrls: ['./cars-details.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    SharedTripsSectionComponent,
     ImageFallbackDirective,
     AsyncPipe,
     FavoriteStarComponent,
     DecimalPipe,
+    NgTemplateOutlet,
     IonContent,
     IonIcon,
     RemoveCarPanelComponent,
@@ -186,6 +202,7 @@ const NICKNAME_NOTICE_DISMISSED_KEY =
     CoverageBarComponent,
     LocalDatePipe,
     VehicleSilhouetteComponent,
+    CarInvitationComponent,
     ImageUrlPipe,
     FullscreenPanelComponent,
     IonSpinner,
@@ -226,7 +243,11 @@ export class CarsDetailsComponent
   private readonly _injector = inject(Injector);
   readonly navPrefs = inject(NavigationPreferencesService);
   private readonly _singleCar = inject(SingleCarService);
+  readonly singleCarId = computed(() => this._singleCar.singleCar()?.id ?? null);
   private readonly _fabAction = inject(FabActionService);
+
+  @ViewChild('nameActionsTpl', { static: true })
+  private readonly _nameActionsTpl!: TemplateRef<unknown>;
 
   /** Documents + maintenance in one list, already in the order the user sees them — see core/car-page/FEATURE.md's deadline sources. */
   deadlines: CarDeadlineItem[] = [];
@@ -248,6 +269,13 @@ export class CarsDetailsComponent
   private _lastCar: CarDto | null = null;
 
   private _carId: number | null = null;
+  /** Set while this car is only an invitation the user hasn't answered yet. */
+  invitation: CarInvitation | null = null;
+  private _invitationRequest?: Subscription;
+  private _pageData = new Subscription();
+  private _viewLeft = false;
+  private readonly _invitationApi = inject(CarInvitationApiService);
+  private readonly _toastCtrl = inject(ToastController);
   private _deadlineOrder: string[] = [];
   /** Document-kind deadline keys the user dismissed (maintenance uses `tracked` instead). */
   private _dismissedKeys: string[] = [];
@@ -407,6 +435,11 @@ export class CarsDetailsComponent
     private readonly _organizationApi: OrganizationApiService,
     private readonly _carApi: CarService,
   ) {
+    // The car count can arrive (or change) after the car itself, which moves the name in or out of the bar.
+    effect(() => {
+      this.singleCarId();
+      untracked(() => this._pushHeaderTitle(this._lastCar));
+    });
     addIcons({
       gitCompareOutline,
       waterOutline,
@@ -517,44 +550,131 @@ export class CarsDetailsComponent
     this._activatedRoute.params.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(params => {
       const carId = params['id'];
       this._carId = Number(carId);
-      this._carDetailFacade.loadCurrentCar(carId);
-      this._loadHubTabs(this._carId);
-      this._loadDeadlineOrder(this._carId);
-      this._loadDismissedKeys(this._carId);
-
-      // Deadlines are derived, never stored: whichever documents/maintenance sources are
-      // currently enabled (see core/car-page/FEATURE.md) re-run the whole list on their own
-      // data changing — cars itself no longer loads or even knows the shape of what feeds it.
-      this._contributions
-        .deadlines$(this._carId)
-        .pipe(takeUntilDestroyed(this._destroyRef))
-        .subscribe(items => {
-          this.deadlines = this._applyDismissed(applyManualOrder(items, this._deadlineOrder));
-        });
+      this._resetInvitation();
+      this._loadPage(this._carId);
     });
+
+    this._carDetailFacade.loadError$
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe(error => {
+        // A cached page left behind must not react to another page's failed load.
+        if (!error || error.carId !== this._carId || this._viewLeft) return;
+        if (error.status === 403 || error.status === 404) this._loadInvitation(error.carId);
+      });
 
     this.currentCar$
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe(car => this._pushHeaderTitle(car));
   }
 
+  /** Everything the page loads; rerun after an invitation is accepted, since it all failed before. */
+  private _loadPage(carId: number): void {
+    this._pageData.unsubscribe();
+    this._pageData = new Subscription();
+    this._carDetailFacade.loadCurrentCar(String(carId));
+    this._loadHubTabs(carId);
+    this._loadDeadlineOrder(carId);
+    this._loadDismissedKeys(carId);
+
+    // Deadlines are derived, never stored: whichever documents/maintenance sources are
+    // currently enabled (see core/car-page/FEATURE.md) re-run the whole list on their own
+    // data changing — cars itself no longer loads or even knows the shape of what feeds it.
+    this._pageData.add(
+      this._contributions
+        .deadlines$(carId)
+        .pipe(takeUntilDestroyed(this._destroyRef))
+        .subscribe(items => {
+          this.deadlines = this._applyDismissed(applyManualOrder(items, this._deadlineOrder));
+        }),
+    );
+  }
+
+  /** The car can't be opened: show the pending invitation, or leave if there is none. */
+  private _loadInvitation(carId: number): void {
+    this._invitationRequest?.unsubscribe();
+    // Invitations are personal only; the endpoint rejects a business session.
+    if (this.sessionContext.isBusiness()) {
+      this._leaveForGarage();
+      return;
+    }
+    this._invitationRequest = this._invitationApi
+      .getPending(carId)
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe({
+        next: invitation => {
+          this.invitation = invitation;
+          this.moreMenuOpen = false;
+          this._fabAction.clear();
+        },
+        error: (err: HttpErrorResponse) => {
+          if (err.status === 403 || err.status === 404) {
+            this._leaveForGarage();
+          } else {
+            void this._showToast('cars.invitation.loadError', 'danger');
+          }
+        },
+      });
+  }
+
+  private _leaveForGarage(): void {
+    this._resetInvitation();
+    void this._showToast('cars.invitation.noAccess', 'warning');
+    this._navHistory.replaceCurrent(HAU_ROUTES.cars.fullPath);
+  }
+
+  private _resetInvitation(): void {
+    this._invitationRequest?.unsubscribe();
+    this.invitation = null;
+  }
+
+  private async _showToast(key: string, color: 'warning' | 'danger'): Promise<void> {
+    const toast = await this._toastCtrl.create({
+      message: this._transloco.translate(key),
+      duration: 4000,
+      color,
+      position: 'top',
+    });
+    await toast.present();
+  }
+
+  onInvitationAccepted(): void {
+    if (this._carId == null) return;
+    this._resetInvitation();
+    this._setFabAction();
+    this._loadPage(this._carId);
+  }
+
+  onInvitationRefused(): void {
+    this._resetInvitation();
+  }
+
+  private _setFabAction(): void {
+    this._fabAction.set({ run: () => this.openMoreMenu(), ariaLabelKey: 'nav.fab.carActions' });
+  }
+
   // IonicRouteStrategy caches routed pages, so ngOnDestroy doesn't reliably
   // fire on back-navigation — this Ionic lifecycle hook does.
   ionViewWillEnter(): void {
     this._viewActive = true;
+    this._viewLeft = false;
     this._pushHeaderTitle(this._lastCar);
     // The hub root is one of the routes the shell's centre FAB can now be visible on (single-
     // car mode keeps the bottom bar, see "Bottom bar visibility on car-scoped routes" in
     // core/navigation/FEATURE.md) — registered unconditionally, same convention as every other
     // car-page tab; whether the FAB itself ever renders is entirely down to MainComponent's
     // hideBottomNav. Opens the same "…" action sheet the header button does.
-    this._fabAction.set({ run: () => this.openMoreMenu(), ariaLabelKey: 'nav.fab.carActions' });
+    if (this.invitation && this._carId != null) {
+      // It may have been answered elsewhere since (e.g. from the notifications list).
+      this._resetInvitation();
+      this._loadPage(this._carId);
+    }
+    this._setFabAction();
   }
 
   ionViewWillLeave(): void {
     this._viewActive = false;
-    // Defensive: this page projects no action buttons, but clearing both
-    // slots on leave keeps the invariant that no page ever inherits
+    this._viewLeft = true;
+    // Clearing both slots on leave keeps the invariant that no page ever inherits
     // another's — a lingering *start* template would hide the back button.
     this._headerActions.clear();
     this._headerActions.clearTitle();
@@ -579,12 +699,35 @@ export class CarsDetailsComponent
     this.moreMenuOpen = true;
   }
 
+  /**
+   * The single car's page is a bottom-bar destination like the Garage, so without a hero photo
+   * its name and actions sit in the shell header, exactly like the Garage's title and buttons.
+   */
+  isNameInBar(car: CarDto): boolean {
+    return (
+      car.id === this.singleCarId() &&
+      car.status !== 'SOLD' &&
+      !this.sessionContext.isBusiness() &&
+      !this.getSortedPhotos(car).length
+    );
+  }
+
+  carDisplayName(car: CarDto): string {
+    return car.nickname || `${car.make} ${car.model}`;
+  }
+
   private _pushHeaderTitle(car: CarDto | null | undefined): void {
     this._lastCar = car ?? null;
     if (!this._viewActive) return;
+    const nameInBar = !!car && this.isNameInBar(car);
     this._headerActions.setTitle(
-      car && car.status === 'SOLD' ? `${car.make} ${car.model}` : null,
+      car && car.status === 'SOLD'
+        ? `${car.make} ${car.model}`
+        : nameInBar
+          ? this.carDisplayName(car)
+          : null,
     );
+    this._headerActions.set(nameInBar ? this._nameActionsTpl : null);
     // Overlay header only while a hero photo exists to bleed under it.
     // Business has no hero photo (compact header card instead), so never the overlay there.
     this._headerActions.setHeroOverlay(
@@ -631,7 +774,7 @@ export class CarsDetailsComponent
   // see core/car-page/FEATURE.md. Each tab's own `count` (notes saved, active wishes,
   // journal entries, maintenance records) is resolved by its owning feature, not here.
   private _loadHubTabs(carId: number): void {
-    this._contributions
+    const tabsSubscription = this._contributions
       .visibleTabs$(carId)
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe(tabs => {
@@ -639,7 +782,8 @@ export class CarsDetailsComponent
         this._loadTabCounts(tabs, carId);
         this._loadSubLabels(tabs, carId);
       });
-    this._contributions
+    this._pageData.add(tabsSubscription);
+    const actionsSubscription = this._contributions
       .visibleActions$()
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe(actions => {
@@ -653,6 +797,7 @@ export class CarsDetailsComponent
         );
         this.fuelAction = actions.find(action => action.id === 'add-fuel-entry');
       });
+    this._pageData.add(actionsSubscription);
   }
 
   /**
@@ -1010,8 +1155,9 @@ export class CarsDetailsComponent
   // such setting, so they go through the separate dismissed-keys list instead.
 
   async confirmDismiss(item: CarDeadlineItem): Promise<void> {
+    // The alert renders HTML: the user's own document name must be escaped.
     const label =
-      this._transloco.translate(item.labelKey) +
+      (item.label ? escapeHtml(item.label) : this._transloco.translate(item.labelKey)) +
       (item.countryCode ? ` ${item.countryCode}` : '');
     const isMaintenance = item.kind === 'maintenance';
 

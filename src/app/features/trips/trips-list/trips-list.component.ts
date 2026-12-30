@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, injec
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
-  AlertController,
   IonContent,
   IonFab,
   IonFabButton,
@@ -31,6 +30,7 @@ import { TripFormComponent } from '../trip-form/trip-form.component';
 import { tripCategoryConfig } from '../trip-categories.config';
 import { Trip, UserTripDto } from '../trips.model';
 import { TripsService } from '../trips.service';
+import { TripRemovalService } from '../trip-removal.service';
 import { TripOutboxService } from '../trip-outbox.service';
 import { TripOutboxActionsService } from '../trip-outbox-actions.service';
 import { tripDetailPath, tripLivePath, tripRootPath } from '../trips.routes.const';
@@ -83,7 +83,7 @@ interface TripCardVm {
 export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave {
   private readonly _route = inject(ActivatedRoute);
   private readonly _navCtrl = inject(NavController);
-  private readonly _alertCtrl = inject(AlertController);
+  private readonly _removal = inject(TripRemovalService);
   private readonly _transloco = inject(TranslocoService);
   private readonly _tripsService = inject(TripsService);
   private readonly _offline = inject(OfflineStore);
@@ -160,6 +160,10 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
 
   ngOnInit(): void {
     this.carId = Number(this._route.snapshot.paramMap.get('id'));
+    // Also brings a row back after "Undo".
+    this._tripsService.tripsChanged$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(() => {
+      if (this._viewActive()) this.load();
+    });
     this._offline.reload$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(() => {
       if (this._viewActive()) this.load();
     });
@@ -280,26 +284,7 @@ export class TripsListComponent implements OnInit, ViewWillEnter, ViewWillLeave 
   }
 
   async confirmDelete(trip: Trip): Promise<void> {
-    const alert = await this._alertCtrl.create({
-      header: this._transloco.translate('trips.delete.header'),
-      message: this._transloco.translate('trips.delete.message', { name: trip.name }),
-      buttons: [
-        { text: this._transloco.translate('common.cancel'), role: 'cancel' },
-        {
-          text: this._transloco.translate('common.delete'),
-          role: 'destructive',
-          handler: () => this._delete(trip),
-        },
-      ],
-    });
-    await alert.present();
-  }
-
-  private _delete(trip: Trip): void {
-    this._tripsService.deleteTrip(trip.id).subscribe({
-      next: () => this.trips.update(list => list.filter(t => t.id !== trip.id)),
-      error: () => this.load(),
-    });
+    await this._removal.confirm(trip, () => this.trips.update(list => list.filter(t => t.id !== trip.id)));
   }
 
   /** Ongoing first, then newest start date first. */

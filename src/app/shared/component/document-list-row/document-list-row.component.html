@@ -1,12 +1,12 @@
 <app-action-list-row
-  [showRenew]="ctaStyle !== 'none' && !isForeign"
+  [showRenew]="ctaStyle !== 'none' && canRenew"
   [renewLabel]="ctaLabel"
   [showDownload]="!!document.file_url"
   [downloadLabel]="'documents.list.downloadFile' | transloco"
   (action)="onAction($event)">
   <app-doc-type-badge rowThumbnail [docType]="document.document_type" [hasAttachment]="!!document.file_url"></app-doc-type-badge>
   <span class="doc-title">
-    {{ typeLabel | transloco }}
+    {{ customTitle ?? (typeLabel | transloco) }}
     @if (country) {
       <app-country-tag [code]="country" class="doc-country"></app-country-tag>
     }

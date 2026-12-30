@@ -49,6 +49,7 @@ In the phone app the garage stays readable without signal, from the last saved d
   list itself still exists underneath — reachable via "Add vehicle" in that car's "…" menu, the
   only way to add a second one in this mode. With no cars, or two or more, the garage behaves
   as a normal list. See "Single car" in `core/navigation/FEATURE.md`.
+  Without a photo, the car's name and its buttons sit in the top bar, just like the garage's title.
 - **Favourite car:** when you have several cars, a bottom-bar shortcut that's tied to "a car"
   (Documents, History, …) opens whichever car that slot is assigned to in Settings, falling back
   to your favourite car if the slot's own car is no longer accessible. Set or change the
@@ -135,6 +136,10 @@ returns you to that car's page, unchanged. Bulk-importing many cars at once
   needs it rather than failing silently.
 
 ### A car's hub screen
+
+With only one car (personal account) the garage is never shown, so the "Trips
+shared with me" block appears at the bottom of that car's screen, only when
+there is something in it.
 
 The car's own landing screen leads with a full-bleed **photo carousel** (tap to
 open full screen, where you can pinch or double-tap/double-click to zoom in),
@@ -257,6 +262,14 @@ On the other side, a car shared **with you** shows **who owns it** ("Shared by
 with me" list (cards and compact rows) and on the car's own screen. Your role is what
 gates the actions you see on that car — a Viewer, for instance, gets no add/edit
 buttons anywhere.
+
+Opening a car you were invited to but haven't answered yet (from the push
+notification, the notifications list or a link) shows an **invitation screen**:
+the car's photo (or its silhouette) in the background and, over it, who invited
+you, the make, model, year and plate, your role with a short explanation, and
+**Accept** / **Refuse**. Accept removes the screen and opens the car. Refuse
+confirms with a message and returns you to the garage. If the invitation was
+withdrawn or you no longer have access, you are told so and taken to the garage.
 
 ### User assignment (Utilizator)
 
@@ -489,7 +502,10 @@ days returns the earlier result instantly.
   **sold/archived** view (read-only summary). The active view is the one route
   that gets the overlay header (`MainComponent.isCarHubOverlay`) so the hero
   photo bleeds under it; the sold view sets a title, which switches it back to
-  a normal header bar.
+  a normal header bar. In single-car mode without a hero photo (`isNameInBar()`,
+  personal only) the car's name and the star/fuel/"…" buttons (`nameActionsTpl`)
+  move into the shell header, like the Garage's title and buttons, and the name
+  row keeps only the plate/owner line (not rendered when both are empty).
 - **Active-view order and expiry strip**: hero, name row, mute chip/notices,
   mileage card, `.vd-expiry-strip`, `.vd-hub-grid`, `.vd-deadlines`, overview
   card. The strip is built by `cars-details/deadline-chips.util.ts`
@@ -697,6 +713,21 @@ days returns the earlier result instantly.
   the Prisma `select` shape) — `organization.component.ts`'s
   `showDriverAssignment` computed then hides the current-user/"assign"
   trailing button entirely so there's nothing to tap through to a 403.
+- **Invitation screen** (`component/car-invitation/`, hosted by `cars-details`
+  as an `ion-content` `slot="fixed"` layer, so the shell header and back button
+  stay usable). `CarDetailsState` keeps the last load failure (`loadError`:
+  car id + HTTP status) and drops another car's `item` when a new load starts.
+  On "no access" only (`GET /car/:id` answers 200 with an empty body, which `CarDetailsState` turns into a 404
+  load error; a real 403/404 counts too), `cars-details` calls `service/car-invitation-api.service.ts`
+  (hand-written, not in the generated client): a pending invite shows the
+  screen, 403/404 means toast + garage (URL replaced); network/server errors
+  are never treated as "no access". A business session skips the call. Accept
+  goes through `CarAccessFacade.acceptInvitation` and reruns the page's loaders
+  (`_loadPage`); Refuse is `leaveAccess`. Both reload `NotificationsFacade`.
+  Backend: `GET /car/:carId/access/invitation` returns only the caller's own
+  pending invite (make, model, variant, year, plate, role, inviter's name,
+  default photo); `DELETE /car/:carId/access/leave` on a pending row also
+  deletes the invitee's `CAR_SHARED` notification (the owner is not notified).
 - `remove-car-panel/` — the sold/restore/delete bottom sheet. Emits
   `markSold` / `restore` / `deletePermanently` / `closed`; the host decides
   what to do.
@@ -1156,6 +1187,10 @@ details are in `history-auto-utility-be/src/modules/ai-usage/FEATURE.md`.
   pattern as the photo lightbox), so a card's overflow/transform can't clip the fixed overlay and
   clicks inside it never bubble to the card. The badge click also stops propagation/default.
   `ReminderMuteService` reloads mutes via an effect on `SessionContextService.context`.
+
+### Shared trips on the single-car hub (2026-12-30)
+
+`cars-details` renders `<app-shared-trips-section>` (trips barrel) when the context is personal and `SingleCarService.singleCar()` is the hub's car. The empty host is hidden in the scss so it takes no flex gap. With zero cars the garage is not redirected and `cars-list` shows the section as usual.
 
 ### Share search and owner info (2026-10-23)
 

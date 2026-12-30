@@ -52,6 +52,7 @@ import {
 import { take } from 'rxjs';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { DeviceContextService } from '@hau/core/device/device-context.service';
+import { customDocTitle } from '@hau/shared/utils/other-document.util';
 
 export interface CarDocViewModel {
   doc: DocumentDto;
@@ -104,7 +105,8 @@ function buildDocViewModel(
     status,
     daysLeft,
     ended: foreign && rawStatus === 'expired',
-    typeLabel: transloco.translate(docLabelKey(doc)),
+    // An "other" document goes by the user's title.
+    typeLabel: customDocTitle(doc) ?? transloco.translate(docLabelKey(doc)),
     isActive: doc.is_active !== false,
     progressPercent: calcDocProgress(doc.issue_date, doc.expiry_date),
     continuedUntil: null,

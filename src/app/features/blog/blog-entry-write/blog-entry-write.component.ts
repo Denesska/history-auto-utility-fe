@@ -276,6 +276,10 @@ export class BlogEntryWriteComponent implements OnInit, ViewWillEnter, ViewWillL
           takeUntilDestroyed(this._destroyRef),
         )
         .subscribe(entry => {
+          if (!entry.is_author) {
+            this._navHistory.replaceCurrent(`/main/blog/${entry.id}`);
+            return;
+          }
           this._hydrate(entry);
           this._startAutosave(`entry-${entry.id}`, new Date(entry.updated_at).getTime());
         });

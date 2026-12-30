@@ -78,6 +78,16 @@ export class TripsService {
     return this._http.delete(`${this._base}/${tripId}`).pipe(tap(() => this._tripsChanged$.next()));
   }
 
+  /** Removes the trip from the caller's lists only; a shared participant also leaves it. */
+  hideTrip(tripId: number) {
+    return this._http.post<{ hidden: boolean; left_share: boolean }>(`${this._base}/${tripId}/hide`, {})
+      .pipe(tap(() => this._tripsChanged$.next()));
+  }
+
+  unhideTrip(tripId: number) {
+    return this._http.delete(`${this._base}/${tripId}/hide`).pipe(tap(() => this._tripsChanged$.next()));
+  }
+
   addExpense(tripId: number, payload: TripExpensePayload): Observable<TripExpense> {
     return this._http.post<TripExpense>(`${this._base}/${tripId}/expense`, payload);
   }

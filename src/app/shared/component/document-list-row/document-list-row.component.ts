@@ -25,6 +25,7 @@ import {
   ListRowAction,
 } from '../action-list-row/action-list-row.component';
 import { DocTypeBadgeComponent } from '../doc-type-badge/doc-type-badge.component';
+import { customDocTitle, OTHER_DOCUMENT_TYPE } from '@hau/shared/utils/other-document.util';
 import { CountryTagComponent } from '../country-flag/country-tag.component';
 
 @Component({
@@ -56,6 +57,13 @@ export class DocumentListRowComponent {
 
   get typeLabel(): string {
     return docLabelKey(this.document);
+  }
+  /** Plain text, never a translation key. */
+  get customTitle(): string | null {
+    return customDocTitle(this.document);
+  }
+  get canRenew(): boolean {
+    return !this.isForeign && this.document.document_type !== OTHER_DOCUMENT_TYPE;
   }
   get country(): string | null {
     return vignetteCountryOf(this.document);

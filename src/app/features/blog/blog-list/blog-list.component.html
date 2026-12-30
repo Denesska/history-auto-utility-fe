@@ -143,7 +143,7 @@
         <h2 class="section-label"><ion-icon name="pin-outline"></ion-icon>{{ 'blog.sections.pinned' | transloco }}</h2>
         <div class="journal-entries" [class.journal-entries--cards]="viewMode() === 'cards'">
           @for (entry of pinnedEntries; track entry.id) {
-            <app-blog-entry-item [entry]="entry" [mode]="viewMode()" (action)="onEntryAction($event, entry)" />
+            <app-blog-entry-item [entry]="entry" [mode]="viewMode()" [copying]="reader.copying()" (action)="onEntryAction($event, entry)" />
           }
         </div>
       </section>
@@ -172,7 +172,7 @@
             [partNumber]="partNumbers.get(entry.id) ?? null"
             [entry]="entry"
             [mode]="viewMode()"
-            (action)="onEntryAction($event, entry)" />
+            [copying]="reader.copying()" (action)="onEntryAction($event, entry)" />
         }
       </div>
       @if (!isPersonalTab && filteredEntries.length > 0) { <div class="list-end-note">{{ 'blog.noMoreEntries' | transloco }}</div> }

@@ -529,6 +529,12 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
     return /^\/main\/blog\/[^/]+\/edit$/.test(path);
   }
 
+  // A single article (/main/blog/:id) is a detail page with its own back button, so no tab bar/FAB.
+  get isBlogViewRoute(): boolean {
+    const path = this.currentPath.split('?')[0];
+    return path !== BLOG_ROUTES.new.fullPath && /^\/main\/blog\/[^/]+$/.test(path);
+  }
+
   // Reached via a car's own "Jurnal" tile (/main/blog?carId=X) — the path is
   // still the top-level blog route, but the list is locked to that one car
   // (see BlogListComponent isScoped), so it's a car-scoped screen just like
@@ -652,6 +658,7 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
       (this.isScopedCarRoute && !this.isScopedCarBottomBarRoute) ||
       this.isCarFormRoute ||
       this.isBlogWriteRoute ||
+      this.isBlogViewRoute ||
       (this.isScopedBlogRoute && !this.isScopedBlogBottomBarRoute) ||
       this.isScopedDocumentsRoute ||
       this.isAdminRoute ||
@@ -712,8 +719,9 @@ export class MainComponent implements OnInit, AfterViewInit, OnDestroy, DoCheck 
   // HeaderActionsService). The header sits in normal document flow (see
   // .hau-header--minimal) and always reserves real space when rendered, so a
   // route with none of the three would otherwise still show an empty bar —
-  // collapse it to zero height instead. In practice every route now sets a
-  // title except the car hub root, so this rarely collapses anymore.
+  // collapse it to the status bar inset instead (0 on web, see
+  // .hau-header--empty). In practice every route now sets a title except the
+  // car hub root, which has no back button in single-car mode.
   get hasHeaderContent(): boolean {
     return (
       this.showBackButton ||
