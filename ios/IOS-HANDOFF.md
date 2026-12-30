@@ -62,7 +62,7 @@ Mark each item ✅ / ❌ / ⚠️ in the Test log, with a short note.
 4. **Photos:** camera and gallery when adding a car, a document or a journal photo.
 5. **Opening documents/PDFs** in the in-app browser.
 6. **Keyboard** in forms (inputs not covered), **status bar** and **safe areas** (notch, home indicator), **haptics**.
-7. **Push notifications.** Probably not working yet on iOS (see open issues). Check whether permission is requested and whether the FCM/APNs token reaches the backend.
+7. **Push notifications.** Working on dev (see open issues). With the app closed, have another account share a car: the push arrives and tapping it opens the invitation.
 8. General navigation, tab bar, back gestures, dark theme.
 9. **Share MyBMW charging export into HAU (new, needs the Xcode step below).** In the MyBMW app export "Istoric încărcare" (.xlsx), tap share and choose **HAU** (or "Open in" > HAU). Expected: HAU opens on "Import from MyBMW", shows the file summary (sessions, period, car), preselects the matching electric/plug-in hybrid car (or asks which one), **Continue** shows the import preview, importing lands on that car's History.
    - Test warm (app in background) and cold (app killed), and logged out (should log in first, then continue).
@@ -74,7 +74,7 @@ Mark each item ✅ / ❌ / ⚠️ in the Test log, with a short note.
 
 ## 4. Known open issues (not done yet)
 
-- **Push on iOS — app side done 2026-12-19, backend done 2026-12-29 (section 6); works end to end on dev since 2026-12-30.** The app has the Push Notifications capability (`App.entitlements`, `aps-environment`), Firebase Messaging 13.3 through SPM, and `AppDelegate.swift` swaps the APNs token for an FCM token, so the backend gets the same kind of token as on Android. `push-notifications.service.ts` registers it with platform `IOS`; tapping a notification opens its page on iOS too. Swizzling is off (`FirebaseAppDelegateProxyEnabled` = NO in `Info.plist`). An APNs key (Sandbox & Production, team scoped) was created by Vlad; it is uploaded in Firebase project `denhau-16612` (Cloud Messaging > Apple app configuration). Since then, tapping a "car shared with you" notification opens the car with a full-screen accept/refuse layer: needs a new build, not yet tested on an iPhone.
+- **Push on iOS — app side done 2026-12-19, backend done 2026-12-29 (section 6); works end to end on dev since 2026-12-30.** The app has the Push Notifications capability (`App.entitlements`, `aps-environment`), Firebase Messaging 13.3 through SPM, and `AppDelegate.swift` swaps the APNs token for an FCM token, so the backend gets the same kind of token as on Android. `push-notifications.service.ts` registers it with platform `IOS`; tapping a notification opens its page on iOS too. Swizzling is off (`FirebaseAppDelegateProxyEnabled` = NO in `Info.plist`). An APNs key (Sandbox & Production, team scoped) was created by Vlad; it is uploaded in Firebase project `denhau-16612` (Cloud Messaging > Apple app configuration). Since then, tapping a "car shared with you" notification opens the car with a full-screen accept/refuse layer: the tap opens the right page on the iPhone XS (2026-12-30, build b711619).
 - **Universal Links (more secure than a custom scheme)** — not set up. A custom scheme can in theory be claimed by another installed app. A hardened version needs:
   - `apple-app-site-association` served as JSON on `app.denhau.ro` (server side — tell Denis's agent; today it returns the SPA's index.html);
   - the Associated Domains capability (`applinks:app.denhau.ro`) in the iOS project;
@@ -101,6 +101,27 @@ Format per session (newest at the top):
 **Changes made in the iOS project during testing:** (files + why; commit hash)
 **Requests for the server side (backend/nginx):** (exactly what you need and why, with logs or exact URLs)
 -->
+
+### 2026-12-30 — Vlad + Claude, iPhone XS, builds fd7789a (0.6.6, develop) and b711619 (feature/apple-login), backend dev
+
+Checked on the phone by Vlad; builds, signing and server checks by Claude.
+
+| # | Item | Result | Note |
+|---|---|---|---|
+| 7 | Push: notification arrives | ✅ | Firebase project `denhau-16612`, `aps-environment` = development. |
+| 7 | Push: tapping it | ✅ | On fd7789a it opened an empty page with a back button. Fixed by 27e19e7: on b711619 it opens the right page. |
+| – | Sharing trip photos | ✅ | Reported as "seems to work". One photo, several photos, WhatsApp, cancelling and airplane mode were not reported one by one. |
+| – | Sign in with Apple: build | ✅ | `AppleSignInPlugin.swift` compiles without changes; the app is signed with both `aps-environment` and `com.apple.developer.applesignin`. |
+| 7.4 | Sign in with Apple: login | ✅ | Native sheet, tested by Vlad on b711619 after the backend was put on dev. |
+| 7.4 #3, #5, #6, #7 | Repeat login; closing the sheet; Apple with the email of an existing Google account; Hide My Email | ✅ | Reported together as "all seem to work". |
+| 7.4 #10 | Delete an account made with Apple | ✅ | Same report. Vlad then got an email from Apple that seems to confirm the revocation; the server log ("Apple token revoked") was not checked. |
+| 7.4 #4, #13, #14, #15 (web) | Still signed in after a full close; button with the internet off; Google login; Apple login on `dev.denhau.ro` in a browser | ✅ | Reported together as "all seem to work". |
+| 7.4 | Other rows (#1, #2 details, #8, #9, #11, #12, #15 on Android) | not reported | |
+| – | Sign in with Apple: dev server | ✅ | `/api/auth/apple/status` returns `native: true, web: true`; the challenge returns 200; the web flow redirects to Apple with `ro.denhau.hau.web` and the dev callback, and Apple shows its login page. |
+
+**Changes made in the iOS project during testing:** `Package.resolved` now includes `ion-ios-filesystem` 2.0.1, which `@capacitor/filesystem` needs (added by Xcode).
+
+**Apple Developer account (Vlad):** Services ID `ro.denhau.hau.web` and the key are created; the sender domain and email address pass SPF for Hide My Email.
 
 ### 2026-12-15 (fifth session) — Vlad + Claude, iPhone 18 Pro **Simulator** / iOS 27.0, build df2261e (0.6.4), backend dev
 
@@ -215,6 +236,7 @@ Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed 
 
 - `npx cap sync ios` is needed: `@capacitor/share` and `@capacitor/filesystem` 8.x (already listed in `CapApp-SPM/Package.swift`; Xcode resolves the packages).
 - `@capacitor/filesystem` uses the file timestamp API: an App Store upload may ask for `NSPrivacyAccessedAPICategoryFileTimestamp` (reason `C617.1`) in a `PrivacyInfo.xcprivacy`, which the app does not have yet.
+- *2026-12-30, iPhone XS:* sharing seems to work (Vlad, build b711619); the individual cases below were not reported separately.
 - To verify on device: in a trip with photos, "Share photos" -> WhatsApp (several images arrive as images, not links); share one photo from the full-screen viewer; cancel the share sheet (no error); airplane mode gives the offline message.
 
 ---
@@ -224,6 +246,7 @@ Planned against dev, but `dev.denhau.ro` returned 502, so the build was pointed 
 Short list of things the iOS side needs from the backend/server. The server-side agent marks them `[x]` once done, with the commit.
 
 - [ ] **Allow the iOS origin in the storage (R2) bucket CORS rules:** origin `capacitor://localhost`, method `PUT` (plus `GET`/`HEAD` if files are fetched from the app), header `Content-Type`. Seen on test and dev on 2026-12-15 (preflight 403); please check prod too. *Server side, 2026-12-15:* the same problem blocks Android APK uploads (origin `https://localhost`). Our R2 API key can't change CORS, so the owner has to add it in the Cloudflare dashboard on `hau-dev-uploads`, `hau-test-uploads` and the prod bucket. The origins are `capacitor://localhost` and `https://localhost`, the methods `PUT`, `GET` and `HEAD`, and the header `Content-Type`. *iOS side, 2026-12-15 16:27:* **dev works** (uploads tested in the app). **Still to do: `hau-test-uploads`** (preflight 403 for both origins) and the prod bucket (not checked).
+- [x] **Put the Sign in with Apple backend on dev (2026-12-30).** Done the same day: `https://dev.denhau.ro/api/auth/apple/status` returns `native: true, web: true`. Prod still returns 404.
 - [x] **Push on iOS (2026-12-19):** the app now sends `POST /notifications/push-token` with `platform: "IOS"` and an **FCM** token (not an APNs one).
   1. Add `IOS` to `enum PushPlatform` in `schema.prisma` (+ migration); today the DTO rejects it with 400.
   2. In `push.service.ts` `sendToUser`, also send to `IOS` tokens. Same content as Android (`notification` + `data`) works; add `apns: { payload: { aps: { sound: 'default' } } }` if a sound is wanted. Tapping opens the page from `data.type` / `data.payload`, as on Android.
@@ -239,7 +262,7 @@ Short list of things the iOS side needs from the backend/server. The server-side
 ## 7. Sign in with Apple (branch `feature/apple-login`)
 
 Native system sheet through a small local plugin, `ios/App/App/AppleSignInPlugin.swift` (no new
-package). It was written without a Mac, so **it has never been compiled**: start with a build.
+package). It was written without a Mac, but **it compiles and signs without changes** (Xcode, 2026-12-30, build b711619). Signing in works on the iPhone XS against dev (Vlad, 2026-12-30); rows 3 to 7, 10, 13, 14 and 15 (web only) of 7.4 pass too, the other rows are still open.
 The project already contains the file, its registration in `MainViewController.swift`, and
 `ios/App/App/App.entitlements` with `com.apple.developer.applesignin` (+ `CODE_SIGN_ENTITLEMENTS`).
 The entitlements file has **both** `aps-environment` (push) and `com.apple.developer.applesignin`:
