@@ -56,7 +56,7 @@ import {
   eyeOffOutline,
 } from 'ionicons/icons';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { BLOG_ROUTES } from '@hau/features/blog';
+import { BLOG_ROUTES, BlogEntryItemComponent, JournalApiService } from '@hau/features/blog';
 import { HAU_ROUTES } from '@hau/app.routes.const';
 import { CountryFlagComponent } from '@hau/shared/component/country-flag/country-flag.component';
 import { intlLocale } from '@hau/shared/utils/locale.util';
@@ -86,8 +86,6 @@ import { Trip, TripExpense, TripExpenseCategory, TripMoment, TripPhoto } from '.
 import { TripDraftRestore, TripDraftService } from '../trip-draft.service';
 import { TripsService } from '../trips.service';
 import { TripRemovalService } from '../trip-removal.service';
-import { BlogEntryItemComponent } from '@hau/features/blog/blog-entry-item/blog-entry-item.component';
-import { JournalApiService } from '@hau/features/blog/data/journal-api.service';
 import { BlogEntryDto } from '@hau/autogenapi/models';
 import { TripOutboxService } from '../trip-outbox.service';
 import { TripOutboxActionsService } from '../trip-outbox-actions.service';
