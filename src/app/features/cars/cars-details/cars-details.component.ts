@@ -62,6 +62,7 @@ import {
   applyManualOrder,
   CarDeadlineItem,
 } from '@hau/shared/utils/deadline-items.util';
+import { escapeHtml } from '@hau/shared/utils/escape-html.util';
 import { DeadlineOrderService } from '@hau/core/deadline-order.service';
 import {
   CarActionContribution,
@@ -1014,8 +1015,9 @@ export class CarsDetailsComponent
   // such setting, so they go through the separate dismissed-keys list instead.
 
   async confirmDismiss(item: CarDeadlineItem): Promise<void> {
+    // The alert renders HTML: the user's own document name must be escaped.
     const label =
-      this._transloco.translate(item.labelKey) +
+      (item.label ? escapeHtml(item.label) : this._transloco.translate(item.labelKey)) +
       (item.countryCode ? ` ${item.countryCode}` : '');
     const isMaintenance = item.kind === 'maintenance';
 

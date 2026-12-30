@@ -17,6 +17,8 @@ export interface DeadlineChip {
   icon: string;
   state: 'warning' | 'overdue';
   labelKey: string;
+  /** Plain text shown instead of `labelKey` — see `CarDeadlineItem.label`. */
+  label?: string;
   /** Set only for a foreign vignette — the home one needs no flag. */
   flagCode: string | null;
   /** The very short value on the chip itself; null when the item has no number to show. */
@@ -73,6 +75,7 @@ export function buildDeadlineChips(items: CarDeadlineItem[]): DeadlineChip[] {
       icon: item.icon,
       state: item.state === 'overdue' ? 'overdue' : 'warning',
       labelKey: item.labelKey,
+      label: item.label,
       flagCode:
         item.countryCode && item.countryCode !== HOME_VIGNETTE_COUNTRY
           ? item.countryCode

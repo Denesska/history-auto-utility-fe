@@ -106,6 +106,15 @@ import {
   vignetteCountryOf,
   vignetteExpiryFor,
 } from '@hau/shared/config/vignette-country.config';
+import {
+  BASE_FILE_ACCEPT,
+  isAttachmentOnlyFile,
+  isSupportedDocumentFile,
+  MAX_OTHER_FILE_SIZE,
+  OTHER_DOCUMENT_TYPE,
+  OTHER_FILE_ACCEPT,
+  withDocumentMimeType,
+} from '@hau/shared/utils/other-document.util';
 
 // Mirrors the backend's DocumentExtractionService.SUPPORTED_MIME_TYPES.
 const EXTRACTABLE_MIME_TYPES = new Set([
@@ -114,6 +123,9 @@ const EXTRACTABLE_MIME_TYPES = new Set([
   'image/png',
   'image/webp',
 ]);
+
+/** Vehicle dropdown value of an OTHER document that belongs to no car. */
+const NO_CAR = 0;
 
 @Component({
   selector: 'app-documents-form',
@@ -152,6 +164,14 @@ export class DocumentsFormComponent
   editDoc: DocumentDto | null = null;
 
   selectedFile: File | null = null;
+  /** The file as picked; `selectedFile` is what gets uploaded (possibly shrunk). */
+  private _pickedFile: File | null = null;
+  /** Translation key of what is wrong with the file; blocks saving. */
+  fileError: string | null = null;
+  preparingFile = false;
+  private _fileRun = 0;
+  private _previousType: string | null = null;
+  private _patching = false;
   existingFileName: string | null = null;
   lockedCarId: number | null = null;
 
@@ -261,6 +281,8 @@ export class DocumentsFormComponent
 
     this.form = this._fb.group({
       document_type: [null, Validators.required],
+      title: [null],
+      notes: [null, Validators.maxLength(1000)],
       car_id: [null, Validators.required],
       provider: [null],
       policy_series: [null],
@@ -422,6 +444,15 @@ export class DocumentsFormComponent
     return ['ITP', 'RCA', 'CASCO', 'ROV'].includes(this.selectedDocType ?? '');
   }
 
+  get isOtherType(): boolean {
+    return this.selectedDocType === OTHER_DOCUMENT_TYPE;
+  }
+
+  /** Office/text files are offered until a type that can't take them is chosen. */
+  get fileAccept(): string {
+    return !this.selectedDocType || this.isOtherType ? OTHER_FILE_ACCEPT : BASE_FILE_ACCEPT;
+  }
+
   get showNoExpiryCheckbox(): boolean {
     return !!this.selectedDocType && !this.hasAutoExpiryLogic;
   }
@@ -475,8 +506,43 @@ export class DocumentsFormComponent
     );
   }
 
+  /**
+   * OTHER documents are named by the user and need no dates; the other types get
+   * their validators back. Defaults only apply to a choice, not to a loaded document.
+   */
+  private _applyOtherTypeRules(type: string): void {
+    const isOther = type === OTHER_DOCUMENT_TYPE;
+    const wasOther = this._previousType === OTHER_DOCUMENT_TYPE;
+    this._previousType = type;
+
+    const title = this.form.get('title')!;
+    title.setValidators(
+      isOther ? [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)] : [],
+    );
+    title.updateValueAndValidity();
+    const issueDate = this.form.get('issue_date')!;
+    issueDate.setValidators(isOther ? [] : Validators.required);
+    issueDate.updateValueAndValidity({ emitEvent: false });
+    const car = this.form.get('car_id')!;
+    car.setValidators(this.canOmitCar ? [] : Validators.required);
+    car.updateValueAndValidity({ emitEvent: false });
+
+    if (this._patching || isOther === wasOther) return;
+    this._applyNoCarDefault();
+    if (isOther) {
+      this.extractionResult = null;
+      this.extractionFailed = false;
+      this.extractionServiceUnavailable = false;
+      this.extractionQuotaMessage = null;
+      if (!this.isEditMode && !issueDate.dirty) issueDate.setValue(null, { emitEvent: false });
+    }
+    this.form.patchValue({ no_expiry: isOther });
+  }
+
   private onDocumentTypeChange(type: string | null): void {
     if (!type) return;
+    this._applyOtherTypeRules(type);
+    void this._applyFile();
     const visible = new Set(docTypeFormFields(type));
     for (const field of [
       'provider',
@@ -586,11 +652,19 @@ export class DocumentsFormComponent
     ];
   }
 
+  /** Only an OTHER document can be left without a car, and only in personal context. */
+  private get canOmitCar(): boolean {
+    return this.isOtherType && !this.sessionContext.isBusiness();
+  }
+
   get carOptions(): DropdownOption[] {
-    return this.selectableCars.map(car => ({
+    const cars = this.selectableCars.map(car => ({
       value: car.id,
       label: `${car.make} ${car.model} · ${car.license_plate}`,
     }));
+    return this.canOmitCar
+      ? [{ value: NO_CAR, label: this._transloco.translate('documents.noCar') }, ...cars]
+      : cars;
   }
 
   get selectableCars(): CarDto[] {
@@ -606,13 +680,25 @@ export class DocumentsFormComponent
   private _viewerCarIds = new Set<number>();
   private readonly _prefs = inject(NavigationPreferencesService);
 
+  /** An OTHER document starts without a car, unless a car was picked or the list was filtered to one. */
+  private _applyNoCarDefault(): void {
+    const ctrl = this.form.get('car_id')!;
+    if (this.canOmitCar) {
+      const preferred = this._route.snapshot.queryParamMap.get('preferCarId');
+      if (!this.editDoc && !this.lockedCarId && !ctrl.dirty && !preferred) ctrl.setValue(NO_CAR);
+    } else if (ctrl.value === NO_CAR) {
+      ctrl.setValue(null);
+      this._applyDefaultCar();
+    }
+  }
+
   /**
    * Adding without a fixed car: preselect the first selectable of `?preferCarId=` (the list's car
    * filter; unlike `?carId=` it doesn't lock), the ongoing trip's car, the favorite; else the first one.
    */
   private _applyDefaultCar(): void {
     const ctrl = this.form.get('car_id');
-    if (this.editDoc || this.lockedCarId || !ctrl || ctrl.value) return;
+    if (this.editDoc || this.lockedCarId || !ctrl || ctrl.value != null) return;
     const ids = this.selectableCars.map(c => c.id);
     const preferred = Number(this._route.snapshot.queryParamMap.get('preferCarId'));
     const def = pickAddCarId([preferred, this._prefs.defaultAddCarId(), this._prefs.favoriteCarId()], ids);
@@ -723,9 +809,12 @@ export class DocumentsFormComponent
       { country: vignetteCountryOf(doc) ?? HOME_VIGNETTE_COUNTRY },
       { emitEvent: false },
     );
+    this._patching = true;
     this.form.patchValue({
       document_type: doc.document_type,
-      car_id: doc.car_id,
+      title: doc.title ?? null,
+      notes: doc.notes ?? null,
+      car_id: doc.car_id ?? NO_CAR,
       provider: doc.provider ?? null,
       policy_series: doc.policy_series ?? null,
       policy_number: doc.policy_number ?? null,
@@ -742,6 +831,7 @@ export class DocumentsFormComponent
       cnp_id: doc.cnp_id ?? null,
       supplier_id: (doc as WithSupplierId<DocumentDto>).supplier_id ?? null,
     });
+    this._patching = false;
     this.selectedDurationKey =
       issueDate && expiryDate
         ? (this.vignetteDurations.find(
@@ -772,17 +862,29 @@ export class DocumentsFormComponent
 
   async save(): Promise<void> {
     if (!revealInvalidFields(this.form, this._elRef)) return;
+    if (this.preparingFile) return;
+    // A file is what an OTHER document is for; on edit the attached one counts.
+    if (this.isOtherType && !this.selectedFile && !this.existingFileName) {
+      this.fileError = 'documents.form.file.required';
+    }
+    if (this.fileError) return;
     const v = this.form.getRawValue();
+    const isOther = v.document_type === OTHER_DOCUMENT_TYPE;
+    // An OTHER document's dates are optional, so clearing one must reach the server.
+    const noDate = (isOther && this.isEditMode ? null : undefined) as string | undefined;
     const dto = {
       document_type: v.document_type as string,
-      car_id: Number(v.car_id),
+      title: isOther ? (v.title as string).trim() : undefined,
+      notes: isOther ? ((v.notes as string | null)?.trim() ?? '') : undefined,
+      // NO_CAR (OTHER only) goes to the server as null.
+      car_id: Number(v.car_id) || null,
       provider: v.provider || undefined,
       policy_series: v.policy_series || undefined,
       policy_number: v.policy_number || undefined,
       // Vignettes carry no user-picked status — it's derived from the period.
       status: v.document_type === 'ROV' ? undefined : v.status || undefined,
-      issue_date: v.issue_date || undefined,
-      expiry_date: v.no_expiry ? undefined : v.expiry_date || undefined,
+      issue_date: v.issue_date || noDate,
+      expiry_date: v.no_expiry ? noDate : v.expiry_date || noDate,
       premium:
         v.premium != null && v.premium !== '' ? Number(v.premium) : undefined,
       currency: v.currency || undefined,
@@ -800,7 +902,7 @@ export class DocumentsFormComponent
     let deactivateIds: number[] = [];
     if (this.hasAutoExpiryLogic && dto.issue_date && dto.expiry_date) {
       const overlapping = this.findOverlapping(
-        dto.car_id,
+        dto.car_id!,
         dto.document_type,
         dto.country,
         dto.issue_date,
@@ -1069,26 +1171,40 @@ export class DocumentsFormComponent
   // ── File handling ─────────────────────────────────────────────────
 
   onFilesSelected(files: File[]): void {
-    if (files.length) this.setFile(files[0]);
+    if (files.length) void this.setFile(files[0]);
   }
 
   removeFile(): void {
+    this._pickedFile = null;
     this.selectedFile = null;
+    this.fileError = null;
+    this.preparingFile = false;
+    this._fileRun++;
     this.extractionResult = null;
     this.extractionFailed = false;
     this.extractionServiceUnavailable = false;
     this.extractionQuotaMessage = null;
   }
 
-  private setFile(file: File): void {
+  private async setFile(picked: File): Promise<void> {
+    const file = withDocumentMimeType(picked);
+    this._pickedFile = file;
     this.selectedFile = file;
     this.extractionResult = null;
     this.extractionFailed = false;
     this.extractionServiceUnavailable = false;
     this.extractionQuotaMessage = null;
 
+    // An Office/text file can only be an OTHER document.
+    if (!this.selectedDocType && isAttachmentOnlyFile(file.name)) {
+      this.form.get('document_type')!.setValue(OTHER_DOCUMENT_TYPE);
+    } else {
+      await this._applyFile();
+    }
+
     // Only run extraction in add mode, on formats the backend can read (PDF or a document photo).
-    if (this.isEditMode || !EXTRACTABLE_MIME_TYPES.has(file.type)) return;
+    // Never for OTHER: there is nothing to read out of it and it would use up the AI quota.
+    if (this.isEditMode || this.isOtherType || !EXTRACTABLE_MIME_TYPES.has(file.type)) return;
 
     this.extracting = true;
     const isImage = file.type !== 'application/pdf';
@@ -1102,12 +1218,15 @@ export class DocumentsFormComponent
           .subscribe({
             next: result => {
               this.extracting = false;
+              // The user may have switched to OTHER while the scan was running.
+              if (this.isOtherType) return;
               this.extractionResult = result;
               if (result.detected) this.applyExtraction(result);
               this._aiQuota.checkWarning();
             },
             error: (err: HttpErrorResponse) => {
               this.extracting = false;
+              if (this.isOtherType) return;
               this.extractionFailed = true;
               this.extractionServiceUnavailable = err?.status === 503;
               this.extractionQuotaMessage = this._aiQuota.isQuotaError(err)
@@ -1119,13 +1238,52 @@ export class DocumentsFormComponent
     );
   }
 
+  /**
+   * Checks the picked file against the chosen type (run again when the type changes).
+   * Phone photos are often over the OTHER limit, so images are shrunk before judging.
+   */
+  private async _applyFile(): Promise<void> {
+    const run = ++this._fileRun;
+    const type = this.selectedDocType;
+    const isOther = type === OTHER_DOCUMENT_TYPE;
+    let file = this._pickedFile;
+    this.fileError = null;
+    this.preparingFile = false;
+    this.selectedFile = file;
+
+    if (!file) {
+      const attachedSize = this.editDoc?.file_size ?? 0;
+      if (isOther && attachedSize > MAX_OTHER_FILE_SIZE) {
+        this.fileError = 'documents.form.file.tooLarge';
+      }
+      return;
+    }
+    if (type && !isSupportedDocumentFile(file, type)) {
+      this.fileError = 'documents.form.file.unsupported';
+      return;
+    }
+    if (!isOther || file.size <= MAX_OTHER_FILE_SIZE) return;
+
+    if (file.type.startsWith('image/')) {
+      this.preparingFile = true;
+      const resized = await resizeImage(file, 2560, 0.85);
+      if (run !== this._fileRun) return;
+      this.preparingFile = false;
+      if (resized !== file && resized.type === 'image/jpeg') {
+        file = new File([resized], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+        this.selectedFile = file;
+      }
+    }
+    if (file.size > MAX_OTHER_FILE_SIZE) this.fileError = 'documents.form.file.tooLarge';
+  }
+
   private applyExtraction(result: ExtractionResultDto): void {
     const f = result.fields;
     const patch: Record<string, unknown> = {};
 
     if (result.document_type) {
       const knownType = this.docTypes.find(
-        t => t.value === result.document_type,
+        t => t.value === result.document_type && t.value !== OTHER_DOCUMENT_TYPE,
       );
       if (knownType) patch['document_type'] = knownType.value;
     }
