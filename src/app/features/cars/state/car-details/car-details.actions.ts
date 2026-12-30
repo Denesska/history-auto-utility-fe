@@ -15,7 +15,7 @@ export namespace CarDetailsActions {
 
   export class LoadCurrentCarError {
     static readonly type = '[CarDetails] Load current ca errorr';
-    constructor(readonly err: HttpErrorResponse) { }
+    constructor(readonly err: HttpErrorResponse, readonly id: string) { }
   }
 
   export class CreateCar {

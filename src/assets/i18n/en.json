@@ -1796,6 +1796,14 @@
     }
   },
   "cars": {
+    "invitation": {
+      "from": "{{name}} invited you to this car",
+      "refused": "Invitation declined.",
+      "noAccess": "You no longer have access to this car.",
+      "loadError": "Could not load the invitation. Please try again.",
+      "acceptError": "Could not accept the invitation. Please try again.",
+      "refuseError": "Could not decline the invitation. Please try again."
+    },
     "favorite": {
       "add": "Mark as favourite",
       "remove": "Remove from favourites"

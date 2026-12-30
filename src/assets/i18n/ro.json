@@ -1327,6 +1327,14 @@
     "noCar": "Fără mașină"
   },
   "cars": {
+    "invitation": {
+      "from": "{{name}} te-a invitat la această mașină",
+      "refused": "Invitația a fost refuzată cu succes.",
+      "noAccess": "Nu mai ai acces la această mașină.",
+      "loadError": "Nu am putut încărca invitația. Încearcă din nou.",
+      "acceptError": "Nu am putut accepta invitația. Încearcă din nou.",
+      "refuseError": "Nu am putut refuza invitația. Încearcă din nou."
+    },
     "favorite": {
       "add": "Marchează ca favorită",
       "remove": "Elimină de la favorite"

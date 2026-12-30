@@ -262,6 +262,14 @@ with me" list (cards and compact rows) and on the car's own screen. Your role is
 gates the actions you see on that car — a Viewer, for instance, gets no add/edit
 buttons anywhere.
 
+Opening a car you were invited to but haven't answered yet (from the push
+notification, the notifications list or a link) shows an **invitation screen**:
+the car's photo (or its silhouette) in the background and, over it, who invited
+you, the make, model, year and plate, your role with a short explanation, and
+**Accept** / **Refuse**. Accept removes the screen and opens the car. Refuse
+confirms with a message and returns you to the garage. If the invitation was
+withdrawn or you no longer have access, you are told so and taken to the garage.
+
 ### User assignment (Utilizator)
 
 For a car that belongs to a company fleet (an organization car, not a
@@ -701,6 +709,21 @@ days returns the earlier result instantly.
   the Prisma `select` shape) — `organization.component.ts`'s
   `showDriverAssignment` computed then hides the current-user/"assign"
   trailing button entirely so there's nothing to tap through to a 403.
+- **Invitation screen** (`component/car-invitation/`, hosted by `cars-details`
+  as an `ion-content` `slot="fixed"` layer, so the shell header and back button
+  stay usable). `CarDetailsState` keeps the last load failure (`loadError`:
+  car id + HTTP status) and drops another car's `item` when a new load starts.
+  On "no access" only (`GET /car/:id` answers 200 with an empty body, which `CarDetailsState` turns into a 404
+  load error; a real 403/404 counts too), `cars-details` calls `service/car-invitation-api.service.ts`
+  (hand-written, not in the generated client): a pending invite shows the
+  screen, 403/404 means toast + garage (URL replaced); network/server errors
+  are never treated as "no access". A business session skips the call. Accept
+  goes through `CarAccessFacade.acceptInvitation` and reruns the page's loaders
+  (`_loadPage`); Refuse is `leaveAccess`. Both reload `NotificationsFacade`.
+  Backend: `GET /car/:carId/access/invitation` returns only the caller's own
+  pending invite (make, model, variant, year, plate, role, inviter's name,
+  default photo); `DELETE /car/:carId/access/leave` on a pending row also
+  deletes the invitee's `CAR_SHARED` notification (the owner is not notified).
 - `remove-car-panel/` — the sold/restore/delete bottom sheet. Emits
   `markSold` / `restore` / `deletePermanently` / `closed`; the host decides
   what to do.

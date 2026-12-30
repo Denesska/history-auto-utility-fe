@@ -1,5 +1,12 @@
 <ion-content class="vd-page">
-  @if (currentCar$ | async; as car) {
+  @if (invitation; as invite) {
+    <app-car-invitation
+      slot="fixed"
+      [invitation]="invite"
+      (accepted)="onInvitationAccepted()"
+      (refused)="onInvitationRefused()"
+    />
+  } @else if (currentCar$ | async; as car) {
 
     <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- SOLD / ARCHIVED VIEW                                          -->

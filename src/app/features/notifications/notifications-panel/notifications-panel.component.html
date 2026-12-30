@@ -21,7 +21,10 @@
   <div class="np-list">
     @for (notif of notifications; track notif.id) {
       @if (notif.type === 'CAR_SHARED' && !isCarShareAccepted(notif.data['carId'])) {
-        <div class="np-row">
+        <div
+          class="np-row np-row--clickable"
+          [class.np-row--unread]="!notif.read_at"
+          (click)="onNotificationClick(notif)">
           <div class="np-car-info">
             <ion-icon name="car-outline" class="np-car-icon"></ion-icon>
             <span class="np-car-name">{{ notif.data['carLabel'] }}</span>
@@ -30,7 +33,7 @@
           <button
             class="np-accept-btn"
             [disabled]="acceptingNotifId === notif.id"
-            (click)="acceptCarShareNotification(notif)">
+            (click)="$event.stopPropagation(); acceptCarShareNotification(notif)">
             {{ acceptingNotifId === notif.id ? '...' : ('sidebar.invites.accept' | transloco) }}
           </button>
         </div>

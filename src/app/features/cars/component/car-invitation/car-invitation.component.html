@@ -1,0 +1,37 @@
+@let invite = invitation();
+
+<div class="ci-backdrop" aria-hidden="true">
+  @if (invite.photo_url) {
+    <img class="ci-photo" [src]="invite.photo_url | imageUrl" alt="" appImageFallback />
+  } @else {
+    <app-vehicle-silhouette class="ci-silhouette" [make]="invite.make" [model]="invite.model" />
+  }
+</div>
+
+<div class="ci-overlay">
+  <div class="ci-card" role="dialog" aria-labelledby="ci-title" aria-describedby="ci-from">
+    <p class="ci-from" id="ci-from">{{ 'cars.invitation.from' | transloco: { name: invite.invited_by_name } }}</p>
+    <h2 class="ci-title" id="ci-title">{{ invite.make }} {{ invite.model }} {{ invite.variant }}</h2>
+    <p class="ci-meta">{{ invite.year }} · {{ invite.license_plate }}</p>
+
+    <div class="ci-role">
+      <span class="ci-role-name">{{ 'cars.shareVehicle.roles.' + roleKey() | transloco }}</span>
+      <p class="ci-role-text">{{ 'cars.shareVehicle.rolesExplainer.' + roleKey() | transloco }}</p>
+    </div>
+
+    <button type="button" class="ci-btn ci-btn--accept" [disabled]="pending() !== null" (click)="accept()">
+      @if (pending() === 'accept') {
+        <ion-spinner name="crescent"></ion-spinner>
+      } @else {
+        {{ 'sidebar.invites.accept' | transloco }}
+      }
+    </button>
+    <button type="button" class="ci-btn ci-btn--refuse" [disabled]="pending() !== null" (click)="refuse()">
+      @if (pending() === 'refuse') {
+        <ion-spinner name="crescent"></ion-spinner>
+      } @else {
+        {{ 'sidebar.invites.decline' | transloco }}
+      }
+    </button>
+  </div>
+</div>

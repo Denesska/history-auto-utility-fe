@@ -15,6 +15,8 @@ const messaging = firebase.messaging();
 const NAVIGABLE_TYPES = ['CAR_SHARED', 'CAR_ACCESS_ROLE_CHANGED', 'CAR_ACCESS_ACCEPTED'];
 
 function buildUrl(type, dataJson) {
+  // A trip invite opens the notifications list, where it is accepted (same rule as app.component.ts).
+  if (type === 'TRIP_SHARED') return '/main/settings';
   try {
     const data = JSON.parse(dataJson || '{}');
     if (NAVIGABLE_TYPES.includes(type) && data.carId != null) {
